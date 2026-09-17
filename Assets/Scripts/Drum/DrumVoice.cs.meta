@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 592e8ae0ca00e4bc7bb01067fb754a37
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - clip: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
