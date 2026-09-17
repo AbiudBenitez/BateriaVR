@@ -1,0 +1,1 @@
+/Users/abiudbenitez/Documents/code/Unity/BateriaVR/Library/Bee/artifacts/Android/il2cppOutput/cpp
