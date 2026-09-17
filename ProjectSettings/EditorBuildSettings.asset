@@ -5,8 +5,16 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
+  - enabled: 0
+    path: Assets/Scenes/Cap01_Cubo.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 0
+    path: Assets/Scenes/Cap03_Manos.unity
+    guid: d1646bc7eeb4c42ce9b5a421c344c447
+  - enabled: 1
+    path: Assets/Scenes/Cap04_Pad.unity
+    guid: c3e50eef2ed2d4750b8561e98952afeb
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: d4ea70044d9b64250a54cf0371a641b3, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 8e25d89c391974a4eb829ef7fe76d658, type: 2}
