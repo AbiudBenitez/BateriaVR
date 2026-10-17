@@ -19,11 +19,22 @@ public sealed class ClockProbe : MonoBehaviour
 
     float siguiente;
     double desvioMaximo;
+    int muestras;
 
     void Update()
     {
         if (reloj == null || musica == null || !reloj.Sonando) return;
-        if (!musica.isPlaying) return;
+
+        // Durante la cuenta regresiva no hay nada que comparar y medir ahí miente.
+        //
+        // AudioSource.isPlaying devuelve true en cuanto la pista queda AGENDADA con
+        // PlayScheduled, aunque todavía no suene: timeSamples sigue en 0 mientras el reloj
+        // musical ya va en beats negativos. La primera lectura daba un desvío igual al margen
+        // de arranque -medido, -14.7 ms- y como el máximo se queda con el valor absoluto más
+        // grande, ese artefacto contaminaba el resumen de toda la corrida.
+        if (reloj.BeatActual() < 0.0) return;
+        if (!musica.isPlaying || musica.timeSamples <= 0) return;
+
         if (Time.unscaledTime < siguiente) return;
         siguiente = Time.unscaledTime + intervalo;
 
@@ -34,10 +45,11 @@ public sealed class ClockProbe : MonoBehaviour
         double segunAudio = (double)musica.timeSamples / musica.clip.frequency;
 
         double desvio = segunReloj - segunAudio;
+        muestras++;
         if (Mathf.Abs((float)desvio) > Mathf.Abs((float)desvioMaximo)) desvioMaximo = desvio;
 
         Debug.Log($"[ClockProbe] reloj={segunReloj:F3}s  audio={segunAudio:F3}s  " +
                   $"desvío={desvio * 1000.0:+0.0;-0.0} ms  " +
-                  $"máximo={desvioMaximo * 1000.0:+0.0;-0.0} ms");
+                  $"máximo={desvioMaximo * 1000.0:+0.0;-0.0} ms  (n={muestras})");
     }
 }
