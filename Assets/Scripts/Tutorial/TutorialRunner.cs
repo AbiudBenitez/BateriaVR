@@ -14,6 +14,10 @@ public sealed class TutorialRunner : DrumHitSink
     [SerializeField] Demostrador demostrador;
     [SerializeField] DrumPad[] pads;
 
+    [SerializeField, Tooltip("El juego, que arranca cuando el tutorial termina. Si se deja " +
+                             "vacío, el juego tiene que arrancar por su cuenta.")]
+    ArranqueDePrueba juego;
+
     [SerializeField, Tooltip("Pad sobre el que se enseña el pulso y la intensidad. El bombo " +
                              "es el más grande y el más fácil de acertar sin práctica.")]
     DrumPad padDeEnsayo;
@@ -63,7 +67,9 @@ public sealed class TutorialRunner : DrumHitSink
         if (pads == null || pads.Length == 0 || demostrador == null || padDeEnsayo == null)
         {
             // Ya se avisó en Awake. Arrancar a medias dejaría al usuario esperando ante una
-            // escena que no va a hacer nada.
+            // escena que no va a hacer nada; y si el juego quedó esperando señal, hay que
+            // soltarlo o nadie lo arranca nunca.
+            SoltarElJuego();
             Terminado?.Invoke();
             return;
         }
@@ -220,13 +226,43 @@ public sealed class TutorialRunner : DrumHitSink
         }
     }
 
+    /// Vuelca lo que haya si la aplicación se pausa o se cierra a medias.
+    ///
+    /// Sin esto, salir antes de terminar perdía el registro entero: ni evidencia de la medida
+    /// 6 ni pista de en qué paso se atascó el usuario, que es justo el dato más útil cuando
+    /// alguien abandona. Es la misma regla que ya siguen Scoreboard y FpsProbe.
+    void OnApplicationPause(bool pausada) { if (pausada) VolcarSiHayAlgo(); }
+    void OnApplicationQuit() => VolcarSiHayAlgo();
+
+    bool volcado;
+
+    void VolcarSiHayAlgo()
+    {
+        if (volcado || guion == null) return;
+        CerrarTiempoDelPaso();
+        Escribir(completado: false);
+    }
+
+    /// Le pasa el turno al juego. Idempotente del lado de ArranqueDePrueba.
+    void SoltarElJuego()
+    {
+        if (juego != null) juego.Arrancar();
+    }
+
+    void Escribir(bool completado)
+    {
+        volcado = true;
+        var v = RegistroTutorial.Construir(guion.Resultados, segundosPorPaso.ToArray(),
+                                           completado);
+        string ruta = RegistroTutorial.Escribir(v);
+        Debug.Log($"[Tutorial] {(completado ? "Terminado" : "Interrumpido")} tras " +
+                  $"{v.segundosTotales:F1} s, {v.pasos.Length} pasos -> {ruta}", this);
+    }
+
     void Cerrar()
     {
         CerrarTiempoDelPaso();
-        var v = RegistroTutorial.Construir(guion.Resultados, segundosPorPaso.ToArray(),
-                                           completado: true);
-        string ruta = RegistroTutorial.Escribir(v);
-        Debug.Log($"[Tutorial] Terminado en {v.segundosTotales:F1} s -> {ruta}", this);
+        Escribir(completado: true);
 
         // La marca es un archivo y no un PlayerPref, para que se pueda borrar con adb desde
         // fuera del visor. Ver ArranqueTutorial.
@@ -243,6 +279,7 @@ public sealed class TutorialRunner : DrumHitSink
 
         guion = null;
         eco = null;
+        SoltarElJuego();
         Terminado?.Invoke();
     }
 }

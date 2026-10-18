@@ -65,13 +65,34 @@ public static class CablearTutorial
             sf.ApplyModifiedProperties();
         }
 
+        // El juego tiene que esperar al tutorial. Sin esto el tutorial es invisible: arranca
+        // a la vez que la cancion y sus demostraciones se mezclan con las notas que ya caen.
+        var arranqueJuego = raices.SelectMany(g => g.GetComponentsInChildren<ArranqueDePrueba>(true))
+                                  .FirstOrDefault();
+        string notaArranque;
+        if (arranqueJuego != null)
+        {
+            var sap = new SerializedObject(arranqueJuego);
+            sap.FindProperty("esperarSenal").boolValue = true;
+            sap.ApplyModifiedProperties();
+            sr.FindProperty("juego").objectReferenceValue = arranqueJuego;
+            sr.ApplyModifiedProperties();
+            notaArranque = "el juego espera al tutorial";
+        }
+        else
+        {
+            notaArranque = "AVISO: no hay ArranqueDePrueba; el juego podria arrancar a la vez " +
+                           "que el tutorial y hacerlo invisible";
+        }
+
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena);
         Selection.activeGameObject = host;
 
         EditorUtility.DisplayDialog("Batería",
             $"Tutorial montado:\n\n  {pads.Length} pads conectados\n  " +
-            $"pad de ensayo: {ensayo.NombrePieza}\n  runner anadido al fanout\n\n" +
+            $"pad de ensayo: {ensayo.NombrePieza}\n  runner anadido al fanout\n  " +
+            $"{notaArranque}\n\n" +
             "Para volver a verlo despues de la primera vez, manten el gatillo tres segundos " +
             "al arrancar.", "Vale");
     }

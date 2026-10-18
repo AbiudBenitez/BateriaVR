@@ -21,7 +21,8 @@ uso() {
   quest.sh wifi       conectar por WiFi (con el cable puesto la primera vez)
   quest.sh ip         mostrar la IP guardada y probar la conexión
   quest.sh install    instalar el APK
-  quest.sh log        logs de Unity
+  quest.sh log        ultimas lineas del log de Unity
+  quest.sh seguir     log en vivo (Ctrl-C para salir)
   quest.sh ritmo      logs filtrados al juego de ritmo
   quest.sh fps        bajar los volcados de FPS y dar veredicto
   quest.sh tutorial   borrar la marca de tutorial visto, para repetirlo
@@ -63,9 +64,16 @@ case "${1:-}" in
     adb install -r "$APK" || { adb uninstall "$PAQUETE" || true; adb install "$APK"; }
     ;;
   log)
+    # Volcado de una vez. La version anterior transmitia en continuo y parecia colgada.
     reconectar || { echo "Sin conexión."; exit 1; }
+    adb logcat -d -s Unity:V | tail -60
+    ;;
+  seguir)
+    reconectar || { echo "Sin conexión."; exit 1; }
+    echo "  En vivo. Ctrl-C para salir."
     adb logcat -c && adb logcat -s Unity:V
     ;;
+
   ritmo)
     reconectar || { echo "Sin conexión."; exit 1; }
     adb logcat -c && adb logcat -s Unity:V | grep --line-buffered -E "MusicalClock|NoteSpawner|Scoreboard|ClockProbe|DrumHit"
