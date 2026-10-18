@@ -90,4 +90,24 @@ public class KitLayoutTests
                 "no suenan con esa mano, y el síntoma parece un problema de audio.");
         }
     }
+
+    /// Un armDistance de cero apaga la predicción SIN DECIR NADA.
+    ///
+    /// Pasó: los seis pads quedaron en cero porque ConstruirKit toma un pad existente como
+    /// plantilla y el original tenía cero. El sistema seguía sonando, así que nadie lo notó;
+    /// solo se vio al revisar el JSON del LatencyProbe, donde 419 de 419 golpes salían como
+    /// agendas tardías con una mediana de -6.9 ms — medio frame a 72 Hz, la firma exacta de
+    /// la cuantización de frame sin predicción.
+    ///
+    /// El hito Go/No-Go se midió CON predicción. Si se apaga, aquel p90 de +4.07 ms deja de
+    /// describir lo que hace el sistema.
+    [Test]
+    public void NingunPadTieneLaPrediccionApagada()
+    {
+        foreach (var pad in pads)
+            Assert.Greater(pad.ArmDistance, 0f,
+                $"'{pad.name}' tiene armDistance = 0: el plano armado coincide con el de golpe, " +
+                "así que el instante de impacto se calcula en el pasado y el audio nunca se " +
+                "agenda. Suena igual, pero con la latencia de un frame encima.");
+    }
 }

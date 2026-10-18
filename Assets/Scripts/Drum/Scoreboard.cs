@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -33,6 +35,22 @@ public sealed class Scoreboard : DrumHitSink
                              "armar la cadena cuesta.")]
     float refrescosPorSegundo = 10f;
 
+    [Header("Métricas de sesión")]
+    [SerializeField, Min(16), Tooltip("Golpes que caben sin que los arreglos tengan que " +
+                                      "crecer. Una realocación en mitad de la canción produce " +
+                                      "una caída de frame, y una caída de frame es latencia.")]
+    int capacidadGolpes = 1024;
+
+    [SerializeField, Tooltip("Si se desmarca, no se escribe el archivo de métricas. Útil para " +
+                             "sesiones de prueba que no deben ensuciar los datos.")]
+    bool exportarMetricas = true;
+
+    // Se reservan en Awake y no vuelven a crecer.
+    double[] desfases;
+    double[] instantes;
+    double[] esperados;     // instante en que TOCABA cada nota acertada
+    int golpes;
+
     int perfect, good, miss;
     double ultimoDesfaseMs;
     bool huboGolpe;
@@ -58,6 +76,12 @@ public sealed class Scoreboard : DrumHitSink
     void Awake()
     {
         sb = new StringBuilder(160);
+
+        // Toda la memoria de las métricas se reserva aquí. A partir de este punto, Handle no
+        // asigna: escribir en un arreglo ya reservado no pasa por el recolector de basura.
+        desfases  = new double[capacidadGolpes];
+        instantes = new double[capacidadGolpes];
+        esperados = new double[capacidadGolpes];
         if (spawner == null)
             Debug.LogError($"[Scoreboard] '{name}' no tiene NoteSpawner. No habría notas " +
                            "contra las que juzgar y todos los golpes se ignorarían.", this);
@@ -94,6 +118,19 @@ public sealed class Scoreboard : DrumHitSink
 
         // El veredicto aparece donde el jugador ya está mirando: sobre el pad golpeado.
         if (globos != null) globos.Mostrar(v, hit.Pad.Center);
+
+        // Si se desborda la capacidad se deja de registrar en lugar de realocar: perder una
+        // muestra de diagnóstico es preferible a falsear la medición con un tirón del
+        // recolector de basura justo en el camino del golpe.
+        if (golpes < desfases.Length)
+        {
+            desfases[golpes]  = desfaseMs;
+            instantes[golpes] = hit.ImpactDsp;
+            // El instante de la nota, para que un hueco por nota fallada no se cuente como
+            // irregularidad del pulso: se esperaba ese hueco.
+            esperados[golpes] = pend[i].tiempo;
+            golpes++;
+        }
 
         ultimoDesfaseMs = desfaseMs;
         huboGolpe = true;
@@ -138,5 +175,75 @@ public sealed class Scoreboard : DrumHitSink
         if (huboGolpe)
             sb.Append("\nÚltimo ").Append(ultimoDesfaseMs.ToString("+0;-0")).Append(" ms");
         texto.SetText(sb);
+    }
+
+    // ---------------------------------------------------------------- métricas de sesión
+
+    [Serializable]
+    class Conteo
+    {
+        public int total;
+        public int perfect;
+        public int good;
+        public int miss;
+    }
+
+    [Serializable]
+    class Volcado
+    {
+        public string sesion;
+        public double bpm;
+        public Conteo notas = new();
+        public int aciertos;
+        public float precisionPorcentaje;
+        public SessionStats.Resumen precisionTemporal;
+        public double constanciaPulsoMs;
+        public double[] desfases;
+    }
+
+    /// Cuántos golpes se han escrito ya a disco.
+    ///
+    /// OnApplicationPause(true) y OnApplicationQuit se disparan los DOS al cerrar la
+    /// aplicación, con un segundo de diferencia, y cada uno producía un archivo. Quedaban
+    /// pares de volcados idénticos con nombres distintos y al revisarlos había que adivinar
+    /// cuál era cuál. Es la misma guarda que lleva LatencyProbe.
+    int golpesVolcados;
+
+    void OnApplicationPause(bool pausada) { if (pausada) Volcar(); }
+    void OnApplicationQuit() => Volcar();
+
+    void Volcar()
+    {
+        if (!exportarMetricas) return;
+        if (golpes <= golpesVolcados && golpes > 0) return;
+
+        var v = new Volcado
+        {
+            sesion = System.DateTime.Now.ToString("s"),
+            bpm = reloj != null && reloj.Tempo != null ? reloj.Tempo.BpmEn(0.0) : 0.0,
+            aciertos = perfect + good,
+            precisionPorcentaje = Precision,
+            precisionTemporal = SessionStats.Calcular(desfases, golpes),
+            constanciaPulsoMs = SessionStats.ConstanciaPulsoMs(instantes, esperados, golpes),
+        };
+        v.notas.total   = perfect + good + miss;
+        v.notas.perfect = perfect;
+        v.notas.good    = good;
+        v.notas.miss    = miss;
+
+        // Los desfases crudos van además del resumen. Un informe que solo lleva promedios no
+        // se puede reanalizar: con los datos en bruto se pueden hacer gráficas o recalcular
+        // si cambia el criterio.
+        v.desfases = new double[golpes];
+        System.Array.Copy(desfases, v.desfases, golpes);
+
+        string ruta = Path.Combine(Application.persistentDataPath,
+            $"sesion_{System.DateTime.Now:yyyyMMdd_HHmmss}.json");
+        File.WriteAllText(ruta, JsonUtility.ToJson(v, true));
+        golpesVolcados = golpes;
+
+        Debug.Log($"[Scoreboard] Sesión volcada: {golpes} golpes, " +
+                  $"precisión {Precision:F0} %, " +
+                  $"constancia {v.constanciaPulsoMs:F1} ms -> {ruta}", this);
     }
 }

@@ -6,8 +6,14 @@
 set -euo pipefail
 
 export PATH="$PATH:/Applications/Unity/Hub/Editor/6000.5.10f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools"
-PAQUETE="com.DefaultCompany.BateriaVR"
-APK="$(cd "$(dirname "$0")/.." && pwd)/Builds/bateria.apk"
+# El identificador se LEE de ProjectSettings, no se escribe a mano: estaba puesto el de la
+# plantilla de Unity y el proyecto ya usaba mx.uanl.fime.bateriavr, asi que pull apuntaba a una
+# carpeta que no existe. Si alguien lo cambia otra vez, el script lo sigue.
+RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
+PAQUETE=$(awk '/applicationIdentifier:/{f=1;next} f&&/Android:/{print $2;exit}' \
+          "$RAIZ/ProjectSettings/ProjectSettings.asset")
+[ -n "$PAQUETE" ] || PAQUETE="mx.uanl.fime.bateriavr"
+APK="$RAIZ/Builds/bateria.apk"
 CACHE="$HOME/.quest_ip"
 
 uso() {
@@ -43,6 +49,7 @@ case "${1:-}" in
     echo "Listo. Ya puedes quitar el cable."
     ;;
   ip)
+    echo "Paquete: $PAQUETE"
     [ -f "$CACHE" ] && echo "IP guardada: $(cat "$CACHE")" || echo "Sin IP guardada."
     reconectar && echo "conectado ✓" || echo "NO conectado. Enchufa el cable y corre: quest.sh wifi"
     ;;
