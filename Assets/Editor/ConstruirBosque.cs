@@ -160,6 +160,13 @@ public static class ConstruirBosque
         hechos.Add(noche ? "luz de luna rasante y niebla cerrada"
                          : "sol bajo y cálido de amanecer, sombras largas");
 
+        // La escena ya trae su propio suelo y dos planos a la misma altura producen
+        // z-fighting, que se ve como un cuadro parpadeando.
+        var tapados = SuelosDuplicados.Apagar(raiz.transform);
+        if (tapados.Count > 0)
+            hechos.Add($"apagados {tapados.Count} suelos previos ({string.Join(", ", tapados.Select(g => g.name))}): " +
+                       "dos planos a la misma altura parpadean");
+
         EditorSceneManager.MarkSceneDirty(escena);
         Selection.activeGameObject = raiz;
 

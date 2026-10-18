@@ -252,6 +252,13 @@ public static class ConstruirEntorno
         RenderSettings.fogDensity = nieblaDensidad;
         hechos.Add($"niebla exponencial, densidad {nieblaDensidad:F3}");
 
+        // La escena ya trae su propio suelo y dos planos a la misma altura producen
+        // z-fighting, que se ve como un cuadro parpadeando.
+        var tapados = SuelosDuplicados.Apagar(raiz.transform);
+        if (tapados.Count > 0)
+            hechos.Add($"apagados {tapados.Count} suelos previos ({string.Join(", ", tapados.Select(g => g.name))}): " +
+                       "dos planos a la misma altura parpadean");
+
         EditorSceneManager.MarkSceneDirty(escena);
 
         string msg = "Entorno construido:\n\n  " + string.Join("\n  ", hechos);
