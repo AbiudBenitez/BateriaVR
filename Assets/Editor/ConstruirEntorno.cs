@@ -14,6 +14,7 @@ public static class ConstruirEntorno
 {
     const string Raiz = "Entorno";
     const string RutaStage = "Assets/Entorno/Modelos/stage.002.fbx";
+    const string RutaTruss = "Assets/Entorno/Modelos/stage.001.fbx";
     const string RutaGradas = "Assets/Entorno/Modelos/StadiumSits3.obj";
     const string RutaCielo = "Assets/Entorno/Cielo/skybox-morning-2k.png";
     const string RutaCieloNoche = "Assets/Entorno/Cielo/skybox-night-2k.png";
@@ -68,42 +69,49 @@ public static class ConstruirEntorno
             Object.DestroyImmediate(previo);
         }
 
-        // Paleta por ambiente. Los HUES son los del documento del equipo en los tres; lo que
-        // cambia es la LUMINANCIA, que es lo que fatiga.
-        Color suelo, escenarioA, escenarioB, gradasA, gradasB, luzColor, cieloAmb, suelAmb;
-        float luzInt;
+        // Paleta por ambiente.
+        //
+        // NO SE REPINTAN LOS MODELOS. La primera versión sustituía todos sus materiales por
+        // dos colores de la paleta alternándose, y eso convierte geometría diseñada en
+        // geometría de relleno: las gradas traen azul oscuro y gris, un contraste real de
+        // asientos sobre estructura, y el escenario sus propios tonos.
+        //
+        // La paleta entra por la LUZ y el ambiente, que es de donde viene el color en una
+        // escena real. Un sitio se ve natural porque está iluminado de cierta forma, no porque
+        // todo sea del mismo color.
+        Color suelo, luzColor, cieloAmb, suelAmb, nieblaColor;
+        float luzInt, nieblaDensidad, expCielo;
         switch (ambiente)
         {
             case Ambiente.Noche:
-                suelo      = new Color(0.055f, 0.063f, 0.090f);   // ~0.5 % de luminancia
-                escenarioA = new Color(0.110f, 0.125f, 0.165f);
-                escenarioB = new Color(0.075f, 0.110f, 0.130f);
-                gradasA    = new Color(0.090f, 0.085f, 0.120f);
-                gradasB    = new Color(0.070f, 0.090f, 0.105f);
-                luzColor   = AzulCielo;                            // la paleta, como LUZ
-                luzInt     = 0.55f;
-                cieloAmb   = new Color(0.075f, 0.095f, 0.140f);
-                suelAmb    = new Color(0.040f, 0.055f, 0.065f);
+                suelo       = new Color(0.055f, 0.063f, 0.090f);
+                luzColor    = AzulCielo;
+                luzInt      = 0.70f;
+                cieloAmb    = new Color(0.085f, 0.105f, 0.155f);
+                suelAmb     = new Color(0.045f, 0.060f, 0.070f);
+                nieblaColor = new Color(0.075f, 0.085f, 0.130f);
+                nieblaDensidad = 0.030f;
+                expCielo    = 0.45f;
                 break;
             case Ambiente.Amanecer:
-                suelo      = new Color(0.180f, 0.195f, 0.225f);    // ~4 %
-                escenarioA = new Color(0.260f, 0.265f, 0.290f);
-                escenarioB = new Color(0.215f, 0.255f, 0.265f);
-                gradasA    = new Color(0.230f, 0.215f, 0.270f);
-                gradasB    = new Color(0.200f, 0.235f, 0.245f);
-                luzColor   = Lavanda;
-                luzInt     = 0.85f;
-                cieloAmb   = new Color(0.190f, 0.215f, 0.270f);
-                suelAmb    = new Color(0.120f, 0.145f, 0.150f);
+                suelo       = new Color(0.180f, 0.195f, 0.225f);
+                luzColor    = Lavanda;
+                luzInt      = 1.00f;
+                cieloAmb    = new Color(0.200f, 0.225f, 0.280f);
+                suelAmb     = new Color(0.125f, 0.150f, 0.155f);
+                nieblaColor = new Color(0.215f, 0.230f, 0.275f);
+                nieblaDensidad = 0.022f;
+                expCielo    = 0.70f;
                 break;
-            default:                                               // Claro: el original
-                suelo      = Crema;
-                escenarioA = Crema;   escenarioB = VerdeMenta;
-                gradasA    = Lavanda; gradasB    = AzulCielo;
-                luzColor   = Crema;
-                luzInt     = 1.1f;
-                cieloAmb   = AzulCielo;
-                suelAmb    = VerdeMenta * 0.6f;
+            default:
+                suelo       = Crema;
+                luzColor    = Crema;
+                luzInt      = 1.10f;
+                cieloAmb    = AzulCielo;
+                suelAmb     = VerdeMenta * 0.6f;
+                nieblaColor = Color.Lerp(Crema, AzulCielo, 0.5f);
+                nieblaDensidad = 0.012f;
+                expCielo    = 1.0f;
                 break;
         }
 
@@ -137,7 +145,20 @@ public static class ConstruirEntorno
                 avisos.Add("no encontré superficie de tarima bajo el jugador; " +
                            "el escenario queda en y=0 y puede que el kit se hunda");
             }
-            Pintar(go, escenarioA, escenarioB);
+            // Los materiales del modelo se dejan como vienen.
+        }
+
+        // El truss: la estructura de tubos de arriba. Es la otra mitad del escenario y lo que
+        // le da verticalidad; sin ella la tarima parece una plataforma suelta.
+        var truss = Cargar(RutaTruss, avisos);
+        if (truss != null)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(truss, raiz.transform);
+            go.name = "Truss";
+            go.transform.localPosition = raiz.transform.Find("Escenario") != null
+                ? raiz.transform.Find("Escenario").localPosition
+                : Vector3.zero;
+            hechos.Add("truss del escenario añadido");
         }
 
         // --- Gradas, lejanas y vacías --------------------------------------------------
@@ -156,7 +177,7 @@ public static class ConstruirEntorno
                 go.transform.localPosition = Quaternion.Euler(0f, ang, 0f) * new Vector3(0f, 0f, 8f);
                 go.transform.localRotation = Quaternion.Euler(0f, ang + 180f, 0f);
                 go.transform.localScale = Vector3.one * 1.4f;
-                Pintar(go, gradasA, gradasB);
+                // Las gradas conservan su azul y gris originales.
             }
             hechos.Add("tres bloques de gradas a 8 m, vacíos");
         }
@@ -189,8 +210,7 @@ public static class ConstruirEntorno
             mat.SetTexture("_MainTex", cielo);
             // La exposición del cielo también cuenta para la luminancia total de la escena.
             if (mat.HasProperty("_Exposure"))
-                mat.SetFloat("_Exposure", ambiente == Ambiente.Noche ? 0.35f
-                                        : ambiente == Ambiente.Amanecer ? 0.6f : 1.0f);
+                mat.SetFloat("_Exposure", expCielo);
             AssetDatabase.CreateAsset(mat, $"Assets/Entorno/Cielo/Cielo_{ambiente}.mat");
             RenderSettings.skybox = mat;
             hechos.Add("cielo panorámico de 2048x1024");
@@ -214,11 +234,23 @@ public static class ConstruirEntorno
         luzGO.color = luzColor;
         luzGO.intensity = luzInt;
         luzGO.shadows = LightShadows.Soft;
+        luzGO.shadowStrength = 0.65f;      // sombras presentes pero no duras
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = cieloAmb;
         RenderSettings.ambientEquatorColor = Color.Lerp(cieloAmb, suelAmb, 0.5f);
         RenderSettings.ambientGroundColor = suelAmb;
-        hechos.Add("luz direccional suave y ambiente de tres tonos");
+        hechos.Add("luz direccional con sombras suaves y ambiente de tres tonos");
+
+        // Niebla de distancia.
+        //
+        // Es el mayor indicador de naturalidad y cuesta cero: sin ella todo está igual de
+        // nítido a cualquier distancia, y eso no ocurre nunca en la realidad. Con ella el
+        // escenario se separa del fondo y el espacio adquiere profundidad.
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = nieblaColor;
+        RenderSettings.fogDensity = nieblaDensidad;
+        hechos.Add($"niebla exponencial, densidad {nieblaDensidad:F3}");
 
         EditorSceneManager.MarkSceneDirty(escena);
 
@@ -267,21 +299,6 @@ public static class ConstruirEntorno
         return go;
     }
 
-    /// Aplica la paleta alternando dos colores entre los materiales del modelo.
-    ///
-    /// Los assets no traen texturas, solo materiales de color plano, así que la paleta se
-    /// aplica cambiando el color: no hay que editar ninguna imagen.
-    static void Pintar(GameObject go, Color a, Color b)
-    {
-        int i = 0;
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-        {
-            var mats = new Material[r.sharedMaterials.Length];
-            for (int m = 0; m < mats.Length; m++)
-                mats[m] = Material(((i++ + m) % 2 == 0) ? a : b, $"{go.name}_{i}_{m}");
-            r.sharedMaterials = mats;
-        }
-    }
 
     static Material Material(Color c, string nombre)
     {

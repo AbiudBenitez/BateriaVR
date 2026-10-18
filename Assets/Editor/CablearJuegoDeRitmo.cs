@@ -179,9 +179,34 @@ public static class CablearJuegoDeRitmo
         return t;
     }
 
-    /// Punto de mundo donde va el panel: sobre el kit, un poco más allá de los pads.
+    /// Punto de mundo donde va el panel: sobre los pads, un poco más allá.
+    ///
+    /// Se calcula de la posición MEDIA DE LOS PADS, no del objeto Kit. Al subir la batería
+    /// encima del escenario, el panel se quedó abajo porque estaba anclado al objeto raíz y
+    /// los pads se habían movido por su cuenta. Siguiendo a los pads, el panel va a donde de
+    /// verdad se está tocando, sin depender de qué objeto se haya movido.
     static Vector3 AnclaDelPanel(Transform kit)
     {
+        var pads = UnityEngine.SceneManagement.SceneManager.GetActiveScene()
+            .GetRootGameObjects()
+            .SelectMany(g => g.GetComponentsInChildren<DrumPad>(true))
+            .ToArray();
+
+        if (pads.Length > 0)
+        {
+            Vector3 centro = Vector3.zero;
+            float alto = float.NegativeInfinity;
+            foreach (var p in pads)
+            {
+                centro += p.Center;
+                alto = Mathf.Max(alto, p.Center.y);
+            }
+            centro /= pads.Length;
+            // Por encima del pad MÁS ALTO, no del promedio: si no, el panel se cruza con los
+            // platillos, que están 25 cm más arriba que los toms.
+            return new Vector3(centro.x, alto + 0.40f, centro.z + 0.45f);
+        }
+
         Vector3 origen = kit != null ? kit.position : Vector3.zero;
         return origen + new Vector3(0f, 1.15f, 0.70f);
     }
