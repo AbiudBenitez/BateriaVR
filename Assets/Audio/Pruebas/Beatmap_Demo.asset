@@ -21,254 +21,126 @@ MonoBehaviour:
   - beat: 1
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 2
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 3
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 0
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 1
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 2
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 3
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 4
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 5
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 6
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 7
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 4
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 5
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 6
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 7
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 8
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 9
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 10
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 11
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 8
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 9
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 10
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 11
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 12
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 13
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 14
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 15
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 12
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 13
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 14
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 15
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 16
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 17
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 18
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 19
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 16
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 17
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 18
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 19
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 20
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 21
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 22
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 23
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 20
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 21
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 22
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 23
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 24
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 25
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 26
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 27
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 24
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 25
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 26
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 27
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 28
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 29
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 30
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 31
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 28
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 29
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 30
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 31
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 32
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 33
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 34
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 35
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 32
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 33
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 34
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 35
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 36
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 37
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 38
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 39
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 36
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 37
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 38
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 39
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 40
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 41
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 42
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 43
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 40
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 41
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 42
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 43
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 44
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 45
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 46
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 47
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 44
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 45
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 46
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 47
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 48
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 49
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 50
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 51
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 48
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 49
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 50
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 51
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 52
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 53
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 54
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 55
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 52
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 53
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 54
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 55
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 56
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 57
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 58
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 59
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 56
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 57
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 58
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 59
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 60
     pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   - beat: 61
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   - beat: 62
-    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   - beat: 63
     pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
-  - beat: 60
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 61
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 62
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
-  - beat: 63
-    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}

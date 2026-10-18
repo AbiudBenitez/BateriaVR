@@ -80,7 +80,8 @@ public static class CablearJuegoDeRitmo
         // La primera versión reutilizaba el del indicador de golpes «para no tapar la vista con
         // dos paneles», y el resultado fue que HitReadout y Scoreboard escribían sobre el mismo
         // TMP_Text y se pisaban. Dos cosas que quieren decir algo distinto necesitan dos sitios.
-        var texto = TextoDelMarcador(marcador);
+        var kit = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Kit");
+        var texto = TextoDelMarcador(marcador, kit != null ? kit.transform : null);
         var soMarc = new SerializedObject(marcador);
         soMarc.FindProperty("spawner").objectReferenceValue = spawner;
         soMarc.FindProperty("reloj").objectReferenceValue = reloj;
@@ -136,11 +137,16 @@ public static class CablearJuegoDeRitmo
         
     /// Crea el panel del marcador a la altura del kit, o devuelve el que ya exista.
     ///
-    /// Se coloca en (0, 1.15, 0.70): los pads van de y 0.75 a 1.00, así que el jugador mira
-    /// hacia abajo. Un panel a la altura de los ojos queda a unos 30 grados de esa mirada y
-    /// obliga a levantar la cabeza; a esta altura cae en visión periférica y se lee de un
-    /// vistazo sin perder de vista las piezas.
-    static TMP_Text TextoDelMarcador(Scoreboard marcador)
+    /// Se ancla al KIT y en coordenadas de MUNDO, no al objeto del marcador.
+    ///
+    /// La primera versión lo colgaba del Scoreboard con posición local, y el objeto del juego
+    /// estaba en (1.87, 0, 15.98) porque se creó donde cayó: el panel habría aparecido sobre el
+    /// kit… a dieciséis metros. Una posición local solo vale si controlas dónde está el padre.
+    ///
+    /// La altura 1.15 sale de la geometría: los pads van de y 0.75 a 1.00, así que el jugador
+    /// mira hacia abajo. Un panel a la altura de los ojos queda a unos treinta grados de esa
+    /// mirada y obliga a levantar la cabeza; a esta altura cae en visión periférica.
+    static TMP_Text TextoDelMarcador(Scoreboard marcador, Transform kit)
     {
         const string Nombre = "PanelMarcador";
 
@@ -148,12 +154,16 @@ public static class CablearJuegoDeRitmo
         if (previo != null)
         {
             var t0 = previo.GetComponent<TMP_Text>();
-            if (t0 != null) return t0;
+            if (t0 != null)
+            {
+                t0.transform.position = AnclaDelPanel(kit);
+                return t0;
+            }
         }
 
         var go = new GameObject(Nombre);
-        go.transform.SetParent(marcador.transform, false);
-        go.transform.localPosition = new Vector3(0f, 1.15f, 0.70f);
+        go.transform.SetParent(marcador.transform, true);   // conserva la posición de mundo
+        go.transform.position = AnclaDelPanel(kit);
 
         var t = go.AddComponent<TextMeshPro>();
         t.alignment = TextAlignmentOptions.Center;
@@ -167,5 +177,12 @@ public static class CablearJuegoDeRitmo
         t.text = "Perfect 0   Good 0   Miss 0";
 
         return t;
+    }
+
+    /// Punto de mundo donde va el panel: sobre el kit, un poco más allá de los pads.
+    static Vector3 AnclaDelPanel(Transform kit)
+    {
+        Vector3 origen = kit != null ? kit.position : Vector3.zero;
+        return origen + new Vector3(0f, 1.15f, 0.70f);
     }
 }
