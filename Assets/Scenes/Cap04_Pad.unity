@@ -3089,6 +3089,98 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 93e1e94c1619efb4294e73caaef7b33d, type: 3}
   m_PrefabInstance: {fileID: 396495402}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &428932236
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 428932240}
+  - component: {fileID: 428932239}
+  - component: {fileID: 428932238}
+  - component: {fileID: 428932237}
+  m_Layer: 0
+  m_Name: Tutorial
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &428932237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3212731213184e8da5cb69f2b4781b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tutorial::ArranqueTutorial
+  tutorial: {fileID: 428932238}
+  aviso: {fileID: 0}
+  mantener: 3
+--- !u!114 &428932238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2d38e86de9a544a693a1882dd784d4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tutorial::TutorialRunner
+  demostrador: {fileID: 428932239}
+  pads:
+  - {fileID: 695560204}
+  - {fileID: 884393787}
+  - {fileID: 381190959}
+  - {fileID: 1700294689}
+  - {fileID: 759534934}
+  - {fileID: 1060585193}
+  padDeEnsayo: {fileID: 1700294689}
+  ventanaPerfectMs: 25
+  ventanaGoodMs: 60
+  plazoDeIntento: 8
+  separacionDemo: 0.6
+--- !u!114 &428932239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15df9ef4deb8546c7a806228851397ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tutorial::Demostrador
+  fanout: {fileID: 1545965458}
+  margen: 0.05
+  velocidades:
+  - 0.6
+  - 1.8
+  - 3.6
+--- !u!4 &428932240
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &433875702
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9241,6 +9333,7 @@ MonoBehaviour:
   - {fileID: 99965119}
   - {fileID: 1101289293}
   - {fileID: 1660403032}
+  - {fileID: 428932238}
 --- !u!4 &1545965459
 Transform:
   m_ObjectHideFlags: 0
@@ -13584,3 +13677,4 @@ SceneRoots:
   - {fileID: 1660403036}
   - {fileID: 1728954215}
   - {fileID: 2145854473}
+  - {fileID: 428932240}

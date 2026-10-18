@@ -37,6 +37,7 @@ public sealed class TutorialRunner : DrumHitSink
     EcoRitmico eco;
     readonly List<float> segundosPorPaso = new List<float>();
     float inicioDelPaso;
+    int pasosCronometrados;
     Coroutine enCurso;
 
     public bool Activo => guion != null && !guion.Terminado;
@@ -79,6 +80,7 @@ public sealed class TutorialRunner : DrumHitSink
         });
 
         segundosPorPaso.Clear();
+        pasosCronometrados = 0;
         guion.PasoCambiado += AlCambiarDePaso;
         AlCambiarDePaso(guion.PasoActual);
     }
@@ -86,6 +88,17 @@ public sealed class TutorialRunner : DrumHitSink
     public override void Handle(in DrumHit hit)
     {
         if (!Activo || hit.Pad == null) return;
+
+        // EL CONDUCTOR NO PUEDE CONTAR SUS PROPIAS DEMOSTRACIONES.
+        //
+        // El fanout reparte cada golpe a todos sus destinos, y este conductor es uno de
+        // ellos: sin este filtro, los golpes sinteticos del Demostrador vuelven aqui y
+        // completan los pasos antes de que al usuario le de tiempo a nada. La primera prueba
+        // en el visor recorrio los cuatro pasos en 1.01 segundos y el usuario no vio nada.
+        //
+        // Es el mismo filtro que ya lleva HapticSink, por la misma razon y con el mismo
+        // predicado. Haberlo puesto alli y no aqui fue el defecto.
+        if (!HapticSink.VieneDeUnaMano(hit.Hand)) return;
 
         // El veredicto solo lo mira el paso del pulso, y ahí tiene que ser REAL: si siempre se
         // pasara Perfect, PasoSeguirPulso —que cuenta como acierto todo lo que no sea Miss—
@@ -101,6 +114,12 @@ public sealed class TutorialRunner : DrumHitSink
     {
         if (enCurso != null) StopCoroutine(enCurso);
 
+        // El tiempo se cierra AQUI, al cambiar de paso, y no solo al vencer el plazo. Antes
+        // un paso completado golpeando no anotaba nada, asi que la lista de tiempos quedaba
+        // mas corta que la de resultados y los dos se desalineaban: el tiempo del primer paso
+        // acababa atribuido al segundo.
+        CerrarTiempoDelPaso();
+
         if (paso == null)
         {
             Cerrar();
@@ -109,6 +128,18 @@ public sealed class TutorialRunner : DrumHitSink
 
         inicioDelPaso = Time.unscaledTime;
         enCurso = StartCoroutine(DemostrarYEsperar(paso));
+    }
+
+    /// Anota el tiempo del paso que acaba de terminar, si quedaba alguno por anotar.
+    void CerrarTiempoDelPaso()
+    {
+        if (guion == null) return;
+        int cerrados = guion.Resultados.Length;
+        while (pasosCronometrados < cerrados)
+        {
+            segundosPorPaso.Add(Time.unscaledTime - inicioDelPaso);
+            pasosCronometrados++;
+        }
     }
 
     IEnumerator DemostrarYEsperar(PasoTutorial paso)
@@ -128,10 +159,7 @@ public sealed class TutorialRunner : DrumHitSink
         }
 
         if (Activo && guion.PasoActual == paso)
-        {
-            RegistrarTiempo();
             guion.VencioElPlazo();
-        }
     }
 
     IEnumerator Demostrar(PasoTutorial paso)
@@ -192,11 +220,9 @@ public sealed class TutorialRunner : DrumHitSink
         }
     }
 
-    void RegistrarTiempo() => segundosPorPaso.Add(Time.unscaledTime - inicioDelPaso);
-
     void Cerrar()
     {
-        RegistrarTiempo();
+        CerrarTiempoDelPaso();
         var v = RegistroTutorial.Construir(guion.Resultados, segundosPorPaso.ToArray(),
                                            completado: true);
         string ruta = RegistroTutorial.Escribir(v);

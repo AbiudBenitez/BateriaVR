@@ -47,6 +47,12 @@ public sealed class LatencyProbe : DrumHitSink
 
     public override void Handle(in DrumHit hit)
     {
+        // Un golpe que no viene de una mano es una demostracion del tutorial, no del
+        // jugador. REGLA GENERAL: todo destino que MIDA al jugador filtra por mano; los que
+        // solo dan realimentacion -voz, visual, lectura en pantalla- no, porque la
+        // demostracion tiene que sonar y verse igual que un golpe real.
+        if (!HapticSink.VieneDeUnaMano(hit.Hand)) return;
+
         double now = AudioSettings.dspTime;
 
         // Si se desborda la capacidad reservada se deja de registrar en lugar de realocar:
