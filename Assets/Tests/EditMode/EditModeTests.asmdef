@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Drum",
+        "Tutorial",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.TextMeshPro"

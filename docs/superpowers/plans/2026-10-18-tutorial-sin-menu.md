@@ -17,6 +17,36 @@ el fanout real, y `TutorialRunner`, que traduce `DrumHit` a la entrada que la l�
 
 ---
 
+## Antes de empezar: el ensamblado
+
+`Assets/Tests/EditMode/EditModeTests.asmdef` lleva `overrideReferences: true` y referencia
+solo `Drum`. Código nuevo en una carpeta sin `.asmdef` cae en `Assembly-CSharp`, que las
+pruebas **no ven**: salen doce `CS0246` diciendo que no existen clases que acabas de escribir.
+
+Crea `Assets/Scripts/Tutorial/Tutorial.asmdef`:
+
+```json
+{
+    "name": "Tutorial",
+    "rootNamespace": "",
+    "references": [
+        "Drum",
+        "Unity.XR.CoreUtils",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "autoReferenced": true
+}
+```
+
+Y añade `"Tutorial"` al array `references` de `EditModeTests.asmdef`.
+
+Sin esto, la tarea 1 falla en el paso 4 con errores que parecen de código y son de
+configuración, que es la peor combinación para quien no conoce el proyecto.
+
+---
+
 ## Estructura de archivos
 
 | Archivo | Responsabilidad |
@@ -33,6 +63,7 @@ el fanout real, y `TutorialRunner`, que traduce `DrumHit` a la entrada que la l�
 | `Assets/Scripts/Tutorial/TutorialRunner.cs` | MonoBehaviour: `DrumHitSink` que conduce todo |
 | `Assets/Scripts/Drum/HapticSink.cs` | **Modificar:** ignorar los golpes que no vienen de una mano |
 | `Assets/Editor/CablearTutorial.cs` | Menú que monta el tutorial en la escena |
+| `Assets/Scripts/Tutorial/Tutorial.asmdef` | Ensamblado propio, que referencia `Drum` |
 | `Assets/Tests/EditMode/TutorialPasosTests.cs` | Pruebas de los cuatro pasos |
 | `Assets/Tests/EditMode/GuionTutorialTests.cs` | Pruebas de secuencia e intentos |
 

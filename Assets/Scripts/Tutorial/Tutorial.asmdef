@@ -1,0 +1,12 @@
+{
+    "name": "Tutorial",
+    "rootNamespace": "",
+    "references": [
+        "Drum",
+        "Unity.XR.CoreUtils",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "autoReferenced": true
+}
