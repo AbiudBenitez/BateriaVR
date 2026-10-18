@@ -144,38 +144,51 @@ public static class ConstruirClaroLowPoly
             sierra.transform.SetParent(raiz.transform, false);
             int puestasM = 0;
 
-            // ALTURA OBJETIVO EN METROS, no un factor de escala. A 95 m, 28 m de alto
-            // subtienden unos 17°: una cresta que se lee como sierra lejana sin tragarse el
-            // cielo. La escala que haga falta sale de medir el modelo.
-            const float DistM = 95f;
-            const float AltoM = 28f;
+            // UNA MONTAÑA NO SE COLOCA POR SU ALTURA, SE COLOCA POR SU HUELLA.
+            //
+            // La versión anterior escalaba solo por el alto, y estos modelos son mucho más
+            // anchos que altos: llevarlos a 28 m de alto los volvía enormes en planta y su
+            // falda llegaba hasta el claro. El jugador acababa tocando dentro de la montaña.
+            //
+            // Ahora manda la DIMENSIÓN LIMITANTE: se calcula la escala que cumple el alto
+            // deseado y la que cabe en el hueco de arco disponible, y se toma la menor. Luego
+            // la distancia SALE DE la huella resultante, no al revés, de modo que el borde
+            // interior de la sierra siempre queda más allá del margen libre.
+            const float AltoM = 26f;        // alto deseado
+            const float LibreM = 60f;       // nada de sierra por dentro de este radio
+            int cuantasM = 8;
 
-            // Separadas lo bastante para no solaparse. El perímetro a 95 m son 597 m; con
-            // nueve montañas tocan a 66 m cada una, y midiendo su ancho real se comprueba que
-            // caben. Antes eran dieciséis sin medir nada, y se montaban unas sobre otras.
-            int cuantasM = 9;
+            float arco = 2f * Mathf.PI * LibreM / cuantasM;   // hueco por montaña, al mínimo
+
             for (int i = 0; i < cuantasM; i++)
             {
                 var m = montanas[Random.Range(0, montanas.Count)];
-                float esc = EscalaParaAltura(m, AltoM * Random.Range(0.75f, 1.25f));
+                var tam = Medir(m);
 
-                float a = i * 2f * Mathf.PI / cuantasM + Random.Range(-0.12f, 0.12f);
-                float r = DistM + Random.Range(-10f, 10f);
+                float porAlto = tam.y > 0.001f ? (AltoM * Random.Range(0.8f, 1.2f)) / tam.y : 1f;
+                float anchoBruto = Mathf.Max(tam.x, tam.z);
+                float porAncho = anchoBruto > 0.001f ? (arco * 1.8f) / anchoBruto : porAlto;
+                float esc = Mathf.Min(porAlto, porAncho);
 
+                float mitadAncho = anchoBruto * esc * 0.5f;
+                // La distancia se deduce: centro = margen libre + media huella. Así el faldón
+                // nunca entra en el claro, mida lo que mida el modelo.
+                float r = LibreM + mitadAncho + Random.Range(0f, 18f);
+
+                float a = i * 2f * Mathf.PI / cuantasM + Random.Range(-0.10f, 0.10f);
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(m, sierra.transform);
-                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -3f, Mathf.Sin(a) * r);
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -4f, Mathf.Sin(a) * r);
                 go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
                 go.transform.localScale = Vector3.one * esc;
-                // Hundidas 3 m: la base queda bajo la bruma y no se ve dónde apoyan, que es
-                // como se ve una sierra de verdad desde lejos.
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 foreach (var r2 in go.GetComponentsInChildren<Renderer>(true))
                     r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 puestasM++;
             }
+
             var med = Medir(montanas[0]);
-            hechos.Add($"{puestasM} montañas a {DistM:F0} m, {AltoM:F0} m de alto " +
-                       $"(el modelo mide {med.x:F1}x{med.y:F1} m en bruto)");
+            hechos.Add($"{puestasM} montañas en el horizonte, nada dentro de {LibreM:F0} m " +
+                       $"(el modelo mide {med.x:F1} ancho x {med.y:F1} alto en bruto)");
         }
 
         // --- Árboles lejanos de frente ------------------------------------------------------

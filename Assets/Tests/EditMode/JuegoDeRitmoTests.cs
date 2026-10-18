@@ -162,4 +162,51 @@ public class JuegoDeRitmoTests
             $"y={padMasBajo:F3}: el kit queda hundido. Vuelve a ejecutar 'Batería → Entorno', " +
             "que mide la tarima y baja el escenario para que su superficie quede en y=0.");
     }
+
+    /// Nada del entorno puede invadir el espacio donde se toca.
+    ///
+    /// Ha pasado dos veces: rocas colocadas a 2.6 m que quedaban encima de la batería, y
+    /// montañas escaladas por su altura que, al ser mucho más anchas que altas, extendían su
+    /// faldón hasta el claro y dejaban al jugador tocando dentro de la montaña.
+    ///
+    /// Las dos veces el síntoma fue el mismo y la causa distinta, así que la prueba mira el
+    /// RESULTADO -hay geometría donde no debe- y no cómo se colocó.
+    [Test]
+    public void ElEntornoNoInvadeElEspacioDeJuego()
+    {
+        var entorno = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Entorno");
+        if (entorno == null) Assert.Ignore("No hay entorno en la escena.");
+
+        var pads = escena.GetRootGameObjects()
+                         .SelectMany(g => g.GetComponentsInChildren<DrumPad>(true))
+                         .ToArray();
+        if (pads.Length == 0) Assert.Ignore("No hay pads.");
+
+        // Radio del kit más el brazo extendido. Dentro de esto solo puede haber suelo.
+        float radioKit = 0f;
+        foreach (var p in pads)
+        {
+            var h = p.Center; h.y = 0f;
+            radioKit = Mathf.Max(radioKit, h.magnitude + p.Radius);
+        }
+        float libre = radioKit + 1.5f;
+
+        foreach (var r in entorno.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (r.name.Contains("Suelo")) continue;
+
+            var b = r.bounds;
+            // Distancia horizontal del punto más cercano de la caja al eje del jugador.
+            float dx = Mathf.Max(0f, Mathf.Abs(b.center.x) - b.extents.x);
+            float dz = Mathf.Max(0f, Mathf.Abs(b.center.z) - b.extents.z);
+            float dist = Mathf.Sqrt(dx * dx + dz * dz);
+
+            // Lo que está por encima de la cabeza no estorba: las nubes pasan por aquí.
+            if (b.min.y > 2.5f) continue;
+
+            Assert.GreaterOrEqual(dist, libre,
+                $"'{r.name}' llega a {dist:F2} m del jugador y el espacio libre son " +
+                $"{libre:F2} m. Vuelve a ejecutar el constructor del entorno.");
+        }
+    }
 }
