@@ -20,7 +20,7 @@ public static class SuelosDuplicados
     {
         var apagados = new List<GameObject>();
 
-        foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+        foreach (var r in Object.FindObjectsByType<MeshRenderer>())
         {
             if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
             if (excluir != null && r.transform.IsChildOf(excluir)) continue;
