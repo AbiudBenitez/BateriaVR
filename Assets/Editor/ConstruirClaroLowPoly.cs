@@ -47,6 +47,8 @@ public static class ConstruirClaroLowPoly
         var arboles = Modelos("Models/Trees/Pine Trees", "Models/Trees/Fir Trees");
         var matas = Modelos("Models/Vegetation/Bushes");
         var rocas = Modelos("Models/Rocks");
+        var montanas = Modelos("Models/Terrains").Where(g => g.name.StartsWith("Mountain")).ToList();
+        var nubes = Modelos("Models/Terrains").Where(g => g.name.StartsWith("Cloud")).ToList();
 
         if (arboles.Count == 0)
         {
@@ -127,6 +129,94 @@ public static class ConstruirClaroLowPoly
         }
         if (det > 0) hechos.Add($"{det} matas y rocas a 5.5-9.5 m, con el frente despejado");
 
+        // --- Montañas del horizonte -------------------------------------------------------
+        //
+        // Un horizonte vacío no se lee como "lejos", se lee como "se acaba el mapa": sin nada
+        // que dé escala, la niebla es solo un velo gris y el espacio no tiene fondo. Unas
+        // siluetas lejanas convierten ese velo en distancia.
+        //
+        // Van A 95 METROS Y A ESCALA GRANDE. Es lo mismo que hace el ojo con una sierra real:
+        // lo que da la sensación de lejanía no es el detalle, es el tamaño angular pequeño
+        // combinado con la bruma. Al estar tan lejos ocupan pocos píxeles y cuestan poco.
+        if (montanas.Count > 0)
+        {
+            var sierra = new GameObject("Montanas");
+            sierra.transform.SetParent(raiz.transform, false);
+            int puestasM = 0;
+
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * 2f * Mathf.PI / 16f + Random.Range(-0.08f, 0.08f);
+                float r = 95f + Random.Range(-14f, 14f);
+                var m = montanas[Random.Range(0, montanas.Count)];
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(m, sierra.transform);
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -2f, Mathf.Sin(a) * r);
+                go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                go.transform.localScale = Vector3.one * Random.Range(10f, 20f);
+                // Un poco hundidas: así la base queda bajo la niebla y no se ve dónde apoyan,
+                // que es como se ven las montañas de verdad desde lejos.
+                foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                foreach (var r2 in go.GetComponentsInChildren<Renderer>(true))
+                    r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                puestasM++;
+            }
+            hechos.Add($"{puestasM} montañas a 95 m, hundidas 2 m para que la base quede en bruma");
+        }
+
+        // --- Árboles lejanos de frente ------------------------------------------------------
+        //
+        // El frente estaba despejado de DETALLE CERCANO, que es lo correcto, pero eso dejó el
+        // horizonte frontal desnudo mientras los lados y la espalda sí tenían masa. Lo que
+        // molesta cerca ayuda lejos: a treinta metros un grupo de árboles da profundidad sin
+        // interponerse en nada.
+        if (arboles.Count > 0)
+        {
+            var fondo = new GameObject("ArbolesLejanos");
+            fondo.transform.SetParent(raiz.transform, false);
+            int lejos = 0;
+            for (int i = 0; i < 26; i++)
+            {
+                // Sector frontal amplio, de -75° a +75° respecto a +Z.
+                float grados = 90f + Random.Range(-75f, 75f);
+                float a = grados * Mathf.Deg2Rad;
+                float r = Random.Range(26f, 48f);
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(
+                    arboles[Random.Range(0, arboles.Count)], fondo.transform);
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                go.transform.localScale = Vector3.one * Random.Range(1.1f, 2.0f);
+                foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                // Sin sombras a esa distancia: no se distinguen y cada una cuesta un dibujado
+                // extra en el mapa de sombras.
+                foreach (var r2 in go.GetComponentsInChildren<Renderer>(true))
+                    r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lejos++;
+            }
+            hechos.Add($"{lejos} árboles de fondo al frente, de 26 a 48 m, sin sombras");
+        }
+
+        // --- Nubes --------------------------------------------------------------------------
+        if (nubes.Count > 0)
+        {
+            var cielo = new GameObject("Nubes");
+            cielo.transform.SetParent(raiz.transform, false);
+            for (int i = 0; i < 7; i++)
+            {
+                float a = Random.Range(0f, 2f * Mathf.PI);
+                float r = Random.Range(45f, 85f);
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(nubes[0], cielo.transform);
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r,
+                                                         Random.Range(22f, 38f),
+                                                         Mathf.Sin(a) * r);
+                go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                go.transform.localScale = Vector3.one * Random.Range(6f, 12f);
+                foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                foreach (var r2 in go.GetComponentsInChildren<Renderer>(true))
+                    r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            hechos.Add("7 nubes de geometría entre 22 y 38 m de altura");
+        }
+
         // --- Luz y niebla ------------------------------------------------------------------
         var luz = escena.GetRootGameObjects()
             .SelectMany(g => g.GetComponentsInChildren<Light>(true))
@@ -147,7 +237,7 @@ public static class ConstruirClaroLowPoly
             RenderSettings.ambientSkyColor = new Color(0.090f, 0.110f, 0.165f);
             RenderSettings.ambientEquatorColor = new Color(0.070f, 0.085f, 0.115f);
             RenderSettings.ambientGroundColor = new Color(0.042f, 0.052f, 0.058f);
-            RenderSettings.fogDensity = 0.030f;
+            RenderSettings.fogDensity = 0.016f;
         }
         else
         {
@@ -157,7 +247,7 @@ public static class ConstruirClaroLowPoly
             RenderSettings.ambientSkyColor = new Color(0.44f, 0.49f, 0.57f);
             RenderSettings.ambientEquatorColor = new Color(0.39f, 0.39f, 0.36f);
             RenderSettings.ambientGroundColor = new Color(0.21f, 0.22f, 0.17f);
-            RenderSettings.fogDensity = 0.020f;
+            RenderSettings.fogDensity = 0.011f;
         }
         luz.shadows = LightShadows.Soft;
         luz.shadowStrength = 0.70f;
