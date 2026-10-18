@@ -123,4 +123,43 @@ public class JuegoDeRitmoTests
             "El Scoreboard no está en los targets del DrumHitFanout: los golpes se detectan " +
             "y se descartan en silencio, así que nada se puntúa. Es el defecto del 16-sep.");
     }
+
+    /// El jugador no puede quedar hundido en el escenario.
+    ///
+    /// Pasó: el modelo de escenario trae su propia tarima con grosor, y colocarlo en y=0 dejó
+    /// al jugador y al kit POR DEBAJO de su superficie. No da ningún error —la escena carga,
+    /// todo funciona— pero se juega desde dentro del suelo.
+    [Test]
+    public void ElKitNoQuedaHundidoEnElEscenario()
+    {
+        var entorno = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Entorno");
+        if (entorno == null) Assert.Ignore("No hay entorno en la escena.");
+
+        var pads = escena.GetRootGameObjects()
+                         .SelectMany(g => g.GetComponentsInChildren<DrumPad>(true))
+                         .ToArray();
+        if (pads.Length == 0) Assert.Ignore("No hay pads.");
+
+        float padMasBajo = pads.Min(p => p.Center.y);
+
+        // La superficie del escenario bajo el jugador, medida de las mallas.
+        float superficie = float.NegativeInfinity;
+        foreach (var mf in entorno.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            if (mf.name.Contains("Suelo")) continue;        // el plano base no cuenta
+            foreach (var v in mf.sharedMesh.vertices)
+            {
+                Vector3 w = mf.transform.TransformPoint(v);
+                if (w.x * w.x + w.z * w.z > 2.25f) continue;   // radio de 1.5 m
+                if (w.y > superficie) superficie = w.y;
+            }
+        }
+        if (float.IsNegativeInfinity(superficie)) Assert.Ignore("Sin geometría bajo el jugador.");
+
+        Assert.Less(superficie, padMasBajo,
+            $"La superficie del escenario llega a y={superficie:F3} y el pad más bajo está en " +
+            $"y={padMasBajo:F3}: el kit queda hundido. Vuelve a ejecutar 'Batería → Entorno', " +
+            "que mide la tarima y baja el escenario para que su superficie quede en y=0.");
+    }
 }

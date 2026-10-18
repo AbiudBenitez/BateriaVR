@@ -117,10 +117,27 @@ public static class ConstruirEntorno
         {
             var go = (GameObject)PrefabUtility.InstantiatePrefab(stage, raiz.transform);
             go.name = "Escenario";
-            // El kit vive en el origen; el escenario se coloca bajo él, no alrededor.
-            go.transform.localPosition = new Vector3(0f, 0f, 0f);
+            go.transform.localPosition = Vector3.zero;
+
+            // La tarima del modelo tiene su propio grosor, así que colocarlo en y=0 dejaba al
+            // jugador y al kit HUNDIDOS por debajo de su superficie. Se mide la altura real de
+            // la tarima bajo el punto donde está el jugador y se baja el escenario esa
+            // cantidad, de modo que su superficie quede exactamente en y=0.
+            //
+            // Se mide y no se escribe a mano: si se cambia de modelo de escenario, sigue
+            // cuadrando sin que nadie tenga que acordarse de ajustar un número.
+            float alturaTarima = AlturaSuperficieEn(go, Vector2.zero, radio: 1.5f);
+            if (!float.IsNegativeInfinity(alturaTarima))
+            {
+                go.transform.localPosition = new Vector3(0f, -alturaTarima, 0f);
+                hechos.Add($"escenario bajado {alturaTarima:F3} m: su tarima queda en y=0");
+            }
+            else
+            {
+                avisos.Add("no encontré superficie de tarima bajo el jugador; " +
+                           "el escenario queda en y=0 y puede que el kit se hunda");
+            }
             Pintar(go, escenarioA, escenarioB);
-            hechos.Add("escenario colocado en el origen");
         }
 
         // --- Gradas, lejanas y vacías --------------------------------------------------
@@ -213,6 +230,34 @@ public static class ConstruirEntorno
         Debug.Log("[ConstruirEntorno] " + msg.Replace("\n", " "), raiz);
         EditorUtility.DisplayDialog("Batería", msg, "Vale");
         Selection.activeGameObject = raiz;
+    }
+
+    /// Altura de la superficie más alta del modelo dentro de un radio alrededor de (x,z).
+    ///
+    /// Se recorren los VÉRTICES de las mallas en vez de lanzar un rayo, porque el modelo no
+    /// trae colliders y añadirlos solo para medir sería trabajo que luego hay que deshacer:
+    /// en este proyecto la detección de golpe es por plano armado, no por colisión, y un
+    /// collider suelto en la escena no aporta nada.
+    static float AlturaSuperficieEn(GameObject go, Vector2 xz, float radio)
+    {
+        float mejor = float.NegativeInfinity;
+        float r2 = radio * radio;
+
+        foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var malla = mf.sharedMesh;
+            if (malla == null) continue;
+            var t = mf.transform;
+            foreach (var v in malla.vertices)
+            {
+                Vector3 w = t.TransformPoint(v);
+                Vector3 local = go.transform.InverseTransformPoint(w);
+                float dx = local.x - xz.x, dz = local.z - xz.y;
+                if (dx * dx + dz * dz > r2) continue;
+                if (local.y > mejor) mejor = local.y;
+            }
+        }
+        return mejor;
     }
 
     static GameObject Cargar(string ruta, System.Collections.Generic.List<string> avisos)
