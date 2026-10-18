@@ -48,14 +48,30 @@ public static class CablearTutorial
         sr.FindProperty("padDeEnsayo").objectReferenceValue = ensayo;
         sr.ApplyModifiedProperties();
 
+        // El destello: sin el, un golpe no produce ninguna senal visual y la demostracion es
+        // imposible de ubicar. Se oye un golpe y no hay forma de saber en que pieza.
+        var destello = host.GetComponent<DestelloPad>() ?? host.AddComponent<DestelloPad>();
+
+        // La baqueta fantasma y el rotulo. Sin la baqueta el tutorial ensena DONDE golpear
+        // pero no QUE hacer, que es lo que la primera corrida real dejo claro: el paso del
+        // pulso costo tres intentos y treinta segundos sin lograrse.
+        var fantasma = host.GetComponent<BaquetaFantasma>() ?? host.AddComponent<BaquetaFantasma>();
+        var rotulo = host.GetComponent<RotuloTutorial>() ?? host.AddComponent<RotuloTutorial>();
+
+        var srot = new SerializedObject(rotulo);
+        srot.FindProperty("ancla").objectReferenceValue = ensayo.transform;
+        srot.ApplyModifiedProperties();
+
+        sr.FindProperty("destello").objectReferenceValue = destello;
+        sr.FindProperty("fantasma").objectReferenceValue = fantasma;
+        sr.FindProperty("rotulo").objectReferenceValue = rotulo;
+        sr.ApplyModifiedProperties();
+
         var arranque = host.GetComponent<ArranqueTutorial>() ?? host.AddComponent<ArranqueTutorial>();
         var sa = new SerializedObject(arranque);
         sa.FindProperty("tutorial").objectReferenceValue = runner;
         sa.ApplyModifiedProperties();
 
-        // El destello: sin el, un golpe no produce ninguna senal visual y la demostracion es
-        // imposible de ubicar. Se oye un golpe y no hay forma de saber en que pieza.
-        var destello = host.GetComponent<DestelloPad>() ?? host.AddComponent<DestelloPad>();
         var sd = new SerializedObject(destello);
         var arrD = sd.FindProperty("pads");
         arrD.arraySize = pads.Length;
@@ -104,7 +120,8 @@ public static class CablearTutorial
         EditorUtility.DisplayDialog("Batería",
             $"Tutorial montado:\n\n  {pads.Length} pads conectados\n  " +
             $"pad de ensayo: {ensayo.NombrePieza}\n  runner anadido al fanout\n  " +
-            $"{notaArranque}\n  destello de pad conectado\n\n" +
+            $"{notaArranque}\n  destello, baqueta fantasma y rotulo conectados\n  " +
+            $"disco de medicion apagado en los pads\n\n" +
             "Para volver a verlo despues de la primera vez, manten el gatillo tres segundos " +
             "al arrancar.", "Vale");
     }

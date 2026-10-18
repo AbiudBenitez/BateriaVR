@@ -33,6 +33,10 @@ public sealed class DestelloPad : DrumHitSink
                              "enseñando y no compite con ningún otro estímulo.")]
     float duracionDemo = 0.55f;
 
+    [SerializeField, Tooltip("Pulsos por segundo del marcado persistente, mientras el " +
+                             "tutorial espera que golpees ese pad.")]
+    float pulsosPorSegundo = 1.4f;
+
     sealed class Objetivo
     {
         public Renderer Render;
@@ -41,6 +45,7 @@ public sealed class DestelloPad : DrumHitSink
         public Color Destello;
         public float Restante;
         public float Duracion;
+        public bool Marcado;        // el tutorial espera un golpe aquí
     }
 
     readonly Dictionary<DrumPad, Objetivo> objetivos = new Dictionary<DrumPad, Objetivo>();
@@ -91,6 +96,28 @@ public sealed class DestelloPad : DrumHitSink
         }
     }
 
+    /// Deja un pad MARCADO mientras el tutorial espera que lo golpeen.
+    ///
+    /// Un destello de medio segundo no basta: para cuando el usuario mira, ya se apagó. Un
+    /// pulso lento y continuo dice "aquí" todo el rato que haga falta, que es lo que un
+    /// tutorial necesita y un golpe normal no.
+    public void Marcar(DrumPad pad, bool marcado)
+    {
+        if (pad == null || !objetivos.TryGetValue(pad, out var o)) return;
+        o.Marcado = marcado;
+        if (marcado)
+        {
+            o.Destello = colorDemo;
+            if (!activos.Contains(o)) activos.Add(o);
+        }
+    }
+
+    /// Quita el marcado de todos. Lo llama el tutorial al cambiar de paso.
+    public void DesmarcarTodos()
+    {
+        foreach (var o in objetivos.Values) o.Marcado = false;
+    }
+
     public override void Handle(in DrumHit hit)
     {
         if (hit.Pad == null) return;
@@ -112,9 +139,19 @@ public sealed class DestelloPad : DrumHitSink
             o.Restante -= Time.deltaTime;
 
             float t = o.Duracion > 0f ? Mathf.Clamp01(o.Restante / o.Duracion) : 0f;
+
+            if (o.Marcado)
+            {
+                // Un pulso que nunca se apaga del todo: baja al 35 % y vuelve a subir. Si
+                // llegara a cero, cada valle parecería que el marcado terminó.
+                float pulso = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(
+                    Time.unscaledTime * pulsosPorSegundo * 2f * Mathf.PI));
+                t = Mathf.Max(t, pulso);
+            }
+
             Pintar(o, Color.Lerp(o.Base, o.Destello, t));
 
-            if (o.Restante <= 0f)
+            if (o.Restante <= 0f && !o.Marcado)
             {
                 Pintar(o, o.Base);
                 activos.RemoveAt(i);

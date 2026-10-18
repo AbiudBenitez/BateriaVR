@@ -2973,7 +2973,7 @@ MonoBehaviour:
   sobresaleAro: 0.01
   sobresalePlanoArmado: 0.0225
   mengualCasco: 0.005
-  mostrarPlanoArmado: 1
+  mostrarPlanoArmado: 0
 --- !u!114 &381190959
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3101,6 +3101,7 @@ GameObject:
   - component: {fileID: 428932239}
   - component: {fileID: 428932238}
   - component: {fileID: 428932237}
+  - component: {fileID: 428932241}
   m_Layer: 0
   m_Name: Tutorial
   m_TagString: Untagged
@@ -3183,6 +3184,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &428932241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef44412fa991346d78698dfe71548dd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::DestelloPad
+  pads:
+  - {fileID: 695560204}
+  - {fileID: 884393787}
+  - {fileID: 381190959}
+  - {fileID: 1700294689}
+  - {fileID: 759534934}
+  - {fileID: 1060585193}
+  colorJugador: {r: 1, g: 0.95, b: 0.7, a: 1}
+  colorDemo: {r: 0.55, g: 0.95, b: 1, a: 1}
+  duracionJugador: 0.18
+  duracionDemo: 0.55
 --- !u!1001 &433875702
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4273,7 +4297,7 @@ MonoBehaviour:
   sobresaleAro: 0.01
   sobresalePlanoArmado: 0.0225
   mengualCasco: 0.005
-  mostrarPlanoArmado: 1
+  mostrarPlanoArmado: 0
 --- !u!114 &695560204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4767,7 +4791,7 @@ MonoBehaviour:
   sobresaleAro: 0.01
   sobresalePlanoArmado: 0.0225
   mengualCasco: 0.005
-  mostrarPlanoArmado: 1
+  mostrarPlanoArmado: 0
 --- !u!114 &759534934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5474,7 +5498,7 @@ MonoBehaviour:
   sobresaleAro: 0.01
   sobresalePlanoArmado: 0.0225
   mengualCasco: 0.005
-  mostrarPlanoArmado: 1
+  mostrarPlanoArmado: 0
 --- !u!114 &884393787
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5963,7 +5987,7 @@ MonoBehaviour:
   sobresaleAro: 0.01
   sobresalePlanoArmado: 0.0225
   mengualCasco: 0.005
-  mostrarPlanoArmado: 1
+  mostrarPlanoArmado: 0
 --- !u!114 &1060585193
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9336,6 +9360,7 @@ MonoBehaviour:
   - {fileID: 1101289293}
   - {fileID: 1660403032}
   - {fileID: 428932238}
+  - {fileID: 428932241}
 --- !u!4 &1545965459
 Transform:
   m_ObjectHideFlags: 0
@@ -10500,7 +10525,7 @@ MonoBehaviour:
   sobresaleAro: 0.01
   sobresalePlanoArmado: 0.0225
   mengualCasco: 0.005
-  mostrarPlanoArmado: 1
+  mostrarPlanoArmado: 0
 --- !u!1001 &1702427291
 PrefabInstance:
   m_ObjectHideFlags: 0

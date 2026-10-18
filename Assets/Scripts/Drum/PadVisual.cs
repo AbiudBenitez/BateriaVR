@@ -40,8 +40,11 @@ public sealed class PadVisual : MonoBehaviour
 
     [Header("Visibilidad")]
     [SerializeField, Tooltip("El disco translúcido que marca dónde se dispara el audio. " +
-                             "Encendido para medir, se puede apagar para tocar.")]
-    bool mostrarPlanoArmado = true;
+                             "APAGADO por defecto: es una ayuda de medición y la latencia ya " +
+                             "se midió. Encendido competía con el marcado del tutorial —es " +
+                             "azul y está justo encima del pad— y había que mirar muy fijo " +
+                             "para distinguir uno de otro.")]
+    bool mostrarPlanoArmado;
 
     DrumPad pad;
 

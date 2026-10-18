@@ -18,6 +18,15 @@ public sealed class TutorialRunner : DrumHitSink
                              "vacío, el juego tiene que arrancar por su cuenta.")]
     ArranqueDePrueba juego;
 
+    [SerializeField, Tooltip("Marca el pad que se espera, con un pulso que no se apaga.")]
+    DestelloPad destello;
+
+    [SerializeField, Tooltip("La baqueta que baja y golpea. Enseña la acción, no el objetivo.")]
+    BaquetaFantasma fantasma;
+
+    [SerializeField, Tooltip("El rótulo de cada paso, sobre el kit.")]
+    RotuloTutorial rotulo;
+
     [SerializeField, Tooltip("Pad sobre el que se enseña el pulso y la intensidad. El bombo " +
                              "es el más grande y el más fácil de acertar sin práctica.")]
     DrumPad padDeEnsayo;
@@ -118,6 +127,20 @@ public sealed class TutorialRunner : DrumHitSink
         guion.Registrar(new GolpeTutorial(hit.Pad.NombrePieza, hit.Intensidad, veredicto));
     }
 
+    /// Qué dice el rótulo en cada paso. Tres o cuatro palabras: no explican el juego,
+    /// enmarcan qué hacer con lo que se acaba de ver.
+    static string FraseDe(PasoTutorial paso)
+    {
+        switch (paso)
+        {
+            case PasoPrimerGolpe _:  return "Imita lo que veas";
+            case PasoRecorrerKit _:  return "Golpea todas las piezas";
+            case PasoSeguirPulso _:  return "Sigue el pulso";
+            case PasoIntensidades _: return "Suave, medio y fuerte";
+            default:                 return null;
+        }
+    }
+
     void AlCambiarDePaso(PasoTutorial paso)
     {
         if (enCurso != null) StopCoroutine(enCurso);
@@ -128,11 +151,16 @@ public sealed class TutorialRunner : DrumHitSink
         // acababa atribuido al segundo.
         CerrarTiempoDelPaso();
 
+        if (destello != null) destello.DesmarcarTodos();
+
         if (paso == null)
         {
+            if (rotulo != null) rotulo.Mostrar(null);
             Cerrar();
             return;
         }
+
+        if (rotulo != null) rotulo.Mostrar(FraseDe(paso));
 
         // El reloj arranca al ENTRAR en el paso, no en cada intento. Antes se reiniciaba en
         // los reintentos y el registro guardaba solo lo que duro el ultimo: la primera prueba
@@ -145,6 +173,36 @@ public sealed class TutorialRunner : DrumHitSink
         }
 
         enCurso = StartCoroutine(DemostrarYEsperar(paso));
+    }
+
+
+    double ultimoDsp;
+
+    /// Una demostración: la baqueta baja y el sonido cae cuando toca el pad.
+    ///
+    /// EL SONIDO SE AGENDA PARA EL INSTANTE DEL CONTACTO, no para ahora. Si sonara al empezar
+    /// la bajada, el usuario vería la baqueta en el aire y oiría el golpe: dos cosas que no
+    /// casan, y la demostración dejaría de parecer un golpe.
+    IEnumerator Demostrar1(DrumPad pad, int intensidad)
+    {
+        if (fantasma == null)
+        {
+            ultimoDsp = demostrador.Golpear(pad, intensidad);
+            yield return new WaitForSeconds(0.9f);
+            yield break;
+        }
+
+        var animacion = StartCoroutine(fantasma.Golpear(pad));
+        float hastaElContacto = fantasma.Duracion - 0.12f;   // el apoyo va tras el golpe
+        if (hastaElContacto > 0f) yield return new WaitForSeconds(hastaElContacto);
+
+        ultimoDsp = demostrador.Golpear(pad, intensidad);
+        yield return animacion;
+    }
+
+    void Marcar(DrumPad pad)
+    {
+        if (destello != null) destello.Marcar(pad, true);
     }
 
     /// Anota el tiempo del paso que acaba de terminar, si quedaba alguno por anotar.
@@ -185,8 +243,8 @@ public sealed class TutorialRunner : DrumHitSink
         {
             case PasoPrimerGolpe _:
                 eco = null;      // fuera del paso del pulso no se juzga el tiempo
-                demostrador.Golpear(padDeEnsayo, HitIntensity.Medio);
-                yield return new WaitForSeconds(1.0f);
+                yield return Demostrar1(padDeEnsayo, HitIntensity.Medio);
+                Marcar(padDeEnsayo);
                 break;
 
             case PasoRecorrerKit kit:
@@ -195,11 +253,16 @@ public sealed class TutorialRunner : DrumHitSink
                 // Insiste solo en las piezas que faltan: repetir las ya tocadas alarga la
                 // demostración sin enseñar nada nuevo.
                 var faltan = kit.Pendientes;
-                var objetivo = new List<DrumPad>();
                 foreach (var p in pads)
-                    if (System.Array.IndexOf(faltan, p.NombrePieza) >= 0) objetivo.Add(p);
-                yield return demostrador.Secuencia(objetivo.ToArray(), separacionDemo,
-                                                   HitIntensity.Medio);
+                {
+                    if (System.Array.IndexOf(faltan, p.NombrePieza) < 0) continue;
+                    yield return Demostrar1(p, HitIntensity.Medio);
+                    yield return new WaitForSeconds(separacionDemo);
+                }
+                // Se marcan TODAS las que faltan: el paso pide recorrer el kit, y marcar solo
+                // una sugeriría un orden que el paso no impone.
+                foreach (var p in pads)
+                    if (System.Array.IndexOf(faltan, p.NombrePieza) >= 0) Marcar(p);
                 break;
             }
 
@@ -215,13 +278,20 @@ public sealed class TutorialRunner : DrumHitSink
                 const double Compas = 4.0;
 
                 var esperados = new double[4];
+                float caida = fantasma != null ? fantasma.Duracion : 0f;
                 for (int i = 0; i < 4; i++)
                 {
-                    esperados[i] = demostrador.Golpear(padDeEnsayo, HitIntensity.Medio) + Compas;
-                    yield return new WaitForSeconds((float)Segundo);
+                    yield return Demostrar1(padDeEnsayo, HitIntensity.Medio);
+                    esperados[i] = ultimoDsp + Compas;
+                    // Lo que queda del segundo tras la caída de la baqueta. Si la baqueta
+                    // tardara más que el intervalo, el pulso se deformaría y el paso enseñaría
+                    // un ritmo que no es el que luego se juzga.
+                    float resto = (float)Segundo - caida;
+                    if (resto > 0f) yield return new WaitForSeconds(resto);
                 }
 
                 eco = new EcoRitmico(esperados, ventanaPerfectMs, ventanaGoodMs);
+                Marcar(padDeEnsayo);
                 break;
             }
 
@@ -230,8 +300,8 @@ public sealed class TutorialRunner : DrumHitSink
                 eco = null;
                 int nivel = intensidades.SiguienteQueFalta;
                 if (nivel == 0) nivel = HitIntensity.Suave;
-                demostrador.Golpear(padDeEnsayo, nivel);
-                yield return new WaitForSeconds(1.0f);
+                yield return Demostrar1(padDeEnsayo, nivel);
+                Marcar(padDeEnsayo);
                 break;
             }
         }
