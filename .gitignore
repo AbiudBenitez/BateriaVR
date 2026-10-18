@@ -122,3 +122,13 @@ InitTestScene*.unity*
 
 # Volcados bajados del visor: el pull trae tambien binarios de il2cpp
 /mediciones/
+
+# Fantasy Forest Environment - Standard Unity Asset Store EULA.
+# Esa licencia permite usar el contenido dentro de una aplicacion pero NO
+# redistribuir los archivos originales, asi que no pueden ir al repositorio.
+# El codigo propio que los adapta (FollajeURP.shader, ConvertirBosqueAURP.cs,
+# ConstruirBosque.cs) si se versiona: es obra propia, no del paquete.
+# Para reponerlos: Asset Store -> paquete 35361 -> importar -> menu
+# "Bateria/Entorno/Convertir bosque a URP".
+/Assets/Fantasy Forest Environment Free Sample/
+/Assets/Fantasy Forest Environment Free Sample.meta
