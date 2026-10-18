@@ -147,7 +147,6 @@ public static class ConstruirBosque
             RenderSettings.ambientSkyColor = new Color(0.085f, 0.105f, 0.160f);
             RenderSettings.ambientEquatorColor = new Color(0.065f, 0.080f, 0.110f);
             RenderSettings.ambientGroundColor = new Color(0.040f, 0.048f, 0.060f);
-            RenderSettings.fogColor = new Color(0.070f, 0.085f, 0.125f);
             RenderSettings.fogDensity = 0.040f * extraNiebla;
         }
         else
@@ -160,7 +159,6 @@ public static class ConstruirBosque
             RenderSettings.ambientSkyColor = new Color(0.42f, 0.47f, 0.56f);
             RenderSettings.ambientEquatorColor = new Color(0.38f, 0.37f, 0.35f);
             RenderSettings.ambientGroundColor = new Color(0.20f, 0.18f, 0.15f);
-            RenderSettings.fogColor = new Color(0.72f, 0.72f, 0.66f);
             RenderSettings.fogDensity = 0.028f * extraNiebla;
         }
         luz.shadows = LightShadows.Soft;
@@ -171,7 +169,11 @@ public static class ConstruirBosque
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.skybox = null;    // el color de la niebla hace de cielo
+
+        // El cielo con su panorámica. La niebla toma el color del horizonte dentro de
+        // Cielo.Poner: si no coinciden aparece una banda horizontal donde una acaba y el otro
+        // empieza, y ese corte se ve más falso que no tener niebla.
+        Cielo.Poner(noche, noche ? 0.55f : 0.72f);
         hechos.Add(noche ? "luz de luna rasante y niebla cerrada"
                          : "sol bajo y cálido de amanecer, sombras largas");
 

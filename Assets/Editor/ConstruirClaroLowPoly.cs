@@ -111,15 +111,21 @@ public static class ConstruirClaroLowPoly
             if (lista.Count == 0) continue;
             for (int i = 0; i < 14; i++)
             {
+                // El frente queda LIBRE. El jugador mira hacia +Z, que es donde está el kit:
+                // una roca ahí se interpone justo en lo que tiene que mirar y, al estar cerca,
+                // encierra la vista en vez de abrirla. El detalle va a los lados y detrás.
                 float a = Random.Range(0f, 2f * Mathf.PI);
-                float r = Random.Range(2.6f, 8f);      // 2.6 m deja el kit libre
+                if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 90f)) < 50f)
+                    a += Mathf.PI;                       // lo que caiga delante, se manda atrás
+
+                float r = Random.Range(5.5f, 9.5f);      // antes 2.6 m: quedaba encima del kit
                 Colocar(lista[Random.Range(0, lista.Count)], sueltos.transform,
                         new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r),
                         Random.Range(0.6f, 1.15f));
                 det++;
             }
         }
-        if (det > 0) hechos.Add($"{det} matas y rocas dispersas, nunca a menos de 2.6 m del kit");
+        if (det > 0) hechos.Add($"{det} matas y rocas a 5.5-9.5 m, con el frente despejado");
 
         // --- Luz y niebla ------------------------------------------------------------------
         var luz = escena.GetRootGameObjects()
@@ -141,8 +147,7 @@ public static class ConstruirClaroLowPoly
             RenderSettings.ambientSkyColor = new Color(0.090f, 0.110f, 0.165f);
             RenderSettings.ambientEquatorColor = new Color(0.070f, 0.085f, 0.115f);
             RenderSettings.ambientGroundColor = new Color(0.042f, 0.052f, 0.058f);
-            RenderSettings.fogColor = new Color(0.072f, 0.088f, 0.128f);
-            RenderSettings.fogDensity = 0.038f;
+            RenderSettings.fogDensity = 0.030f;
         }
         else
         {
@@ -152,8 +157,7 @@ public static class ConstruirClaroLowPoly
             RenderSettings.ambientSkyColor = new Color(0.44f, 0.49f, 0.57f);
             RenderSettings.ambientEquatorColor = new Color(0.39f, 0.39f, 0.36f);
             RenderSettings.ambientGroundColor = new Color(0.21f, 0.22f, 0.17f);
-            RenderSettings.fogColor = new Color(0.70f, 0.74f, 0.70f);
-            RenderSettings.fogDensity = 0.026f;
+            RenderSettings.fogDensity = 0.020f;
         }
         luz.shadows = LightShadows.Soft;
         luz.shadowStrength = 0.70f;
@@ -161,8 +165,12 @@ public static class ConstruirClaroLowPoly
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.skybox = null;
-        hechos.Add(noche ? "luna rasante y niebla cerrada" : "sol bajo cálido, sombras largas");
+
+        // El cielo con su panorámica, y la niebla tomando el color de su horizonte: sin eso
+        // aparece una banda donde la niebla acaba y el cielo empieza.
+        Cielo.Poner(noche, noche ? 0.55f : 0.72f);
+        hechos.Add(noche ? "cielo nocturno con luna, niebla empalmada al horizonte"
+                         : "cielo de amanecer con nubes, niebla empalmada al horizonte");
 
         var tapados = SuelosDuplicados.Apagar(raiz.transform);
         if (tapados.Count > 0)
