@@ -48,6 +48,7 @@ public sealed class Scoreboard : DrumHitSink
     // Se reservan en Awake y no vuelven a crecer.
     double[] desfases;
     double[] instantes;
+    double[] esperados;     // instante en que TOCABA cada nota acertada
     int golpes;
 
     int perfect, good, miss;
@@ -80,6 +81,7 @@ public sealed class Scoreboard : DrumHitSink
         // asigna: escribir en un arreglo ya reservado no pasa por el recolector de basura.
         desfases  = new double[capacidadGolpes];
         instantes = new double[capacidadGolpes];
+        esperados = new double[capacidadGolpes];
         if (spawner == null)
             Debug.LogError($"[Scoreboard] '{name}' no tiene NoteSpawner. No habría notas " +
                            "contra las que juzgar y todos los golpes se ignorarían.", this);
@@ -124,6 +126,9 @@ public sealed class Scoreboard : DrumHitSink
         {
             desfases[golpes]  = desfaseMs;
             instantes[golpes] = hit.ImpactDsp;
+            // El instante de la nota, para que un hueco por nota fallada no se cuente como
+            // irregularidad del pulso: se esperaba ese hueco.
+            esperados[golpes] = pend[i].tiempo;
             golpes++;
         }
 
@@ -219,7 +224,7 @@ public sealed class Scoreboard : DrumHitSink
             aciertos = perfect + good,
             precisionPorcentaje = Precision,
             precisionTemporal = SessionStats.Calcular(desfases, golpes),
-            constanciaPulsoMs = SessionStats.ConstanciaPulsoMs(instantes, golpes),
+            constanciaPulsoMs = SessionStats.ConstanciaPulsoMs(instantes, esperados, golpes),
         };
         v.notas.total   = perfect + good + miss;
         v.notas.perfect = perfect;
