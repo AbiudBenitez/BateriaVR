@@ -68,6 +68,35 @@ case "${1:-}" in
     reconectar || { echo "Sin conexión."; exit 1; }
     adb logcat -c && adb logcat -s Unity:V | grep --line-buffered -E "MusicalClock|NoteSpawner|Scoreboard|ClockProbe|DrumHit"
     ;;
+  fps)
+    # Trae los volcados de FpsProbe y los resume. El dato que decide es la fraccion de
+    # fotogramas por encima de 13.9 ms: un promedio de 72 fps esconde las caidas, y en
+    # realidad virtual lo que arruina la experiencia son justo las caidas.
+    mkdir -p mediciones
+    adb pull "/sdcard/Android/data/$PKG/files/" mediciones/ 2>/dev/null
+    python3 - <<'PYEOF'
+import glob, json, os
+f = sorted(glob.glob("mediciones/**/fps_*.json", recursive=True))
+if not f:
+    print("  No hay volcados. Corre la app un par de minutos y cierrala con el boton de Meta.")
+    raise SystemExit
+d = json.load(open(f[-1]))
+print(f"  {os.path.basename(f[-1])}")
+print(f"    fotogramas      {d['fotogramas']}")
+print(f"    fps medio       {d['fpsMedio']:.1f}")
+print(f"    mediana         {d['msMediana']:.1f} ms")
+print(f"    p95             {d['msP95']:.1f} ms")
+print(f"    p99             {d['msP99']:.1f} ms")
+print(f"    peor            {d['msPeor']:.1f} ms")
+frac = d['fraccionBajoObjetivo'] * 100
+print(f"    bajo objetivo   {frac:.1f} %  ({d['fotogramasBajoObjetivo']} fotogramas)")
+print()
+if frac < 5:   print(f"  VEREDICTO: pasa. {frac:.1f} % por debajo de 72 fps, bajo el 5 % de criterio.")
+elif frac < 15: print(f"  VEREDICTO: justo. {frac:.1f} % de caidas. Baja los arboles de 20 a 12 y repite.")
+else:           print(f"  VEREDICTO: no pasa. {frac:.1f} % de caidas. Quita arboles y sombras.")
+PYEOF
+    ;;
+
   pull)
     reconectar || { echo "Sin conexión."; exit 1; }
     mkdir -p mediciones
