@@ -115,6 +115,14 @@ public sealed class Scoreboard : DrumHitSink
                 pend[i].juzgada = true;
                 miss++;
                 sucio = true;
+
+                // El MISS tiene que VERSE, y es el único veredicto que no nace de un golpe.
+                //
+                // Antes era inalcanzable por las dos vías: una nota no golpeada se contaba aquí
+                // sin avisar a nadie, y un golpe emparejado tampoco podía darlo, porque
+                // NoteMatcher busca dentro de la ventana de Miss y HitJudge solo devuelve Miss
+                // FUERA de ella. El jugador fallaba y no veía nada.
+                if (globos != null) globos.Mostrar(HitJudge.Veredicto.Miss, spawner.PosicionDe(i));
             }
         }
 
