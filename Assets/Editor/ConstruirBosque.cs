@@ -22,12 +22,18 @@ public static class ConstruirBosque
     const string Carpeta = "Assets/Fantasy Forest Environment Free Sample";
 
     [MenuItem("Batería/Entorno/Bosque al amanecer")]
-    public static void Amanecer() => Construir(noche: false);
+    public static void Amanecer() => Construir(noche: false, arboles: true);
 
     [MenuItem("Batería/Entorno/Bosque de noche")]
-    public static void Noche() => Construir(noche: true);
+    public static void Noche() => Construir(noche: true, arboles: true);
 
-    static void Construir(bool noche)
+    [MenuItem("Batería/Entorno/Claro sin árboles (amanecer)")]
+    public static void ClaroDia() => Construir(noche: false, arboles: false);
+
+    [MenuItem("Batería/Entorno/Claro sin árboles (noche)")]
+    public static void ClaroNoche() => Construir(noche: true, arboles: false);
+
+    static void Construir(bool noche, bool arboles)
     {
         var escena = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
 
@@ -40,8 +46,8 @@ public static class ConstruirBosque
             Object.DestroyImmediate(previo);
         }
 
-        var arbol = Buscar<GameObject>("tree_1", ".prefab");
-        if (arbol == null)
+        var arbol = arboles ? Buscar<GameObject>("tree_1", ".prefab") : null;
+        if (arboles && arbol == null)
         {
             EditorUtility.DisplayDialog("Batería",
                 "No encuentro el prefab del árbol.\n\n" +
@@ -84,10 +90,10 @@ public static class ConstruirBosque
         // taparían los pads y las notas, que es lo que el jugador tiene que mirar.
         Random.InitState(20261018);          // misma escena en cada ejecución
         int puestos = 0;
-        var arboles = new GameObject("Arboles");
-        arboles.transform.SetParent(raiz.transform, false);
+        var grupo = new GameObject("Arboles");
+        grupo.transform.SetParent(raiz.transform, false);
 
-        for (int anillo = 0; anillo < 3; anillo++)
+        for (int anillo = 0; arbol != null && anillo < 3; anillo++)
         {
             float radio = 9f + anillo * 6f;
             int cuantos = 8 + anillo * 4;
@@ -96,7 +102,7 @@ public static class ConstruirBosque
                 float a = (i + Random.Range(-0.35f, 0.35f)) * 2f * Mathf.PI / cuantos;
                 float r = radio + Random.Range(-1.8f, 1.8f);
 
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(arbol, arboles.transform);
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(arbol, grupo.transform);
                 go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
                 go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
                 // Variación de tamaño: un bosque de árboles idénticos se lee como repetición,
@@ -109,7 +115,16 @@ public static class ConstruirBosque
                 puestos++;
             }
         }
-        hechos.Add($"{puestos} árboles en tres anillos de 9 a 21 m, con el claro libre");
+        hechos.Add(arbol != null
+            ? $"{puestos} árboles en tres anillos de 9 a 21 m, con el claro libre"
+            : "SIN ÁRBOLES: solo suelo, luz y niebla, para comparar");
+
+        // Sin árboles la niebla tiene que cerrar antes: no hay nada que tape el borde del
+        // suelo, y un plano cortado en seco a treinta metros delata la maqueta al instante.
+
+        // Sin árboles la niebla tiene que cerrar antes: no hay nada que tape el borde del
+        // suelo, y un plano cortado en seco a treinta metros delata la maqueta al instante.
+        float extraNiebla = arbol != null ? 1f : 1.6f;
 
         // --- Luz ------------------------------------------------------------------------
         var luz = escena.GetRootGameObjects()
@@ -133,7 +148,7 @@ public static class ConstruirBosque
             RenderSettings.ambientEquatorColor = new Color(0.065f, 0.080f, 0.110f);
             RenderSettings.ambientGroundColor = new Color(0.040f, 0.048f, 0.060f);
             RenderSettings.fogColor = new Color(0.070f, 0.085f, 0.125f);
-            RenderSettings.fogDensity = 0.040f;
+            RenderSettings.fogDensity = 0.040f * extraNiebla;
         }
         else
         {
@@ -146,7 +161,7 @@ public static class ConstruirBosque
             RenderSettings.ambientEquatorColor = new Color(0.38f, 0.37f, 0.35f);
             RenderSettings.ambientGroundColor = new Color(0.20f, 0.18f, 0.15f);
             RenderSettings.fogColor = new Color(0.72f, 0.72f, 0.66f);
-            RenderSettings.fogDensity = 0.028f;
+            RenderSettings.fogDensity = 0.028f * extraNiebla;
         }
         luz.shadows = LightShadows.Soft;
         luz.shadowStrength = 0.75f;

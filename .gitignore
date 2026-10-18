@@ -132,3 +132,8 @@ InitTestScene*.unity*
 # "Bateria/Entorno/Convertir bosque a URP".
 /Assets/Fantasy Forest Environment Free Sample/
 /Assets/Fantasy Forest Environment Free Sample.meta
+
+# Low Poly Trees and Vegetation Pack - Standard Unity Asset Store EULA, misma
+# restriccion que el de bosque: usar si, redistribuir no.
+# Para reponerlo: Asset Store -> paquete 265300 -> importar -> borrar la carpeta Demo.
+"/Assets/HQP STUDIOS/"

@@ -52,9 +52,28 @@ public sealed class FpsProbe : MonoBehaviour
         for (int i = 0; i < n; i++) media += ms[i];
         media /= n;
 
-        float umbral = 1000f / objetivoFps;
+        // UN FOTOGRAMA QUE LLEGA EN VSYNC NO ES UNA CAÍDA.
+        //
+        // El primer criterio contaba todo lo que pasara de 1000/72 = 13.889 ms, y como el
+        // visor entrega exactamente a ese intervalo, el redondeo de coma flotante mandaba la
+        // mitad de los fotogramas a cada lado: reportó 60.6 % de caídas sobre una corrida que
+        // iba clavada a 72 fps. El defecto era del criterio, no del render.
+        //
+        // Una caída de verdad es haber PERDIDO un vsync: el fotograma tardó más de un
+        // intervalo y medio, así que el visor tuvo que repetir imagen. Eso sí se siente.
+        float vsync = 1000f / objetivoFps;
+        float umbral = vsync * 1.5f;
         int bajos = 0;
         for (int i = 0; i < n; i++) if (ms[i] > umbral) bajos++;
+
+        // Histograma en múltiplos de vsync. Un informe que solo lleva percentiles no se puede
+        // reanalizar, y es justo lo que acaba de hacer falta para desmontar el falso 60 %.
+        var hist = new int[6];
+        for (int i = 0; i < n; i++)
+        {
+            int b = Mathf.Clamp(Mathf.FloorToInt(ms[i] / vsync), 0, hist.Length - 1);
+            hist[b]++;
+        }
 
         var v = new Volcado
         {
@@ -67,6 +86,10 @@ public sealed class FpsProbe : MonoBehaviour
             objetivoFps = objetivoFps,
             fotogramasBajoObjetivo = bajos,
             fraccionBajoObjetivo = (float)bajos / n,
+            umbralDeCaidaMs = umbral,
+            enVsync = hist[0] + hist[1],
+            dosVsync = hist[2],
+            tresOMasVsync = hist[3] + hist[4] + hist[5],
         };
 
         string ruta = Path.Combine(Application.persistentDataPath,
@@ -75,8 +98,8 @@ public sealed class FpsProbe : MonoBehaviour
         volcados = n;
 
         Debug.Log($"[FpsProbe] {n} fotogramas · {v.fpsMedio:F1} fps de media · " +
-                  $"p99 {v.msP99:F1} ms · {100f * v.fraccionBajoObjetivo:F1} % por debajo de " +
-                  $"{objetivoFps:F0} fps -> {ruta}", this);
+                  $"p99 {v.msP99:F1} ms · {v.enVsync} en vsync, {v.dosVsync} perdieron uno, " +
+                  $"{v.tresOMasVsync} tirones -> {ruta}", this);
     }
 
     [System.Serializable]
@@ -91,5 +114,9 @@ public sealed class FpsProbe : MonoBehaviour
         public float objetivoFps;
         public int fotogramasBajoObjetivo;
         public float fraccionBajoObjetivo;
+        public float umbralDeCaidaMs;
+        public int enVsync;          // llegaron a tiempo
+        public int dosVsync;         // perdieron uno: el visor repitio imagen
+        public int tresOMasVsync;    // tirones visibles
     }
 }

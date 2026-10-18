@@ -92,11 +92,19 @@ print(f"    p95             {d['msP95']:.1f} ms")
 print(f"    p99             {d['msP99']:.1f} ms")
 print(f"    peor            {d['msPeor']:.1f} ms")
 frac = d['fraccionBajoObjetivo'] * 100
-print(f"    bajo objetivo   {frac:.1f} %  ({d['fotogramasBajoObjetivo']} fotogramas)")
+print(f"    umbral caida    {d.get('umbralDeCaidaMs', 20.8):.1f} ms  (vsync x1.5)")
+if 'enVsync' in d:
+    tot = d['fotogramas']
+    print(f"    en vsync        {d['enVsync']}  ({100*d['enVsync']/tot:.1f} %)")
+    print(f"    perdieron uno   {d['dosVsync']}")
+    print(f"    tirones         {d['tresOMasVsync']}")
+frac = d['fraccionBajoObjetivo'] * 100
+print(f"    caidas reales   {frac:.2f} %  ({d['fotogramasBajoObjetivo']} fotogramas)")
 print()
-if frac < 5:   print(f"  VEREDICTO: pasa. {frac:.1f} % por debajo de 72 fps, bajo el 5 % de criterio.")
-elif frac < 15: print(f"  VEREDICTO: justo. {frac:.1f} % de caidas. Baja los arboles de 20 a 12 y repite.")
-else:           print(f"  VEREDICTO: no pasa. {frac:.1f} % de caidas. Quita arboles y sombras.")
+if frac < 1:    print(f"  VEREDICTO: pasa holgado. {frac:.2f} % de vsync perdidos.")
+elif frac < 5:  print(f"  VEREDICTO: pasa. {frac:.2f} % de vsync perdidos, bajo el 5 % de criterio.")
+elif frac < 15: print(f"  VEREDICTO: justo. {frac:.2f} %. Baja los arboles de 20 a 12 y repite.")
+else:           print(f"  VEREDICTO: no pasa. {frac:.2f} %. Quita arboles y sombras.")
 PYEOF
     ;;
 
