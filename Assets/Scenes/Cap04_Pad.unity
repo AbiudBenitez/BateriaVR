@@ -979,7 +979,7 @@ Transform:
   m_GameObject: {fileID: 380697819}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.06, z: 0}
   m_LocalScale: {x: 0.34500003, y: 0.002, z: 0.34500003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1261,7 +1261,7 @@ Transform:
   m_GameObject: {fileID: 660869669}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.06, z: 0}
   m_LocalScale: {x: 0.34500003, y: 0.002, z: 0.34500003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1893,7 +1893,7 @@ Transform:
   m_GameObject: {fileID: 837475263}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.06, z: 0}
   m_LocalScale: {x: 0.34500003, y: 0.002, z: 0.34500003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2518,7 +2518,7 @@ Transform:
   m_GameObject: {fileID: 1174496189}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.06, z: 0}
   m_LocalScale: {x: 0.34500003, y: 0.002, z: 0.34500003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2956,6 +2956,8 @@ MonoBehaviour:
   ventanaPerfectMs: 25
   ventanaGoodMs: 60
   refrescosPorSegundo: 10
+  capacidadGolpes: 1024
+  exportarMetricas: 1
 --- !u!114 &1660403033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2969,7 +2971,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::NoteSpawner
   reloj: {fileID: 1660403034}
-  beatmap: {fileID: 11400000, guid: 7a976f3b4eb294fcdae290bd5faf1145, type: 2}
+  beatmap: {fileID: 11400000, guid: 99961e23ba17e46e1a00fe4649183a46, type: 2}
   pads:
   - {fileID: 1700294689}
   - {fileID: 884393787}
@@ -2995,7 +2997,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::MusicalClock
   musica: {fileID: 1660403035}
-  bpm: 120
+  bpm: 79.98
   pulsosPorCompas: 4
   margenArranque: 0.1
 --- !u!82 &1660403035
@@ -3008,8 +3010,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: b3a2bc16e3c5f466e928922df7cffd7e, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 4d8e87856a03f471aa6f3fcd15680ee7, type: 3}
+  m_Resource: {fileID: 8300000, guid: 4d8e87856a03f471aa6f3fcd15680ee7, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -3385,12 +3387,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
+  m_fontSize: 0.7
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -3759,7 +3761,7 @@ Transform:
   m_GameObject: {fileID: 1983640465}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.06, z: 0}
   m_LocalScale: {x: 0.34500003, y: 0.002, z: 0.34500003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4323,7 +4325,7 @@ Transform:
   m_GameObject: {fileID: 2139199043}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.06, z: 0}
   m_LocalScale: {x: 0.34500003, y: 0.002, z: 0.34500003}
   m_ConstrainProportionsScale: 0
   m_Children: []
