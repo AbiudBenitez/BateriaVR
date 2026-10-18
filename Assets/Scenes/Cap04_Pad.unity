@@ -2795,6 +2795,7 @@ MonoBehaviour:
   - {fileID: 1838092496}
   - {fileID: 99965119}
   - {fileID: 1101289293}
+  - {fileID: 1660403032}
 --- !u!4 &1545965459
 Transform:
   m_ObjectHideFlags: 0
@@ -2900,6 +2901,212 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1600291799}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1660403030
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1660403036}
+  - component: {fileID: 1660403035}
+  - component: {fileID: 1660403034}
+  - component: {fileID: 1660403033}
+  - component: {fileID: 1660403032}
+  - component: {fileID: 1660403031}
+  m_Layer: 0
+  m_Name: JuegoDeRitmo
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1660403031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660403030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee50c308cc8a4f2298fadcadeb0378c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::ArranqueDePrueba
+  spawner: {fileID: 1660403033}
+  reloj: {fileID: 0}
+--- !u!114 &1660403032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660403030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9871bec06462b471997bebef7fe28ab6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::Scoreboard
+  spawner: {fileID: 1660403033}
+  reloj: {fileID: 1660403034}
+  texto: {fileID: 1101289294}
+  ventanaPerfectMs: 25
+  ventanaGoodMs: 60
+  refrescosPorSegundo: 10
+--- !u!114 &1660403033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660403030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 308632940ab664b18ba3028dac4a584c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::NoteSpawner
+  reloj: {fileID: 1660403034}
+  beatmap: {fileID: 11400000, guid: 7a976f3b4eb294fcdae290bd5faf1145, type: 2}
+  pads:
+  - {fileID: 1700294689}
+  - {fileID: 884393787}
+  - {fileID: 759534934}
+  - {fileID: 381190959}
+  - {fileID: 695560204}
+  - {fileID: 1060585193}
+  prefabNota: {fileID: 0}
+  anticipacionSegundos: 1.5
+  alturaDeSalida: 1.2
+  capacidad: 64
+--- !u!114 &1660403034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660403030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c595e7fcecf641d8ab5b848ab90c547, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::MusicalClock
+  musica: {fileID: 1660403035}
+  bpm: 120
+  pulsosPorCompas: 4
+  margenArranque: 0.1
+--- !u!82 &1660403035
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660403030}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: b3a2bc16e3c5f466e928922df7cffd7e, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &1660403036
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660403030}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.86809, y: 0, z: 15.98079}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1700294688
 GameObject:
   m_ObjectHideFlags: 0
@@ -4021,3 +4228,4 @@ SceneRoots:
   - {fileID: 2079668744}
   - {fileID: 2105167746}
   - {fileID: 1101289296}
+  - {fileID: 1660403036}

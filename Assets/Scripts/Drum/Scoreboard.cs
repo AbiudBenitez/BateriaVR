@@ -15,6 +15,11 @@ public sealed class Scoreboard : DrumHitSink
     [SerializeField] MusicalClock reloj;
     [SerializeField] TMP_Text texto;
 
+    [SerializeField, Tooltip("Muestra el veredicto sobre el pad golpeado. Sin esto, leer el " +
+                             "resultado obliga a dejar de ver los pads, que en VR es dejar " +
+                             "de ver lo que estás tocando.")]
+    JudgePopup globos;
+
     [Header("Ventanas, en milisegundos")]
     [SerializeField, Tooltip("Dentro de esto cuenta como Perfect. El valor por defecto es el " +
                              "criterio Go/No-Go del acta, y es seis veces el error medido del " +
@@ -86,6 +91,9 @@ public sealed class Scoreboard : DrumHitSink
             case HitJudge.Veredicto.Good:    good++;    break;
             default:                         miss++;    break;
         }
+
+        // El veredicto aparece donde el jugador ya está mirando: sobre el pad golpeado.
+        if (globos != null) globos.Mostrar(v, hit.Pad.Center);
 
         ultimoDesfaseMs = desfaseMs;
         huboGolpe = true;
