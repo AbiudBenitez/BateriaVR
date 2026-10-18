@@ -1097,7 +1097,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
-  armDistance: 0
+  armDistance: 0.06
   pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
@@ -1410,7 +1410,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
-  armDistance: 0
+  armDistance: 0.06
   pieza: {fileID: 11400000, guid: 1fa1831b022864b28ab68c6108596769, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
@@ -1752,7 +1752,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
-  armDistance: 0
+  armDistance: 0.06
   pieza: {fileID: 11400000, guid: f012ce57fc4f4467bb015078b0d2d407, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
@@ -2011,7 +2011,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
-  armDistance: 0
+  armDistance: 0.06
   pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
@@ -2180,7 +2180,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
-  armDistance: 0
+  armDistance: 0.06
   pieza: {fileID: 11400000, guid: 8984abf6c8564451bba5d043c632600e, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
@@ -3162,7 +3162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
-  armDistance: 0
+  armDistance: 0.06
   pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
