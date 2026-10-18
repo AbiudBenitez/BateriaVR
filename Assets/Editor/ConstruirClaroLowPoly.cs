@@ -144,23 +144,38 @@ public static class ConstruirClaroLowPoly
             sierra.transform.SetParent(raiz.transform, false);
             int puestasM = 0;
 
-            for (int i = 0; i < 16; i++)
+            // ALTURA OBJETIVO EN METROS, no un factor de escala. A 95 m, 28 m de alto
+            // subtienden unos 17°: una cresta que se lee como sierra lejana sin tragarse el
+            // cielo. La escala que haga falta sale de medir el modelo.
+            const float DistM = 95f;
+            const float AltoM = 28f;
+
+            // Separadas lo bastante para no solaparse. El perímetro a 95 m son 597 m; con
+            // nueve montañas tocan a 66 m cada una, y midiendo su ancho real se comprueba que
+            // caben. Antes eran dieciséis sin medir nada, y se montaban unas sobre otras.
+            int cuantasM = 9;
+            for (int i = 0; i < cuantasM; i++)
             {
-                float a = i * 2f * Mathf.PI / 16f + Random.Range(-0.08f, 0.08f);
-                float r = 95f + Random.Range(-14f, 14f);
                 var m = montanas[Random.Range(0, montanas.Count)];
+                float esc = EscalaParaAltura(m, AltoM * Random.Range(0.75f, 1.25f));
+
+                float a = i * 2f * Mathf.PI / cuantasM + Random.Range(-0.12f, 0.12f);
+                float r = DistM + Random.Range(-10f, 10f);
+
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(m, sierra.transform);
-                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -2f, Mathf.Sin(a) * r);
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -3f, Mathf.Sin(a) * r);
                 go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                go.transform.localScale = Vector3.one * Random.Range(10f, 20f);
-                // Un poco hundidas: así la base queda bajo la niebla y no se ve dónde apoyan,
-                // que es como se ven las montañas de verdad desde lejos.
+                go.transform.localScale = Vector3.one * esc;
+                // Hundidas 3 m: la base queda bajo la bruma y no se ve dónde apoyan, que es
+                // como se ve una sierra de verdad desde lejos.
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 foreach (var r2 in go.GetComponentsInChildren<Renderer>(true))
                     r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 puestasM++;
             }
-            hechos.Add($"{puestasM} montañas a 95 m, hundidas 2 m para que la base quede en bruma");
+            var med = Medir(montanas[0]);
+            hechos.Add($"{puestasM} montañas a {DistM:F0} m, {AltoM:F0} m de alto " +
+                       $"(el modelo mide {med.x:F1}x{med.y:F1} m en bruto)");
         }
 
         // --- Árboles lejanos de frente ------------------------------------------------------
@@ -200,21 +215,28 @@ public static class ConstruirClaroLowPoly
         {
             var cielo = new GameObject("Nubes");
             cielo.transform.SetParent(raiz.transform, false);
-            for (int i = 0; i < 7; i++)
+            // Las nubes van POR ENCIMA de las montañas, no a su altura: a 25 m se cruzaban
+            // con las crestas y las dos cosas se estorbaban. A 55 m quedan despejadas.
+            for (int i = 0; i < 6; i++)
             {
+                var n = nubes[0];
+                float esc = EscalaParaAltura(n, 5f * Random.Range(0.8f, 1.3f));
+
                 float a = Random.Range(0f, 2f * Mathf.PI);
-                float r = Random.Range(45f, 85f);
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(nubes[0], cielo.transform);
+                float r = Random.Range(40f, 70f);
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(n, cielo.transform);
                 go.transform.localPosition = new Vector3(Mathf.Cos(a) * r,
-                                                         Random.Range(22f, 38f),
+                                                         Random.Range(50f, 70f),
                                                          Mathf.Sin(a) * r);
                 go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                go.transform.localScale = Vector3.one * Random.Range(6f, 12f);
+                go.transform.localScale = Vector3.one * esc;
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 foreach (var r2 in go.GetComponentsInChildren<Renderer>(true))
                     r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            hechos.Add("7 nubes de geometría entre 22 y 38 m de altura");
+            var medN = Medir(nubes[0]);
+            hechos.Add($"6 nubes de 5 m a 50-70 m de altura, por encima de las montañas " +
+                       $"(el modelo mide {medN.x:F1}x{medN.y:F1} m en bruto)");
         }
 
         // --- Luz y niebla ------------------------------------------------------------------
@@ -273,6 +295,35 @@ public static class ConstruirClaroLowPoly
                      string.Join("\n  ", hechos);
         Debug.Log("[LowPoly] " + msg.Replace("\n", " "), raiz);
         EditorUtility.DisplayDialog("Batería", msg, "Vale");
+    }
+
+    /// Tamaño real del modelo en metros, recorriendo sus mallas.
+    ///
+    /// Hace falta porque un prefab puede venir a cualquier escala nativa: la nube medía mucho
+    /// más de lo que yo supuse, y multiplicarla por 12 la puso del tamaño de una montaña. Las
+    /// escalas no se escriben a ojo, se calculan de la medida contra el tamaño que se quiere.
+    static Vector3 Medir(GameObject prefab)
+    {
+        var b = new Bounds();
+        bool primero = true;
+        foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            var mb = mf.sharedMesh.bounds;
+            // Escala propia del prefab incluida: algunos vienen ya escalados por dentro.
+            var centro = Vector3.Scale(mb.center, mf.transform.lossyScale);
+            var tam = Vector3.Scale(mb.size, mf.transform.lossyScale);
+            var actual = new Bounds(centro, tam);
+            if (primero) { b = actual; primero = false; } else b.Encapsulate(actual);
+        }
+        return primero ? Vector3.one : b.size;
+    }
+
+    /// Factor que lleva el modelo a una altura dada en metros.
+    static float EscalaParaAltura(GameObject prefab, float alturaMetros)
+    {
+        float alto = Medir(prefab).y;
+        return alto > 0.001f ? alturaMetros / alto : 1f;
     }
 
     static void Colocar(GameObject modelo, Transform padre, Vector3 pos, float escala)
