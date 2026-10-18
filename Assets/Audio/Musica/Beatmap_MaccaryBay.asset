@@ -1,0 +1,274 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a12de0b7c53f440c1a1ee7710dd3cab9, type: 3}
+  m_Name: Beatmap_MaccaryBay
+  m_EditorClassIdentifier: Drum::Beatmap
+  pista: {fileID: 8300000, guid: 4d8e87856a03f471aa6f3fcd15680ee7, type: 3}
+  bpm: 79.98
+  pulsosPorCompas: 4
+  notas:
+  - beat: 0.010664000000000002
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 1.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 2.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 3.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 4.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 5.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 6.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 7.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 8.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 9.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 10.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 11.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 12.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 13.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 14.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 15.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 16.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 17.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 18.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 19.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 20.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 21.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 22.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 23.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 24.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 25.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 26.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 27.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 28.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 29.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 30.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 31.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 32.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 33.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 34.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 35.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 36.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 37.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 38.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 39.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 40.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 41.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 42.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 43.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 44.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 45.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 46.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 47.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 48.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 49.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 50.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 51.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 52.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 53.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 54.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 55.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 56.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 57.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 58.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 59.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 60.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 61.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 62.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 63.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 64.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 65.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 66.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 67.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 68.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 69.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 70.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 71.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 72.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 73.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 74.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 75.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 76.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 77.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 78.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 79.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 80.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 81.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 82.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 83.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 84.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 85.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 86.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 87.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 88.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 89.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 90.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 91.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 92.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 93.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 94.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 95.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 96.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 97.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 98.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 99.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 100.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 101.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 102.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 103.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 104.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 105.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 106.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 107.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 108.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 109.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 110.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 111.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 112.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 113.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 114.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 115.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 116.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 117.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 118.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 119.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 120.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 121.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 122.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 123.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 124.010664
+    pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  - beat: 125.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  - beat: 126.010664
+    pieza: {fileID: 11400000, guid: a7dc3f73cea9b4df1bb40d2a3b8c9452, type: 2}
+  - beat: 127.010664
+    pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}

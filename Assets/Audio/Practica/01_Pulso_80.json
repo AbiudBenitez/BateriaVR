@@ -1,0 +1,265 @@
+{
+  "nombre": "01_Pulso_80",
+  "titulo": "Pulso básico",
+  "bpm": 80.0,
+  "pulsosPorCompas": 4,
+  "pista": "01_Pulso_80.wav",
+  "notas": [
+    {
+      "beat": 0.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 2.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 4.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 6.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 8.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 10.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 12.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 14.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 16.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 18.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 20.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 22.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 24.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 26.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 28.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 30.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 32.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 34.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 36.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 38.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 40.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 42.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 44.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 46.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 48.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 50.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 52.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 54.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 56.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 58.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 60.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 62.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 64.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 66.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 68.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 70.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 72.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 74.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 76.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 78.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 80.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 82.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 84.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 86.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 88.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 90.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 92.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 94.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 96.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 98.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 100.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 102.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 104.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 106.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 108.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 110.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 112.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 114.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 116.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 118.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 120.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 122.0,
+      "pieza": "Tarola"
+    },
+    {
+      "beat": 124.0,
+      "pieza": "Bombo"
+    },
+    {
+      "beat": 126.0,
+      "pieza": "Tarola"
+    }
+  ]
+}
