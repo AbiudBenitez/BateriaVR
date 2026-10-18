@@ -1,0 +1,54 @@
+using NUnit.Framework;
+
+/// El eco juzga un golpe contra los instantes en que se le esperaba. Es aritmetica sobre
+/// numeros: no sabe de audio ni de escena.
+public class EcoRitmicoTests
+{
+    static EcoRitmico Eco() => new EcoRitmico(new[] { 10.0, 11.0, 12.0, 13.0 },
+                                              ventanaPerfectMs: 25.0, ventanaGoodMs: 60.0);
+
+    [Test]
+    public void EnElInstanteExactoEsPerfect()
+    {
+        Assert.AreEqual(HitJudge.Veredicto.Perfect, Eco().Juzgar(11.0));
+    }
+
+    [Test]
+    public void ElegirElInstanteMasCercanoYNoElPrimero()
+    {
+        // 12.010 esta a 10 ms del tercer golpe y a mas de un segundo del primero.
+        Assert.AreEqual(HitJudge.Veredicto.Perfect, Eco().Juzgar(12.010),
+                        "Juzgar siempre contra el primero daria Miss a un golpe perfecto.");
+    }
+
+    [Test]
+    public void FueraDeLaVentanaAnchaEsMiss()
+    {
+        Assert.AreEqual(HitJudge.Veredicto.Miss, Eco().Juzgar(11.500));
+    }
+
+    [Test]
+    public void AdelantarseTambienCuenta()
+    {
+        Assert.AreEqual(HitJudge.Veredicto.Good, Eco().Juzgar(10.960),
+                        "Los jugadores se adelantan sistematicamente. Una ventana que solo "
+                        + "perdonara el retraso castigaria el error humano mas comun.");
+    }
+
+    [Test]
+    public void CadaInstanteSeConsumeUnaSolaVez()
+    {
+        var eco = Eco();
+        Assert.AreEqual(HitJudge.Veredicto.Perfect, eco.Juzgar(11.0));
+        Assert.AreEqual(HitJudge.Veredicto.Miss, eco.Juzgar(11.0),
+                        "Sin consumir, golpear cuatro veces seguidas sobre una sola nota "
+                        + "aprobaria el paso entero.");
+    }
+
+    [Test]
+    public void SinInstantesTodoEsMiss()
+    {
+        var eco = new EcoRitmico(new double[0], 25.0, 60.0);
+        Assert.AreEqual(HitJudge.Veredicto.Miss, eco.Juzgar(11.0));
+    }
+}

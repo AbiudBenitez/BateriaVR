@@ -17,8 +17,18 @@ public sealed class HapticSink : DrumHitSink
 
     readonly List<Pending> pending = new(8);
 
+    /// Si un golpe viene de una mano del jugador.
+    ///
+    /// Las demostraciones del tutorial se marcan con XRNode.Head precisamente para que este
+    /// predicado las descarte: si el control vibrara durante una demostración, el usuario
+    /// sentiría que ha golpeado él y la demostración dejaría de distinguirse de su turno.
+    public static bool VieneDeUnaMano(XRNode nodo)
+        => nodo == XRNode.LeftHand || nodo == XRNode.RightHand;
+
     public override void Handle(in DrumHit hit)
     {
+        if (!VieneDeUnaMano(hit.Hand)) return;
+
         pending.Add(new Pending
         {
             Dsp       = hit.ImpactDsp,

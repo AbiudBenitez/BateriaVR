@@ -118,4 +118,38 @@ public class GuionTutorialTests
         Assert.IsTrue(guion.Terminado);
         Assert.IsNull(guion.PasoActual);
     }
+
+    [Test]
+    public void ElRegistroLlevaCadaPasoConSusIntentos()
+    {
+        var resultados = new[]
+        {
+            new GuionTutorial.Resultado { Id = "IT.1a", Intentos = 1, Logrado = true },
+            new GuionTutorial.Resultado { Id = "IT.3",  Intentos = 3, Logrado = false },
+        };
+        var v = RegistroTutorial.Construir(resultados, new[] { 6.4f, 37.9f }, completado: true);
+
+        Assert.AreEqual(2, v.pasos.Length);
+        Assert.AreEqual("IT.1a", v.pasos[0].id);
+        Assert.AreEqual(1, v.pasos[0].intentos);
+        Assert.AreEqual(6.4f, v.pasos[0].segundos, 0.001f);
+        Assert.IsFalse(v.pasos[1].logrado);
+        Assert.AreEqual(44.3f, v.segundosTotales, 0.001f,
+                        "El total tiene que salir de la suma, no de un reloj aparte que "
+                        + "podria discrepar de los tramos.");
+    }
+
+    [Test]
+    public void ElRegistroToleraQueFaltenTiempos()
+    {
+        var resultados = new[]
+        {
+            new GuionTutorial.Resultado { Id = "IT.1a", Intentos = 1, Logrado = true },
+        };
+        var v = RegistroTutorial.Construir(resultados, new float[0], completado: false);
+        Assert.AreEqual(1, v.pasos.Length);
+        Assert.AreEqual(0f, v.pasos[0].segundos, 0.001f,
+                        "Un tiempo que falta vale cero, no revienta: el registro no puede "
+                        + "perderse entero porque falte un dato secundario.");
+    }
 }
