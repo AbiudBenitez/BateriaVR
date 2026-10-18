@@ -2971,7 +2971,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::NoteSpawner
   reloj: {fileID: 1660403034}
-  beatmap: {fileID: 11400000, guid: 99961e23ba17e46e1a00fe4649183a46, type: 2}
+  beatmap: {fileID: 11400000, guid: 962db183f18c042e9873ab816ea7a26b, type: 2}
   pads:
   - {fileID: 1700294689}
   - {fileID: 884393787}
@@ -2997,7 +2997,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Drum::MusicalClock
   musica: {fileID: 1660403035}
-  bpm: 79.98
+  bpm: 80
   pulsosPorCompas: 4
   margenArranque: 0.1
 --- !u!82 &1660403035
@@ -3010,8 +3010,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 4d8e87856a03f471aa6f3fcd15680ee7, type: 3}
-  m_Resource: {fileID: 8300000, guid: 4d8e87856a03f471aa6f3fcd15680ee7, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 592ba3b5a3fb243b28fb3e733d09778b, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
