@@ -1,0 +1,142 @@
+using System.Text;
+using TMPro;
+using UnityEngine;
+
+/// Juzga cada golpe contra la nota que le toca y lleva la cuenta.
+///
+/// Hereda de DrumHitSink y se registra en el DrumHitFanout, igual que DrumVoice, HapticSink y
+/// HitReadout: el golpe llega a todos los interesados sin que ninguno conozca a los demás.
+///
+/// El golpe solo actualiza contadores; el texto se arma en Update a ritmo limitado. Formatear
+/// cadenas por golpe asignaría memoria en el camino caliente.
+public sealed class Scoreboard : DrumHitSink
+{
+    [SerializeField] NoteSpawner spawner;
+    [SerializeField] MusicalClock reloj;
+    [SerializeField] TMP_Text texto;
+
+    [SerializeField, Tooltip("Muestra el veredicto sobre el pad golpeado. Sin esto, leer el " +
+                             "resultado obliga a dejar de ver los pads, que en VR es dejar " +
+                             "de ver lo que estás tocando.")]
+    JudgePopup globos;
+
+    [Header("Ventanas, en milisegundos")]
+    [SerializeField, Tooltip("Dentro de esto cuenta como Perfect. El valor por defecto es el " +
+                             "criterio Go/No-Go del acta, y es seis veces el error medido del " +
+                             "sistema: lo que se mide es al jugador, no al motor.")]
+    double ventanaPerfectMs = HitJudge.VentanaPerfectMs;
+
+    [SerializeField, Tooltip("Dentro de esto cuenta como Good; más allá, Miss.")]
+    double ventanaGoodMs = HitJudge.VentanaGoodMs;
+
+    [SerializeField, Tooltip("Refrescos por segundo del texto. El ojo no lee más rápido y " +
+                             "armar la cadena cuesta.")]
+    float refrescosPorSegundo = 10f;
+
+    int perfect, good, miss;
+    double ultimoDesfaseMs;
+    bool huboGolpe;
+
+    StringBuilder sb;
+    float siguienteRefresco;
+    bool sucio;
+
+    public int Perfect => perfect;
+    public int Good    => good;
+    public int Miss    => miss;
+
+    /// Notas acertadas sobre notas resueltas. Es la precisión que pide el entregable.
+    public float Precision
+    {
+        get
+        {
+            int total = perfect + good + miss;
+            return total == 0 ? 0f : 100f * (perfect + good) / total;
+        }
+    }
+
+    void Awake()
+    {
+        sb = new StringBuilder(160);
+        if (spawner == null)
+            Debug.LogError($"[Scoreboard] '{name}' no tiene NoteSpawner. No habría notas " +
+                           "contra las que juzgar y todos los golpes se ignorarían.", this);
+        if (reloj == null)
+            Debug.LogError($"[Scoreboard] '{name}' no tiene MusicalClock.", this);
+        if (texto == null)
+            Debug.LogError($"[Scoreboard] '{name}' no tiene TMP_Text. Se juzgaría bien y no " +
+                           "se vería nada.", this);
+    }
+
+    public override void Handle(in DrumHit hit)
+    {
+        if (spawner == null || hit.Pad == null) return;
+
+        var pend = spawner.Pendientes;
+        if (pend == null) return;
+
+        // La ventana de búsqueda es la de Miss: fuera de ella el golpe no se refiere a
+        // ninguna nota, y se ignora sin penalizar.
+        double ventanaSeg = Mathf.Max((float)ventanaPerfectMs, (float)ventanaGoodMs) / 1000.0;
+        int i = NoteMatcher.Elegir(pend, hit.ImpactDsp, hit.Pad.Pieza, ventanaSeg);
+        if (i < 0) return;
+
+        double desfaseMs = (hit.ImpactDsp - pend[i].tiempo) * 1000.0;
+        var v = HitJudge.Juzgar(desfaseMs, ventanaPerfectMs, ventanaGoodMs);
+
+        pend[i].juzgada = true;
+        switch (v)
+        {
+            case HitJudge.Veredicto.Perfect: perfect++; break;
+            case HitJudge.Veredicto.Good:    good++;    break;
+            default:                         miss++;    break;
+        }
+
+        // El veredicto aparece donde el jugador ya está mirando: sobre el pad golpeado.
+        if (globos != null) globos.Mostrar(v, hit.Pad.Center);
+
+        ultimoDesfaseMs = desfaseMs;
+        huboGolpe = true;
+        sucio = true;
+    }
+
+    void Update()
+    {
+        // Notas cuyo momento pasó sin que nadie las golpeara: Miss por omisión.
+        var pend = spawner != null ? spawner.Pendientes : null;
+        if (pend != null)
+        {
+            double ahora = AudioSettings.dspTime;
+            double limite = Mathf.Max((float)ventanaPerfectMs, (float)ventanaGoodMs) / 1000.0;
+            for (int i = 0; i < pend.Length; i++)
+            {
+                if (pend[i].juzgada) continue;
+                if (ahora - pend[i].tiempo <= limite) continue;
+                pend[i].juzgada = true;
+                miss++;
+                sucio = true;
+
+                // El MISS tiene que VERSE, y es el único veredicto que no nace de un golpe.
+                //
+                // Antes era inalcanzable por las dos vías: una nota no golpeada se contaba aquí
+                // sin avisar a nadie, y un golpe emparejado tampoco podía darlo, porque
+                // NoteMatcher busca dentro de la ventana de Miss y HitJudge solo devuelve Miss
+                // FUERA de ella. El jugador fallaba y no veía nada.
+                if (globos != null) globos.Mostrar(HitJudge.Veredicto.Miss, spawner.PosicionDe(i));
+            }
+        }
+
+        if (!sucio || texto == null || Time.unscaledTime < siguienteRefresco) return;
+        siguienteRefresco = Time.unscaledTime + 1f / Mathf.Max(1f, refrescosPorSegundo);
+        sucio = false;
+
+        sb.Clear();
+        sb.Append("Perfect ").Append(perfect)
+          .Append("   Good ").Append(good)
+          .Append("   Miss ").Append(miss).Append('\n');
+        sb.Append("Precisión ").Append(Precision.ToString("F0")).Append(" %");
+        if (huboGolpe)
+            sb.Append("\nÚltimo ").Append(ultimoDesfaseMs.ToString("+0;-0")).Append(" ms");
+        texto.SetText(sb);
+    }
+}

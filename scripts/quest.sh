@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Conectar el visor por WiFi, instalar y leer logs sin cable.
+#
+# El modo TCP/IP se pierde al reiniciar el visor: entonces hay que volver a enchufar el cable
+# una vez y correr `quest.sh wifi`. Mientras el visor no se reinicie, aguanta.
+set -euo pipefail
+
+export PATH="$PATH:/Applications/Unity/Hub/Editor/6000.5.10f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools"
+PAQUETE="com.DefaultCompany.BateriaVR"
+APK="$(cd "$(dirname "$0")/.." && pwd)/Builds/bateria.apk"
+CACHE="$HOME/.quest_ip"
+
+uso() {
+  cat <<'FIN'
+  quest.sh wifi       conectar por WiFi (con el cable puesto la primera vez)
+  quest.sh ip         mostrar la IP guardada y probar la conexión
+  quest.sh install    instalar el APK
+  quest.sh log        logs de Unity
+  quest.sh ritmo      logs filtrados al juego de ritmo
+  quest.sh pull       bajar las mediciones del visor
+  quest.sh off        olvidar la conexión inalámbrica
+FIN
+}
+
+conectado() { adb devices | grep -q ":5555.*device"; }
+
+reconectar() {
+  conectado && return 0
+  [ -f "$CACHE" ] || return 1
+  adb connect "$(cat "$CACHE"):5555" >/dev/null 2>&1 || true
+  conectado
+}
+
+case "${1:-}" in
+  wifi)
+    # La IP se lee del propio visor: escribirla a mano es cómo se acaba conectando a otra cosa.
+    IP=$(adb shell ip route 2>/dev/null | awk '/wlan0/ {print $NF}' | tail -1)
+    [ -n "$IP" ] || { echo "No pude leer la IP. ¿Está el cable puesto y el visor desbloqueado?"; exit 1; }
+    echo "$IP" > "$CACHE"
+    adb tcpip 5555 >/dev/null
+    sleep 2
+    adb connect "$IP:5555"
+    echo "Listo. Ya puedes quitar el cable."
+    ;;
+  ip)
+    [ -f "$CACHE" ] && echo "IP guardada: $(cat "$CACHE")" || echo "Sin IP guardada."
+    reconectar && echo "conectado ✓" || echo "NO conectado. Enchufa el cable y corre: quest.sh wifi"
+    ;;
+  install)
+    reconectar || { echo "Sin conexión. Corre: quest.sh wifi"; exit 1; }
+    [ -f "$APK" ] || { echo "No existe $APK. Compila con 'Batería → Compilar APK'."; exit 1; }
+    echo "Instalando $(du -h "$APK" | cut -f1)…"
+    # -r reemplaza conservando datos. Si las firmas no cuadran, se desinstala y se reintenta.
+    adb install -r "$APK" || { adb uninstall "$PAQUETE" || true; adb install "$APK"; }
+    ;;
+  log)
+    reconectar || { echo "Sin conexión."; exit 1; }
+    adb logcat -c && adb logcat -s Unity:V
+    ;;
+  ritmo)
+    reconectar || { echo "Sin conexión."; exit 1; }
+    adb logcat -c && adb logcat -s Unity:V | grep --line-buffered -E "MusicalClock|NoteSpawner|Scoreboard|ClockProbe|DrumHit"
+    ;;
+  pull)
+    reconectar || { echo "Sin conexión."; exit 1; }
+    mkdir -p mediciones
+    adb pull "/sdcard/Android/data/$PAQUETE/files/" ./mediciones/
+    ;;
+  off)
+    adb disconnect >/dev/null 2>&1 || true
+    rm -f "$CACHE"
+    echo "Conexión inalámbrica olvidada."
+    ;;
+  *) uso ;;
+esac
