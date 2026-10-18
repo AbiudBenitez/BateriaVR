@@ -53,17 +53,29 @@ public static class CablearTutorial
         sa.FindProperty("tutorial").objectReferenceValue = runner;
         sa.ApplyModifiedProperties();
 
-        // El runner tiene que recibir los golpes: se anade al array Targets del fanout.
+        // El destello: sin el, un golpe no produce ninguna senal visual y la demostracion es
+        // imposible de ubicar. Se oye un golpe y no hay forma de saber en que pieza.
+        var destello = host.GetComponent<DestelloPad>() ?? host.AddComponent<DestelloPad>();
+        var sd = new SerializedObject(destello);
+        var arrD = sd.FindProperty("pads");
+        arrD.arraySize = pads.Length;
+        for (int i = 0; i < pads.Length; i++)
+            arrD.GetArrayElementAtIndex(i).objectReferenceValue = pads[i];
+        sd.ApplyModifiedProperties();
+
+        // El runner y el destello tienen que recibir los golpes: van al array Targets del
+        // fanout.
         var sf = new SerializedObject(fanout);
         var targets = sf.FindProperty("targets");
-        bool ya = Enumerable.Range(0, targets.arraySize)
-            .Any(i => targets.GetArrayElementAtIndex(i).objectReferenceValue == runner);
-        if (!ya)
+        foreach (Object destino in new Object[] { runner, destello })
         {
+            bool ya = Enumerable.Range(0, targets.arraySize)
+                .Any(i => targets.GetArrayElementAtIndex(i).objectReferenceValue == destino);
+            if (ya) continue;
             targets.arraySize++;
-            targets.GetArrayElementAtIndex(targets.arraySize - 1).objectReferenceValue = runner;
-            sf.ApplyModifiedProperties();
+            targets.GetArrayElementAtIndex(targets.arraySize - 1).objectReferenceValue = destino;
         }
+        sf.ApplyModifiedProperties();
 
         // El juego tiene que esperar al tutorial. Sin esto el tutorial es invisible: arranca
         // a la vez que la cancion y sus demostraciones se mezclan con las notas que ya caen.
@@ -92,7 +104,7 @@ public static class CablearTutorial
         EditorUtility.DisplayDialog("Batería",
             $"Tutorial montado:\n\n  {pads.Length} pads conectados\n  " +
             $"pad de ensayo: {ensayo.NombrePieza}\n  runner anadido al fanout\n  " +
-            $"{notaArranque}\n\n" +
+            $"{notaArranque}\n  destello de pad conectado\n\n" +
             "Para volver a verlo despues de la primera vez, manten el gatillo tres segundos " +
             "al arrancar.", "Vale");
     }

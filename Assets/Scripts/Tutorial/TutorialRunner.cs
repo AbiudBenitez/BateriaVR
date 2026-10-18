@@ -41,6 +41,7 @@ public sealed class TutorialRunner : DrumHitSink
     EcoRitmico eco;
     readonly List<float> segundosPorPaso = new List<float>();
     float inicioDelPaso;
+    PasoTutorial pasoCronometrandose;
     int pasosCronometrados;
     Coroutine enCurso;
 
@@ -87,6 +88,7 @@ public sealed class TutorialRunner : DrumHitSink
 
         segundosPorPaso.Clear();
         pasosCronometrados = 0;
+        pasoCronometrandose = null;
         guion.PasoCambiado += AlCambiarDePaso;
         AlCambiarDePaso(guion.PasoActual);
     }
@@ -132,7 +134,16 @@ public sealed class TutorialRunner : DrumHitSink
             return;
         }
 
-        inicioDelPaso = Time.unscaledTime;
+        // El reloj arranca al ENTRAR en el paso, no en cada intento. Antes se reiniciaba en
+        // los reintentos y el registro guardaba solo lo que duro el ultimo: la primera prueba
+        // real anoto 9 s en un paso que costo tres intentos y casi treinta segundos. El tiempo
+        // por paso es evidencia de la medida 6, y medir un tercio de el no sirve de nada.
+        if (!ReferenceEquals(paso, pasoCronometrandose))
+        {
+            pasoCronometrandose = paso;
+            inicioDelPaso = Time.unscaledTime;
+        }
+
         enCurso = StartCoroutine(DemostrarYEsperar(paso));
     }
 

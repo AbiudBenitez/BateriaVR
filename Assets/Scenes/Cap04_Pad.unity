@@ -3123,6 +3123,7 @@ MonoBehaviour:
   tutorial: {fileID: 428932238}
   aviso: {fileID: 0}
   mantener: 3
+  ventana: 20
 --- !u!114 &428932238
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3143,6 +3144,7 @@ MonoBehaviour:
   - {fileID: 1700294689}
   - {fileID: 759534934}
   - {fileID: 1060585193}
+  juego: {fileID: 1660403031}
   padDeEnsayo: {fileID: 1700294689}
   ventanaPerfectMs: 25
   ventanaGoodMs: 60
@@ -9927,6 +9929,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::ArranqueDePrueba
   spawner: {fileID: 1660403033}
   reloj: {fileID: 0}
+  esperarSenal: 1
 --- !u!114 &1660403032
 MonoBehaviour:
   m_ObjectHideFlags: 0
