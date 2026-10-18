@@ -10,8 +10,16 @@ using UnityEngine;
 /// construcción, así que un desajuste que apareciera en la demostración solo podría venir del
 /// código, nunca del dato.
 ///
-/// El patrón es el rock básico de ocho tiempos, que es lo primero que aprende cualquiera en
-/// una batería: bombo en 1 y 3, tarola en 2 y 4, hi-hat en cada pulso.
+/// Una nota por pulso, nunca dos a la vez.
+///
+/// La primera versión ponía hi-hat en cada pulso MÁS bombo o tarola: a 120 BPM eran cuatro
+/// notas por segundo, y en la prueba real casi todo salió Miss. Un demo donde el jugador falla
+/// todo no demuestra que el sistema funcione, demuestra que el patrón es injugable.
+///
+/// Bajar el hi-hat a la mitad no bastaba: seguía cayendo EN EL MISMO PULSO que el bombo, o sea
+/// exigiendo las dos manos a la vez, que es más difícil y no menos. Ahora cada pulso lleva una
+/// sola nota y las piezas se turnan: dos notas por segundo, una mano cada vez, y aun así se
+/// ven tres piezas distintas respondiendo.
 public static class ConstruirBeatmapDemo
 {
     const string RutaBeatmap = "Assets/Audio/Pruebas/Beatmap_Demo.asset";
@@ -52,10 +60,8 @@ public static class ConstruirBeatmapDemo
             double b = c * 4.0;
             notas.Add(new Beatmap.Nota { beat = b + 0.0, pieza = bombo  });
             notas.Add(new Beatmap.Nota { beat = b + 1.0, pieza = tarola });
-            notas.Add(new Beatmap.Nota { beat = b + 2.0, pieza = bombo  });
+            notas.Add(new Beatmap.Nota { beat = b + 2.0, pieza = hihat  });
             notas.Add(new Beatmap.Nota { beat = b + 3.0, pieza = tarola });
-            for (int p = 0; p < 4; p++)
-                notas.Add(new Beatmap.Nota { beat = b + p, pieza = hihat });
         }
 
         var bm = AssetDatabase.LoadAssetAtPath<Beatmap>(RutaBeatmap);
@@ -76,8 +82,9 @@ public static class ConstruirBeatmapDemo
         string msg = $"Beatmap creado: {RutaBeatmap}\n\n" +
                      $"{notas.Count} notas · {Compases} compases · 120 BPM · " +
                      $"{Compases * 2} segundos\n\n" +
-                     "Rock básico de ocho tiempos: bombo en 1 y 3, tarola en 2 y 4, " +
-                     "hi-hat en cada pulso.\n\n" +
+                     "Bombo, tarola, hi-hat, tarola. Una nota por pulso, nunca dos a la " +
+                     "vez.\nDos notas por segundo a 120 BPM: jugable con una mano cada " +
+                     "vez.\n\n" +
                      (bm.pista == null
                         ? "NO ENCONTRÉ LA PISTA. Asigna el metrónomo a mano."
                         : $"Pista: {bm.pista.name}");

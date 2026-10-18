@@ -38,7 +38,7 @@ public static class CablearJuegoDeRitmo
                 "Faltan componentes en la escena:\n\n  " + string.Join("\n  ", faltan) +
                 "\n\nAñádelos primero a un GameObject.", "Vale");
             return;
-        }
+}
 
         var hechos = new System.Collections.Generic.List<string>();
 
@@ -75,17 +75,29 @@ public static class CablearJuegoDeRitmo
         bmSpawner.ApplyModifiedPropertiesWithoutUndo();
         hechos.Add("spawner: reloj");
 
-        // El texto: se reutiliza el del indicador de golpes si existe, para no tapar la vista
-        // con dos paneles.
-        var texto = Buscar<TMP_Text>();
+        // El marcador recibe SU PROPIO texto.
+        //
+        // La primera versión reutilizaba el del indicador de golpes «para no tapar la vista con
+        // dos paneles», y el resultado fue que HitReadout y Scoreboard escribían sobre el mismo
+        // TMP_Text y se pisaban. Dos cosas que quieren decir algo distinto necesitan dos sitios.
+        var texto = TextoDelMarcador(marcador);
         var soMarc = new SerializedObject(marcador);
         soMarc.FindProperty("spawner").objectReferenceValue = spawner;
         soMarc.FindProperty("reloj").objectReferenceValue = reloj;
-        if (texto != null) soMarc.FindProperty("texto").objectReferenceValue = texto;
+        soMarc.FindProperty("texto").objectReferenceValue = texto;
+
+        // El veredicto de cada golpe va sobre el pad golpeado, no en el panel: leer un marcador
+        // colocado arriba obliga a dejar de ver los pads, y en VR eso es dejar de ver lo que
+        // estás tocando.
+        var popup = Buscar<JudgePopup>();
+        if (popup == null)
+        {
+            popup = marcador.gameObject.AddComponent<JudgePopup>();
+            hechos.Add("JudgePopup añadido: el veredicto aparece sobre el pad golpeado");
+        }
+        soMarc.FindProperty("globos").objectReferenceValue = popup;
         soMarc.ApplyModifiedPropertiesWithoutUndo();
-        hechos.Add(texto != null
-            ? $"marcador: spawner, reloj, texto ({texto.name})"
-            : "marcador: spawner y reloj. SIN TEXTO: no se verá el resultado");
+        hechos.Add($"marcador: spawner, reloj, texto propio ({texto.name}), globos");
 
         if (arranque != null)
         {
@@ -119,5 +131,41 @@ public static class CablearJuegoDeRitmo
                      "\n\nEscena guardada. Dale Play.";
         Debug.Log("[CablearJuegoDeRitmo] " + msg.Replace("\n", " "));
         EditorUtility.DisplayDialog("Batería", msg, "Vale");
+    }
+
+        
+    /// Crea el panel del marcador a la altura del kit, o devuelve el que ya exista.
+    ///
+    /// Se coloca en (0, 1.15, 0.70): los pads van de y 0.75 a 1.00, así que el jugador mira
+    /// hacia abajo. Un panel a la altura de los ojos queda a unos 30 grados de esa mirada y
+    /// obliga a levantar la cabeza; a esta altura cae en visión periférica y se lee de un
+    /// vistazo sin perder de vista las piezas.
+    static TMP_Text TextoDelMarcador(Scoreboard marcador)
+    {
+        const string Nombre = "PanelMarcador";
+
+        var previo = marcador.transform.Find(Nombre);
+        if (previo != null)
+        {
+            var t0 = previo.GetComponent<TMP_Text>();
+            if (t0 != null) return t0;
+        }
+
+        var go = new GameObject(Nombre);
+        go.transform.SetParent(marcador.transform, false);
+        go.transform.localPosition = new Vector3(0f, 1.15f, 0.70f);
+
+        var t = go.AddComponent<TextMeshPro>();
+        t.alignment = TextAlignmentOptions.Center;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        // TMP 3D mide en METROS. Se deja autoajuste porque el texto de prueba engaña sobre el
+        // tamaño real: una línea que cabe vacía se sale llena.
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 0.5f;
+        t.fontSizeMax = 2.0f;
+        t.rectTransform.sizeDelta = new Vector2(0.85f, 0.26f);
+        t.text = "Perfect 0   Good 0   Miss 0";
+
+        return t;
     }
 }
