@@ -23,6 +23,7 @@ uso() {
   quest.sh install    instalar el APK
   quest.sh log        logs de Unity
   quest.sh ritmo      logs filtrados al juego de ritmo
+  quest.sh fps        bajar los volcados de FPS y dar veredicto
   quest.sh pull       bajar las mediciones del visor
   quest.sh off        olvidar la conexión inalámbrica
 FIN
@@ -72,8 +73,10 @@ case "${1:-}" in
     # Trae los volcados de FpsProbe y los resume. El dato que decide es la fraccion de
     # fotogramas por encima de 13.9 ms: un promedio de 72 fps esconde las caidas, y en
     # realidad virtual lo que arruina la experiencia son justo las caidas.
-    mkdir -p mediciones
-    adb pull "/sdcard/Android/data/$PKG/files/" mediciones/ 2>/dev/null
+    reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
+    mkdir -p "$RAIZ/mediciones"
+    cd "$RAIZ"
+    adb pull "/sdcard/Android/data/$PAQUETE/files/" mediciones/ 2>/dev/null
     python3 - <<'PYEOF'
 import glob, json, os
 f = sorted(glob.glob("mediciones/**/fps_*.json", recursive=True))
@@ -99,7 +102,9 @@ PYEOF
 
   pull)
     reconectar || { echo "Sin conexión."; exit 1; }
-    mkdir -p mediciones
+    reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
+    mkdir -p "$RAIZ/mediciones"
+    cd "$RAIZ"
     adb pull "/sdcard/Android/data/$PAQUETE/files/" ./mediciones/
     ;;
   off)
