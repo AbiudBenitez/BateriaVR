@@ -57,6 +57,17 @@ public sealed class NoteSpawner : MonoBehaviour
     public NoteMatcher.Pendiente[] Pendientes => pendientes;
     public float AnticipacionSegundos => anticipacionSegundos;
 
+    /// Dónde está el pad de la nota pendiente `i`, en mundo.
+    ///
+    /// Lo necesita el marcador para poder mostrar un MISS sobre la pieza que se dejó pasar:
+    /// sin esto, una nota no golpeada se contaba pero no se veía en ninguna parte.
+    public Vector3 PosicionDe(int i)
+    {
+        if (destino == null || i < 0 || i >= destino.Length || destino[i] == null)
+            return transform.position;
+        return destino[i].position;
+    }
+
     void Awake()
     {
         if (reloj == null)
