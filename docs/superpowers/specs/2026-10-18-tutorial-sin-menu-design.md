@@ -143,6 +143,19 @@ La cuarta nota llega cuando el usuario lleva tres segundos de experiencia total.
 perfección ahí mide reflejos, no comprensión. Tres de cuatro demuestra que entendió qué se le
 pide, que es lo que el paso enseña.
 
+### Cómo se juzga el pulso: por eco
+
+La demostración toca cuatro golpes separados un segundo y **anota el instante de cada uno**.
+Se espera al usuario un compás después, en esos mismos instantes desplazados cuatro segundos.
+`EcoRitmico` empareja cada golpe con el instante **más cercano que quede libre** y lo juzga con
+`HitJudge`, con las mismas ventanas que el juego.
+
+Sin esto, `PasoSeguirPulso` —que cuenta como acierto todo lo que no sea `Miss`— aprobaría con
+tres golpes cualesquiera y dejaría de medir ritmo.
+
+Los instantes van en **tiempo DSP**, el mismo reloj de `DrumHit.ImpactDsp`. Mezclar relojes
+aquí metería justo la incertidumbre que el hito Go/No-Go de latencia vino a eliminar.
+
 ### Por qué `IT.3` verifica con `HitIntensity.From`
 
 Es la misma función que clasifica los golpes durante el juego. Si el tutorial usara su propio
@@ -241,6 +254,8 @@ En EditMode, sin visor:
 | Tres intentos fallidos avanzan igual | Nadie se queda atascado |
 | Golpear mal no consume intentos | Probar cosas es cómo se aprende; penalizarlo enseña a no explorar |
 | El plazo de 8 s no se reinicia al golpear | Quien machaca pads equivocados agota los intentos y avanza |
+| El eco empareja con el instante más cercano | Juzgar contra el primero daría Miss a un golpe perfecto sobre la tercera nota |
+| Cada instante del eco se consume una vez | Golpear cuatro veces sobre una sola nota no puede aprobar el paso |
 | `IT.1b` acepta los seis pads en cualquier orden | No se impone un orden que nadie dijo |
 | `IT.1b` no da por bueno golpear dos veces el mismo pad | El paso pide cobertura, no repetición |
 | `IT.3` exige los tres niveles | Golpear fuerte tres veces no aprueba el paso |
