@@ -115,3 +115,10 @@ InitTestScene*.unity*
 
 # macOS
 .DS_Store
+
+# Escena de respaldo que Unity crea al cerrarse mal
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+
+# Volcados bajados del visor: el pull trae tambien binarios de il2cpp
+/mediciones/
