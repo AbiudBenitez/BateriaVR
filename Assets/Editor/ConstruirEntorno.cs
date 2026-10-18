@@ -16,6 +16,7 @@ public static class ConstruirEntorno
     const string RutaStage = "Assets/Entorno/Modelos/stage.002.fbx";
     const string RutaGradas = "Assets/Entorno/Modelos/StadiumSits3.obj";
     const string RutaCielo = "Assets/Entorno/Cielo/skybox-morning-2k.png";
+    const string RutaCieloNoche = "Assets/Entorno/Cielo/skybox-night-2k.png";
 
     // Paleta del documento del equipo. Poco saturada a propósito: el proyecto se quedó con el
     // enfoque emocional, y un entorno de alto contraste empuja hacia la activación, no hacia
@@ -25,8 +26,36 @@ public static class ConstruirEntorno
     static readonly Color Lavanda = new Color(0.784f, 0.714f, 0.910f);
     static readonly Color Crema = new Color(1.000f, 0.973f, 0.906f);
 
-    [MenuItem("Batería/Construir entorno")]
-    public static void Construir()
+    /// Cuánta luz emite la escena al ojo.
+    ///
+    /// LA LUMINANCIA ES EL PARÁMETRO QUE IMPORTA, no el color. La primera versión aplicó la
+    /// paleta del equipo como SUPERFICIE y la escena quedó al 67 % de luminancia media, con el
+    /// crema al 94 % — a tres puntos del papel blanco bajo el sol. Un monitor cómodo está al
+    /// 21 %.
+    ///
+    /// En realidad virtual eso pesa el triple que en pantalla: el panel emite luz directamente
+    /// a los ojos, llena el campo visual entero, y no hay adaptación posible porque el promedio
+    /// del entorno ES la escena.
+    ///
+    /// Esos colores son ACENTOS, no fondos. En los modos oscuros la paleta se conserva como
+    /// color de la luz y de los bordes, que es su función real.
+    public enum Ambiente { Noche, Amanecer, Claro }
+
+    [MenuItem("Batería/Entorno/Noche")]
+    public static void ConstruirNoche() => Construir(Ambiente.Noche, false);
+
+    [MenuItem("Batería/Entorno/Amanecer suave")]
+    public static void ConstruirAmanecer() => Construir(Ambiente.Amanecer, false);
+
+    [MenuItem("Batería/Entorno/Claro (el original)")]
+    public static void ConstruirClaro() => Construir(Ambiente.Claro, true);
+
+    [MenuItem("Batería/Entorno/Noche con gradas")]
+    public static void ConstruirNocheGradas() => Construir(Ambiente.Noche, true);
+
+    public static void Construir() => Construir(Ambiente.Noche, false);
+
+    public static void Construir(Ambiente ambiente, bool conGradas)
     {
         var escena = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
 
@@ -37,6 +66,45 @@ public static class ConstruirEntorno
                     "Ya existe un entorno en la escena.\n\n¿Reemplazarlo?",
                     "Reemplazar", "Cancelar")) return;
             Object.DestroyImmediate(previo);
+        }
+
+        // Paleta por ambiente. Los HUES son los del documento del equipo en los tres; lo que
+        // cambia es la LUMINANCIA, que es lo que fatiga.
+        Color suelo, escenarioA, escenarioB, gradasA, gradasB, luzColor, cieloAmb, suelAmb;
+        float luzInt;
+        switch (ambiente)
+        {
+            case Ambiente.Noche:
+                suelo      = new Color(0.055f, 0.063f, 0.090f);   // ~0.5 % de luminancia
+                escenarioA = new Color(0.110f, 0.125f, 0.165f);
+                escenarioB = new Color(0.075f, 0.110f, 0.130f);
+                gradasA    = new Color(0.090f, 0.085f, 0.120f);
+                gradasB    = new Color(0.070f, 0.090f, 0.105f);
+                luzColor   = AzulCielo;                            // la paleta, como LUZ
+                luzInt     = 0.55f;
+                cieloAmb   = new Color(0.075f, 0.095f, 0.140f);
+                suelAmb    = new Color(0.040f, 0.055f, 0.065f);
+                break;
+            case Ambiente.Amanecer:
+                suelo      = new Color(0.180f, 0.195f, 0.225f);    // ~4 %
+                escenarioA = new Color(0.260f, 0.265f, 0.290f);
+                escenarioB = new Color(0.215f, 0.255f, 0.265f);
+                gradasA    = new Color(0.230f, 0.215f, 0.270f);
+                gradasB    = new Color(0.200f, 0.235f, 0.245f);
+                luzColor   = Lavanda;
+                luzInt     = 0.85f;
+                cieloAmb   = new Color(0.190f, 0.215f, 0.270f);
+                suelAmb    = new Color(0.120f, 0.145f, 0.150f);
+                break;
+            default:                                               // Claro: el original
+                suelo      = Crema;
+                escenarioA = Crema;   escenarioB = VerdeMenta;
+                gradasA    = Lavanda; gradasB    = AzulCielo;
+                luzColor   = Crema;
+                luzInt     = 1.1f;
+                cieloAmb   = AzulCielo;
+                suelAmb    = VerdeMenta * 0.6f;
+                break;
         }
 
         var raiz = new GameObject(Raiz);
@@ -51,7 +119,7 @@ public static class ConstruirEntorno
             go.name = "Escenario";
             // El kit vive en el origen; el escenario se coloca bajo él, no alrededor.
             go.transform.localPosition = new Vector3(0f, 0f, 0f);
-            Pintar(go, Crema, VerdeMenta);
+            Pintar(go, escenarioA, escenarioB);
             hechos.Add("escenario colocado en el origen");
         }
 
@@ -59,7 +127,8 @@ public static class ConstruirEntorno
         //
         // Un estadio lleno es activación, no regulación. Se dejan a ocho metros y detrás del
         // jugador: dan contexto de "estás tocando en algún sitio" sin crear público.
-        var gradas = Cargar(RutaGradas, avisos);
+        var gradas = conGradas ? Cargar(RutaGradas, avisos) : null;
+        if (!conGradas) hechos.Add("sin gradas: tapaban el cielo y el escenario solo se lee mejor");
         if (gradas != null)
         {
             for (int i = 0; i < 3; i++)
@@ -70,7 +139,7 @@ public static class ConstruirEntorno
                 go.transform.localPosition = Quaternion.Euler(0f, ang, 0f) * new Vector3(0f, 0f, 8f);
                 go.transform.localRotation = Quaternion.Euler(0f, ang + 180f, 0f);
                 go.transform.localScale = Vector3.one * 1.4f;
-                Pintar(go, Lavanda, AzulCielo);
+                Pintar(go, gradasA, gradasB);
             }
             hechos.Add("tres bloques de gradas a 8 m, vacíos");
         }
@@ -79,22 +148,33 @@ public static class ConstruirEntorno
         //
         // Sin suelo el jugador flota y la sensación de estar de pie se pierde, que es un
         // problema de comodidad y no solo estético.
-        var suelo = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        suelo.name = "Suelo";
-        suelo.transform.SetParent(raiz.transform, false);
-        suelo.transform.localScale = Vector3.one * 4f;
-        Object.DestroyImmediate(suelo.GetComponent<Collider>());   // nada que colisionar en VR
-        suelo.GetComponent<Renderer>().sharedMaterial = Material(Crema, "Suelo");
+        var suelo_ = suelo;
+        var sueloGO = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        sueloGO.name = "Suelo";
+        sueloGO.transform.SetParent(raiz.transform, false);
+        sueloGO.transform.localScale = Vector3.one * 4f;
+        Object.DestroyImmediate(sueloGO.GetComponent<Collider>());   // nada que colisionar en VR
+        sueloGO.GetComponent<Renderer>().sharedMaterial = Material(suelo_, "Suelo");
         hechos.Add("suelo de 40 m");
 
         // --- Cielo ---------------------------------------------------------------------
-        var cielo = AssetDatabase.LoadAssetAtPath<Texture2D>(RutaCielo);
-        if (cielo == null) avisos.Add($"no encontré {RutaCielo}");
+        string rutaCielo = ambiente == Ambiente.Claro ? RutaCielo : RutaCieloNoche;
+        var cielo = AssetDatabase.LoadAssetAtPath<Texture2D>(rutaCielo);
+        if (cielo == null && ambiente != Ambiente.Claro)
+        {
+            cielo = AssetDatabase.LoadAssetAtPath<Texture2D>(RutaCielo);
+            if (cielo != null) avisos.Add("no hay cielo nocturno; uso el de amanecer atenuado");
+        }
+        if (cielo == null) avisos.Add($"no encontré {rutaCielo}");
         else
         {
             var mat = new Material(Shader.Find("Skybox/Panoramic"));
             mat.SetTexture("_MainTex", cielo);
-            AssetDatabase.CreateAsset(mat, "Assets/Entorno/Cielo/Cielo.mat");
+            // La exposición del cielo también cuenta para la luminancia total de la escena.
+            if (mat.HasProperty("_Exposure"))
+                mat.SetFloat("_Exposure", ambiente == Ambiente.Noche ? 0.35f
+                                        : ambiente == Ambiente.Amanecer ? 0.6f : 1.0f);
+            AssetDatabase.CreateAsset(mat, $"Assets/Entorno/Cielo/Cielo_{ambiente}.mat");
             RenderSettings.skybox = mat;
             hechos.Add("cielo panorámico de 2048x1024");
         }
@@ -114,21 +194,22 @@ public static class ConstruirEntorno
             luzGO.type = LightType.Directional;
         }
         luzGO.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        luzGO.color = Crema;
-        luzGO.intensity = 1.1f;
+        luzGO.color = luzColor;
+        luzGO.intensity = luzInt;
         luzGO.shadows = LightShadows.Soft;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = AzulCielo;
-        RenderSettings.ambientEquatorColor = Crema;
-        RenderSettings.ambientGroundColor = VerdeMenta * 0.6f;
+        RenderSettings.ambientSkyColor = cieloAmb;
+        RenderSettings.ambientEquatorColor = Color.Lerp(cieloAmb, suelAmb, 0.5f);
+        RenderSettings.ambientGroundColor = suelAmb;
         hechos.Add("luz direccional suave y ambiente de tres tonos");
 
         EditorSceneManager.MarkSceneDirty(escena);
 
         string msg = "Entorno construido:\n\n  " + string.Join("\n  ", hechos);
         if (avisos.Count > 0) msg += "\n\nAvisos:\n  " + string.Join("\n  ", avisos);
-        msg += "\n\nLas gradas quedan vacías y a 8 m: dan contexto sin crear público, " +
-               "que empujaría a la activación en vez de a la regulación.";
+        msg += $"\n\nAmbiente: {ambiente}. La luminancia es lo que fatiga en VR, no el " +
+               "color: la versión clara quedaba al 67 % de media, con el crema al 94 %, " +
+               "cuando un monitor cómodo está al 21 %.";
         Debug.Log("[ConstruirEntorno] " + msg.Replace("\n", " "), raiz);
         EditorUtility.DisplayDialog("Batería", msg, "Vale");
         Selection.activeGameObject = raiz;

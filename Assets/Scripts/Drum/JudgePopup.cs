@@ -23,9 +23,10 @@ public sealed class JudgePopup : MonoBehaviour
     float duracion = 0.45f;
 
     [SerializeField, Tooltip("Tamaño de la letra, EN METROS: es texto 3D, no de pantalla. " +
-                             "0.05 resultó grande en el visor; a 0.032 se lee sin tapar la " +
-                             "pieza que acabas de golpear.")]
-    float tamano = 0.032f;
+                             "0.05 resultó grande, 0.032 seguía pesando. A 0.016 el veredicto " +
+                             "se lee de reojo sin reclamar atención: importa, pero el jugador " +
+                             "no debe estar pendiente del marcador mientras toca.")]
+    float tamano = 0.016f;
 
     [SerializeField, Min(2), Tooltip("Veredictos visibles a la vez. Se reservan en Awake: " +
                                      "instanciar en el camino del golpe costaría frames.")]
