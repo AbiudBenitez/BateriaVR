@@ -32,6 +32,13 @@ public sealed class NoteSpawner : MonoBehaviour
                                      "caídas de frame, y una caída de frame es latencia.")]
     int capacidad = 64;
 
+    [Header("Entrada")]
+    [SerializeField, Min(0), Tooltip("Compases de música que suenan ANTES de la primera nota. " +
+                                     "Sin ellos las notas caen antes de que el jugador haya " +
+                                     "oído el tempo, y los primeros fallos no miden su " +
+                                     "precisión sino que la canción lo agarró desprevenido.")]
+    int compasesDeEntrada = 2;
+
     /// Estado de una nota en vuelo.
     struct EnVuelo
     {
@@ -99,9 +106,14 @@ public sealed class NoteSpawner : MonoBehaviour
 
         reloj.Comenzar();
 
+        // Las notas se corren hacia adelante por los compases de entrada. La música arranca
+        // igual, de modo que el jugador oye el tempo antes de tener que seguirlo — que es
+        // exactamente lo que hace un baterista contando los dos primeros compases.
+        double entrada = compasesDeEntrada * reloj.PulsosPorCompas;
+
         for (int i = 0; i < notas.Length; i++)
         {
-            pendientes[i].tiempo  = reloj.DspDelBeat(notas[i].beat);
+            pendientes[i].tiempo  = reloj.DspDelBeat(notas[i].beat + entrada);
             pendientes[i].pieza   = notas[i].pieza;
             pendientes[i].juzgada = false;
             destino[i] = PadDe(notas[i].pieza);
@@ -113,6 +125,11 @@ public sealed class NoteSpawner : MonoBehaviour
 
         siguienteNota = 0;
         arrancado = true;
+
+        if (compasesDeEntrada > 0)
+            Debug.Log($"[NoteSpawner] {compasesDeEntrada} compases de entrada: la primera nota " +
+                      $"cae en el beat {entrada:F0}, a los " +
+                      $"{reloj.Tempo.BeatsASegundos(entrada):F1} s.", this);
     }
 
     Transform PadDe(DrumKitPiece pieza)
