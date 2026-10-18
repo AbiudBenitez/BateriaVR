@@ -228,8 +228,18 @@ public sealed class TutorialRunner : DrumHitSink
         string ruta = RegistroTutorial.Escribir(v);
         Debug.Log($"[Tutorial] Terminado en {v.segundosTotales:F1} s -> {ruta}", this);
 
-        PlayerPrefs.SetInt("tutorial_visto", 1);
-        PlayerPrefs.Save();
+        // La marca es un archivo y no un PlayerPref, para que se pueda borrar con adb desde
+        // fuera del visor. Ver ArranqueTutorial.
+        try
+        {
+            System.IO.File.WriteAllText(ArranqueTutorial.RutaDeLaMarca,
+                                        System.DateTime.Now.ToString("s"));
+        }
+        catch (System.IO.IOException e)
+        {
+            Debug.LogWarning($"[Tutorial] No pude escribir la marca: {e.Message}. El tutorial " +
+                             "volvera a salir la proxima vez.");
+        }
 
         guion = null;
         eco = null;

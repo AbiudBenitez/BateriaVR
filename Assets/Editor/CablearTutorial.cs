@@ -76,11 +76,19 @@ public static class CablearTutorial
             "al arrancar.", "Vale");
     }
 
-    [MenuItem("Batería/Olvidar que el tutorial se vio")]
+    /// Borra la marca de "ya visto".
+    ///
+    /// OJO: esto solo afecta al EDITOR. En el visor la marca vive en su propio
+    /// persistentDataPath, y se borra desde fuera con `scripts/quest.sh tutorial`. La version
+    /// anterior usaba PlayerPrefs y no habia ninguna forma de borrarlos en el visor: una vez
+    /// visto el tutorial, quedaba inalcanzable.
+    [MenuItem("Batería/Olvidar que el tutorial se vio (solo editor)")]
     public static void Olvidar()
     {
-        PlayerPrefs.DeleteKey("tutorial_visto");
-        PlayerPrefs.Save();
-        Debug.Log("[Tutorial] Marcado como no visto. La proxima ejecucion lo mostrara.");
+        string ruta = System.IO.Path.Combine(Application.persistentDataPath,
+                                             "tutorial_visto.txt");
+        if (System.IO.File.Exists(ruta)) System.IO.File.Delete(ruta);
+        Debug.Log($"[Tutorial] Marca borrada en el editor ({ruta}). En el visor usa " +
+                  "scripts/quest.sh tutorial");
     }
 }

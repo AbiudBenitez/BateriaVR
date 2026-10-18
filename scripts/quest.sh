@@ -24,6 +24,7 @@ uso() {
   quest.sh log        logs de Unity
   quest.sh ritmo      logs filtrados al juego de ritmo
   quest.sh fps        bajar los volcados de FPS y dar veredicto
+  quest.sh tutorial   borrar la marca de tutorial visto, para repetirlo
   quest.sh pull       bajar las mediciones del visor
   quest.sh off        olvidar la conexión inalámbrica
 FIN
@@ -69,6 +70,21 @@ case "${1:-}" in
     reconectar || { echo "Sin conexión."; exit 1; }
     adb logcat -c && adb logcat -s Unity:V | grep --line-buffered -E "MusicalClock|NoteSpawner|Scoreboard|ClockProbe|DrumHit"
     ;;
+  tutorial)
+    # Borra la marca de "tutorial ya visto" DENTRO DEL VISOR.
+    #
+    # La marca es un archivo y no un PlayerPref precisamente para esto: los PlayerPrefs de una
+    # build de Android no se pueden borrar sin root, asi que al completarse el tutorial una vez
+    # quedaba imposible volver a verlo.
+    reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
+    MARCA="/sdcard/Android/data/$PAQUETE/files/tutorial_visto.txt"
+    if adb shell "[ -f '$MARCA' ]" 2>/dev/null; then
+      adb shell rm "$MARCA" && echo "  Marca borrada. La proxima ejecucion mostrara el tutorial."
+    else
+      echo "  No habia marca: el tutorial ya iba a salir solo."
+    fi
+    ;;
+
   fps)
     # Trae los volcados de FpsProbe y los resume. El dato que decide es la fraccion de
     # fotogramas por encima de 13.9 ms: un promedio de 72 fps esconde las caidas, y en
