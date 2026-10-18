@@ -78,8 +78,42 @@ public class SessionStatsTests
     {
         // La constancia se mide sobre intervalos, y un intervalo necesita dos golpes.
         var t = new[] { 1.0 };
-        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(t, 1), Tol);
-        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(new double[0], 0), Tol);
+        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(t, t, 1), Tol);
+        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(new double[0], new double[0], 0), Tol);
+    }
+
+    [Test]
+    public void UnaNotaFALLADANoCuentaComoIrregularidad()
+    {
+        // ESTE es el defecto que apareció en el visor.
+        //
+        // La primera versión medía el intervalo contra el golpe anterior a secas. Si el jugador
+        // fallaba una nota, el intervalo siguiente valía 1000 ms en vez de 500 y la métrica lo
+        // leía como pulso irregular. Con 8 fallos de 64 notas daba entre 226 y 347 ms de
+        // «irregularidad» sobre un pulso de 500: medía los fallos, no la constancia.
+        //
+        // Aquí el jugador acierta las notas 0, 1, 3 y 4: se salta la 2. Toca PERFECTO, en el
+        // instante exacto de cada nota que acierta.
+        var esperados = new[] { 0.0, 0.5, 1.5, 2.0 };   // ojo el salto de 0.5 a 1.5
+        var reales    = new[] { 0.0, 0.5, 1.5, 2.0 };
+
+        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(reales, esperados, 4), 1e-6,
+            "Un hueco por nota fallada no es irregularidad del pulso: se esperaba ese hueco.");
+    }
+
+    [Test]
+    public void LaIrregularidadRealSiSeDetectaAunqueHayaHuecos()
+    {
+        // Mismo hueco que la prueba anterior, pero ahora el jugador llega tarde y pronto.
+        var esperados = new[] { 0.0, 0.5, 1.5, 2.0 };
+        var reales    = new[] { 0.0, 0.55, 1.50, 2.05 };
+
+        // Intervalos reales  0.55, 0.95, 0.55 contra los debidos 0.50, 1.00, 0.50.
+        // Errores +50, −50, +50 ms, de media +16.7, así que la desviación es 47.1 y no 50:
+        // la media no es cero y las desviaciones se miden contra ella.
+        double c = SessionStats.ConstanciaPulsoMs(reales, esperados, 4);
+        Assert.AreEqual(47.1, c, 0.2,
+            "Variar 50 ms en cada intervalo sí es irregularidad y debe aparecer.");
     }
 
     [Test]
@@ -91,7 +125,8 @@ public class SessionStatsTests
         // rejilla la desviación es alta; el pulso propio es perfecto. Si alguien implementara
         // las dos métricas igual, esta prueba lo detecta.
         var instantes = new[] { 10.03, 10.53, 11.03, 11.53, 12.03 };
-        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(instantes, instantes.Length), 1e-3,
+        var esperados = new[] { 10.00, 10.50, 11.00, 11.50, 12.00 };
+        Assert.AreEqual(0.0, SessionStats.ConstanciaPulsoMs(instantes, esperados, instantes.Length), 1e-3,
             "Un pulso perfectamente regular debe dar constancia cero, por muy atrasado que vaya.");
 
         var desfases = new[] { 30.0, 30.0, 30.0, 30.0, 30.0 };
@@ -104,7 +139,8 @@ public class SessionStatsTests
     {
         // Intervalos de 0.4, 0.6, 0.4 y 0.6 segundos: media 0.5 con desviación de 100 ms.
         var instantes = new[] { 0.0, 0.4, 1.0, 1.4, 2.0 };
-        double c = SessionStats.ConstanciaPulsoMs(instantes, instantes.Length);
+        var esperados = new[] { 0.0, 0.5, 1.0, 1.5, 2.0 };   // la rejilla sí es regular
+        double c = SessionStats.ConstanciaPulsoMs(instantes, esperados, instantes.Length);
 
         Assert.AreEqual(100.0, c, 1.0,
             "Intervalos alternando 400 y 600 ms deben dar unos 100 ms de desviación.");

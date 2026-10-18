@@ -6,8 +6,8 @@ using System;
 ///
 ///   Calcular()          trabaja sobre los DESFASES contra la rejilla del beatmap, y dice qué
 ///                       tan parejo se pega el usuario al patrón.
-///   ConstanciaPulsoMs() trabaja sobre los INTERVALOS entre golpes consecutivos, y dice qué
-///                       tan estable es su pulso propio.
+///   ConstanciaPulsoMs() compara cada intervalo entre golpes con el intervalo que la partitura
+///                       pedía, y dice qué tan estable es su pulso propio.
 ///
 /// No son lo mismo: se puede ir treinta milisegundos atrasado todo el tiempo y tener un pulso
 /// perfectamente estable. La primera lo castigaría y la segunda no.
@@ -67,24 +67,41 @@ public static class SessionStats
         return r;
     }
 
-    /// Desviación típica de los intervalos entre golpes consecutivos, en milisegundos.
+    /// Desviación típica del ERROR de cada intervalo respecto del que pedía la partitura.
     ///
-    /// `instantesDsp` son los instantes de impacto en segundos del reloj DSP, en el orden en
-    /// que ocurrieron. Devuelve 0 si no hay al menos dos golpes: un intervalo necesita dos.
-    public static double ConstanciaPulsoMs(double[] instantesDsp, int n)
+    /// Se compara contra lo esperado y no contra el golpe anterior a secas. La primera versión
+    /// hacía lo segundo, y en el visor dio entre 226 y 347 ms de «irregularidad» sobre un pulso
+    /// de 500: cuando el jugador fallaba una nota, el intervalo siguiente valía 1000 ms en vez
+    /// de 500 y la métrica lo contaba como pulso irregular. Medía los fallos, no la constancia.
+    ///
+    /// Restando el intervalo esperado, un hueco por nota fallada deja de pesar: se esperaba ese
+    /// hueco. Lo que queda es la variación propia del jugador.
+    ///
+    /// `instantesDsp` son los instantes de impacto y `esperadosDsp` los de la nota que cada
+    /// golpe acertó, ambos en segundos del reloj DSP y en el mismo orden. Devuelve 0 si no hay
+    /// al menos dos golpes: un intervalo necesita dos.
+    public static double ConstanciaPulsoMs(double[] instantesDsp, double[] esperadosDsp, int n)
     {
-        if (instantesDsp == null || n < 2) return 0.0;
-        if (n > instantesDsp.Length) n = instantesDsp.Length;
+        if (instantesDsp == null || esperadosDsp == null || n < 2) return 0.0;
+        n = Math.Min(n, Math.Min(instantesDsp.Length, esperadosDsp.Length));
+        if (n < 2) return 0.0;
 
         int cuantos = n - 1;
         double suma = 0.0;
-        for (int i = 1; i < n; i++) suma += instantesDsp[i] - instantesDsp[i - 1];
+        for (int i = 1; i < n; i++)
+        {
+            double real = instantesDsp[i] - instantesDsp[i - 1];
+            double debido = esperadosDsp[i] - esperadosDsp[i - 1];
+            suma += real - debido;
+        }
         double media = suma / cuantos;
 
         double acum = 0.0;
         for (int i = 1; i < n; i++)
         {
-            double d = (instantesDsp[i] - instantesDsp[i - 1]) - media;
+            double real = instantesDsp[i] - instantesDsp[i - 1];
+            double debido = esperadosDsp[i] - esperadosDsp[i - 1];
+            double d = (real - debido) - media;
             acum += d * d;
         }
         return Math.Sqrt(acum / cuantos) * 1000.0;
