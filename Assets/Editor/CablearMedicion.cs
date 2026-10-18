@@ -31,7 +31,7 @@ public static class CablearMedicion
         var hechos = new System.Collections.Generic.List<string>();
 
         // --- FPS ------------------------------------------------------------------------
-        var fps = Object.FindFirstObjectByType<FpsProbe>();
+        var fps = Object.FindAnyObjectByType<FpsProbe>();
         if (fps == null)
         {
             fps = host.AddComponent<FpsProbe>();
@@ -40,7 +40,7 @@ public static class CablearMedicion
         else hechos.Add("FpsProbe ya estaba");
 
         // --- Límite de seguridad ---------------------------------------------------------
-        var lim = Object.FindFirstObjectByType<LimiteSeguro>();
+        var lim = Object.FindAnyObjectByType<LimiteSeguro>();
         if (lim == null) lim = host.AddComponent<LimiteSeguro>();
 
         // El array de pads se rellena aquí: dejarlo vacío es el defecto que ya costó una

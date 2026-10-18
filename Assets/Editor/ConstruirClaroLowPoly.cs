@@ -144,40 +144,36 @@ public static class ConstruirClaroLowPoly
             sierra.transform.SetParent(raiz.transform, false);
             int puestasM = 0;
 
-            // UNA MONTAÑA NO SE COLOCA POR SU ALTURA, SE COLOCA POR SU HUELLA.
+            // ESTOS MODELOS NO SON PICOS, SON TESELAS DE TERRENO: 224 m de ancho por 17 de
+            // alto, trece a uno. El ancho es casi todo base plana que queda enterrada bajo el
+            // suelo y no se ve.
             //
-            // La versión anterior escalaba solo por el alto, y estos modelos son mucho más
-            // anchos que altos: llevarlos a 28 m de alto los volvía enormes en planta y su
-            // falda llegaba hasta el claro. El jugador acababa tocando dentro de la montaña.
+            // Por eso escalar por la altura los destrozaba: pedir 26 m de alto daba un factor
+            // de 1.51 y con el 339 m de ancho, que se tragaban la escena entera. Y atarlos al
+            // ancho de su caja tampoco sirve, porque esa caja es la base invisible.
             //
-            // Ahora manda la DIMENSIÓN LIMITANTE: se calcula la escala que cumple el alto
-            // deseado y la que cabe en el hueco de arco disponible, y se toma la menor. Luego
-            // la distancia SALE DE la huella resultante, no al revés, de modo que el borde
-            // interior de la sierra siempre queda más allá del margen libre.
-            const float AltoM = 26f;        // alto deseado
-            const float LibreM = 60f;       // nada de sierra por dentro de este radio
+            // LOS NUMEROS DE AQUI ESTAN VALIDADOS EN EL VISOR, no calculados. Salen de los
+            // ajustes hechos a mano sobre la escena, que se vieron bien; se guardan en metros
+            // para que sigan diciendo algo si cambia el modelo.
+            const float AltoM = 6.5f;        // 0.378 del modelo, que mide 17.23 m
+            const float DistMin = 44f;
+            const float DistMax = 61f;
             int cuantasM = 8;
-
-            float arco = 2f * Mathf.PI * LibreM / cuantasM;   // hueco por montaña, al mínimo
 
             for (int i = 0; i < cuantasM; i++)
             {
                 var m = montanas[Random.Range(0, montanas.Count)];
-                var tam = Medir(m);
+                float esc = EscalaParaAltura(m, AltoM);
 
-                float porAlto = tam.y > 0.001f ? (AltoM * Random.Range(0.8f, 1.2f)) / tam.y : 1f;
-                float anchoBruto = Mathf.Max(tam.x, tam.z);
-                float porAncho = anchoBruto > 0.001f ? (arco * 1.8f) / anchoBruto : porAlto;
-                float esc = Mathf.Min(porAlto, porAncho);
+                float a = i * 2f * Mathf.PI / cuantasM + Random.Range(-0.12f, 0.12f);
+                float r = Random.Range(DistMin, DistMax);
 
-                float mitadAncho = anchoBruto * esc * 0.5f;
-                // La distancia se deduce: centro = margen libre + media huella. Así el faldón
-                // nunca entra en el claro, mida lo que mida el modelo.
-                float r = LibreM + mitadAncho + Random.Range(0f, 18f);
-
-                float a = i * 2f * Mathf.PI / cuantasM + Random.Range(-0.10f, 0.10f);
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(m, sierra.transform);
-                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -4f, Mathf.Sin(a) * r);
+                // Hundidas poco mas de un metro: lo justo para que la tesela no asome como
+                // escalon y la silueta arranque del suelo.
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * r,
+                                                         Random.Range(-1.3f, -0.1f),
+                                                         Mathf.Sin(a) * r);
                 go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
                 go.transform.localScale = Vector3.one * esc;
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
@@ -187,8 +183,8 @@ public static class ConstruirClaroLowPoly
             }
 
             var med = Medir(montanas[0]);
-            hechos.Add($"{puestasM} montañas en el horizonte, nada dentro de {LibreM:F0} m " +
-                       $"(el modelo mide {med.x:F1} ancho x {med.y:F1} alto en bruto)");
+            hechos.Add($"{puestasM} montanas de {AltoM:F1} m a {DistMin:F0}-{DistMax:F0} m " +
+                       $"(el modelo es una tesela de {med.x:F0}x{med.y:F0} m, 13 a 1)");
         }
 
         // --- Árboles lejanos de frente ------------------------------------------------------
@@ -228,18 +224,19 @@ public static class ConstruirClaroLowPoly
         {
             var cielo = new GameObject("Nubes");
             cielo.transform.SetParent(raiz.transform, false);
-            // Las nubes van POR ENCIMA de las montañas, no a su altura: a 25 m se cruzaban
-            // con las crestas y las dos cosas se estorbaban. A 55 m quedan despejadas.
-            for (int i = 0; i < 6; i++)
+            // Validadas igual que las montanas: ocho, repartidas ancho y en dos alturas.
+            // Bajan hasta 24 m porque la cresta ahora llega a 6.5 y no a 25: con montanas
+            // bajas, nubes altas dejaban el cielo partido en dos franjas vacias.
+            for (int i = 0; i < 8; i++)
             {
                 var n = nubes[0];
-                float esc = EscalaParaAltura(n, 5f * Random.Range(0.8f, 1.3f));
+                float esc = EscalaParaAltura(n, Random.Range(4.7f, 6.4f));
 
                 float a = Random.Range(0f, 2f * Mathf.PI);
-                float r = Random.Range(40f, 70f);
+                float r = Random.Range(46f, 118f);
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(n, cielo.transform);
                 go.transform.localPosition = new Vector3(Mathf.Cos(a) * r,
-                                                         Random.Range(50f, 70f),
+                                                         Random.Range(24f, 65f),
                                                          Mathf.Sin(a) * r);
                 go.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
                 go.transform.localScale = Vector3.one * esc;
@@ -248,8 +245,8 @@ public static class ConstruirClaroLowPoly
                     r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             var medN = Medir(nubes[0]);
-            hechos.Add($"6 nubes de 5 m a 50-70 m de altura, por encima de las montañas " +
-                       $"(el modelo mide {medN.x:F1}x{medN.y:F1} m en bruto)");
+            hechos.Add($"8 nubes de 4.7-6.4 m a 24-65 m de altura " +
+                       $"(el modelo mide {medN.x:F1}x{medN.y:F1} m)");
         }
 
         // --- Luz y niebla ------------------------------------------------------------------
