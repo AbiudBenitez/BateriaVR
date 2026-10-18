@@ -1,0 +1,212 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// Conduce el tutorial dentro de la escena.
+///
+/// Es un DrumHitSink: se enchufa al flujo de golpes que ya existe en vez de duplicarlo.
+/// Mientras está activo recibe los golpes del jugador; al terminar se aparta.
+///
+/// Traduce DrumHit a GolpeTutorial. Es el único sitio donde hay escena, y por eso el único que
+/// necesita saber de pads.
+public sealed class TutorialRunner : DrumHitSink
+{
+    [SerializeField] Demostrador demostrador;
+    [SerializeField] DrumPad[] pads;
+
+    [SerializeField, Tooltip("Pad sobre el que se enseña el pulso y la intensidad. El bombo " +
+                             "es el más grande y el más fácil de acertar sin práctica.")]
+    DrumPad padDeEnsayo;
+
+    [SerializeField, Tooltip("Ventanas de juicio para el paso del pulso, en milisegundos. " +
+                             "Son las mismas que usa el juego: si el tutorial aprobara con " +
+                             "una ventana más ancha, alguien pasaría aquí y fallaría allí.")]
+    double ventanaPerfectMs = 25.0;
+
+    [SerializeField] double ventanaGoodMs = 60.0;
+
+    [SerializeField, Tooltip("Segundos que dura un intento, contados desde que acaba la " +
+                             "demostración. NO se reinicia al golpear: si lo hiciera, quien " +
+                             "machaca pads equivocados no agotaría nunca los tres intentos.")]
+    float plazoDeIntento = 8f;
+
+    [SerializeField, Tooltip("Separación entre golpes al demostrar el kit, en segundos.")]
+    float separacionDemo = 0.6f;
+
+    GuionTutorial guion;
+    EcoRitmico eco;
+    readonly List<float> segundosPorPaso = new List<float>();
+    float inicioDelPaso;
+    Coroutine enCurso;
+
+    public bool Activo => guion != null && !guion.Terminado;
+    public event System.Action Terminado;
+
+    void Awake()
+    {
+        if (demostrador == null)
+            Debug.LogError($"[TutorialRunner] '{name}' no tiene demostrador: el tutorial " +
+                           "arrancaria sin mostrar nada y el usuario veria una espera en " +
+                           "silencio.", this);
+        if (pads == null || pads.Length == 0)
+            Debug.LogError($"[TutorialRunner] '{name}' no tiene pads: el paso de recorrer el " +
+                           "kit no podria completarse nunca.", this);
+        if (padDeEnsayo == null)
+            Debug.LogError($"[TutorialRunner] '{name}' no tiene pad de ensayo: los pasos del " +
+                           "pulso y la intensidad no tendrian donde demostrarse.", this);
+    }
+
+    /// Arranca el tutorial. Lo llama quien decide que toca verlo.
+    public void Comenzar()
+    {
+        if (pads == null || pads.Length == 0 || demostrador == null || padDeEnsayo == null)
+        {
+            // Ya se avisó en Awake. Arrancar a medias dejaría al usuario esperando ante una
+            // escena que no va a hacer nada.
+            Terminado?.Invoke();
+            return;
+        }
+
+        var nombres = new string[pads.Length];
+        for (int i = 0; i < pads.Length; i++) nombres[i] = pads[i].NombrePieza;
+
+        guion = new GuionTutorial(new PasoTutorial[]
+        {
+            new PasoPrimerGolpe(),
+            new PasoRecorrerKit(nombres),
+            new PasoSeguirPulso(notas: 4, aciertosNecesarios: 3),
+            new PasoIntensidades(),
+        });
+
+        segundosPorPaso.Clear();
+        guion.PasoCambiado += AlCambiarDePaso;
+        AlCambiarDePaso(guion.PasoActual);
+    }
+
+    public override void Handle(in DrumHit hit)
+    {
+        if (!Activo || hit.Pad == null) return;
+
+        // El veredicto solo lo mira el paso del pulso, y ahí tiene que ser REAL: si siempre se
+        // pasara Perfect, PasoSeguirPulso —que cuenta como acierto todo lo que no sea Miss—
+        // aprobaría con tres golpes cualesquiera y dejaría de medir ritmo.
+        var veredicto = eco != null
+            ? eco.Juzgar(hit.ImpactDsp)
+            : HitJudge.Veredicto.Perfect;
+
+        guion.Registrar(new GolpeTutorial(hit.Pad.NombrePieza, hit.Intensidad, veredicto));
+    }
+
+    void AlCambiarDePaso(PasoTutorial paso)
+    {
+        if (enCurso != null) StopCoroutine(enCurso);
+
+        if (paso == null)
+        {
+            Cerrar();
+            return;
+        }
+
+        inicioDelPaso = Time.unscaledTime;
+        enCurso = StartCoroutine(DemostrarYEsperar(paso));
+    }
+
+    IEnumerator DemostrarYEsperar(PasoTutorial paso)
+    {
+        yield return Demostrar(paso);
+
+        // El plazo corre pase lo que pase. Que no se reinicie al golpear es deliberado: si se
+        // reiniciara, alguien que no ha entendido y va machacando pads equivocados no agotaría
+        // nunca los tres intentos y se quedaría atrapado.
+        var plazo = new PlazoDeIntento(plazoDeIntento);
+        while (!plazo.Vencido)
+        {
+            if (!Activo || guion.PasoActual != paso) yield break;   // lo completó
+            if (paso is PasoSeguirPulso pulso && pulso.NotasAgotadas) break;
+            plazo.Avanzar(Time.unscaledDeltaTime);
+            yield return null;
+        }
+
+        if (Activo && guion.PasoActual == paso)
+        {
+            RegistrarTiempo();
+            guion.VencioElPlazo();
+        }
+    }
+
+    IEnumerator Demostrar(PasoTutorial paso)
+    {
+        switch (paso)
+        {
+            case PasoPrimerGolpe _:
+                eco = null;      // fuera del paso del pulso no se juzga el tiempo
+                demostrador.Golpear(padDeEnsayo, HitIntensity.Medio);
+                yield return new WaitForSeconds(1.0f);
+                break;
+
+            case PasoRecorrerKit kit:
+            {
+                eco = null;
+                // Insiste solo en las piezas que faltan: repetir las ya tocadas alarga la
+                // demostración sin enseñar nada nuevo.
+                var faltan = kit.Pendientes;
+                var objetivo = new List<DrumPad>();
+                foreach (var p in pads)
+                    if (System.Array.IndexOf(faltan, p.NombrePieza) >= 0) objetivo.Add(p);
+                yield return demostrador.Secuencia(objetivo.ToArray(), separacionDemo,
+                                                   HitIntensity.Medio);
+                break;
+            }
+
+            case PasoSeguirPulso _:
+            {
+                // Cuatro golpes a 60 BPM: un segundo entre cada uno. Es el tempo al que
+                // desciende el protocolo del acta, y es lento a propósito.
+                //
+                // Se ANOTA el instante real en que suena cada uno —el que devuelve Golpear, no
+                // uno calculado— y se espera al usuario un compás después. Suponer el instante
+                // metería en la medición de ritmo justo la deriva que la medición busca.
+                const double Segundo = 1.0;
+                const double Compas = 4.0;
+
+                var esperados = new double[4];
+                for (int i = 0; i < 4; i++)
+                {
+                    esperados[i] = demostrador.Golpear(padDeEnsayo, HitIntensity.Medio) + Compas;
+                    yield return new WaitForSeconds((float)Segundo);
+                }
+
+                eco = new EcoRitmico(esperados, ventanaPerfectMs, ventanaGoodMs);
+                break;
+            }
+
+            case PasoIntensidades intensidades:
+            {
+                eco = null;
+                int nivel = intensidades.SiguienteQueFalta;
+                if (nivel == 0) nivel = HitIntensity.Suave;
+                demostrador.Golpear(padDeEnsayo, nivel);
+                yield return new WaitForSeconds(1.0f);
+                break;
+            }
+        }
+    }
+
+    void RegistrarTiempo() => segundosPorPaso.Add(Time.unscaledTime - inicioDelPaso);
+
+    void Cerrar()
+    {
+        RegistrarTiempo();
+        var v = RegistroTutorial.Construir(guion.Resultados, segundosPorPaso.ToArray(),
+                                           completado: true);
+        string ruta = RegistroTutorial.Escribir(v);
+        Debug.Log($"[Tutorial] Terminado en {v.segundosTotales:F1} s -> {ruta}", this);
+
+        PlayerPrefs.SetInt("tutorial_visto", 1);
+        PlayerPrefs.Save();
+
+        guion = null;
+        eco = null;
+        Terminado?.Invoke();
+    }
+}

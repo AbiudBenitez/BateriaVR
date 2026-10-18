@@ -1058,8 +1058,10 @@ public sealed class EcoRitmico
 
         var v = HitJudge.Juzgar(mejorDesfase, ventanaPerfectMs, ventanaGoodMs);
 
-        // El instante se consume aunque sea Miss: si no, golpear cuatro veces seguidas sobre
-        // una sola nota aprobaria el paso entero.
+        // El instante se consume solo si acertó. Un Miss no lo gasta: el usuario puede haber
+        // golpeado a destiempo entre dos notas y todavía tener opción a las dos. Golpear
+        // cuatro veces sobre una sola nota tampoco aprueba el paso, porque esos sí aciertan
+        // y sí consumen.
         if (v != HitJudge.Veredicto.Miss) usados[mejor] = true;
         return v;
     }
@@ -1573,16 +1575,21 @@ public sealed class Demostrador : MonoBehaviour
     }
 
     /// Un golpe demostrativo sobre un pad, con la intensidad pedida.
-    public void Golpear(DrumPad pad, int intensidad)
+    ///
+    /// Devuelve el instante DSP en que sonará. El paso del pulso lo necesita para saber
+    /// cuándo esperar al usuario: sin ese dato tendría que suponerlo, y suponer el instante
+    /// es justo lo que mete deriva en una medición de ritmo.
+    public double Golpear(DrumPad pad, int intensidad)
     {
-        if (fanout == null || pad == null) return;
+        if (fanout == null || pad == null) return 0.0;
 
         int i = Mathf.Clamp(intensidad - 1, 0, velocidades.Length - 1);
         float v = velocidades[i];
 
-        var hit = new DrumHit(pad, v, AudioSettings.dspTime + margen,
-                              pad.Center, XRNode.Head, intensidad);
+        double cuando = AudioSettings.dspTime + margen;
+        var hit = new DrumHit(pad, v, cuando, pad.Center, XRNode.Head, intensidad);
         fanout.Handle(hit);
+        return cuando;
     }
 
     /// Varios pads seguidos, con una separación en segundos entre golpes.
@@ -1786,13 +1793,13 @@ public sealed class TutorialRunner : DrumHitSink
                 const double Segundo = 1.0;
                 const double Compas = 4.0;
 
-                double t0 = AudioSettings.dspTime + 0.25;   // margen para agendar el primero
+                // Se anota el instante REAL que devuelve Golpear, no uno calculado: suponer
+                // el instante metería en la medición de ritmo justo la deriva que la medición
+                // busca.
                 var esperados = new double[4];
-
                 for (int i = 0; i < 4; i++)
                 {
-                    demostrador.Golpear(padDeEnsayo, HitIntensity.Medio);
-                    esperados[i] = t0 + i * Segundo + Compas;
+                    esperados[i] = demostrador.Golpear(padDeEnsayo, HitIntensity.Medio) + Compas;
                     yield return new WaitForSeconds((float)Segundo);
                 }
 

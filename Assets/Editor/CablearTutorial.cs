@@ -1,0 +1,86 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// Monta el tutorial en la escena y le conecta lo que necesita.
+///
+/// Se hace por menú porque son cuatro referencias que es fácil olvidar, y una de ellas —el
+/// fanout del demostrador— falla en silencio si falta: las demostraciones no sonarían y nadie
+/// sabría por qué. Es la misma forma del defecto del array Targets vacío.
+public static class CablearTutorial
+{
+    [MenuItem("Batería/Montar tutorial")]
+    public static void Montar()
+    {
+        var escena = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        var raices = escena.GetRootGameObjects();
+
+        var pads = raices.SelectMany(g => g.GetComponentsInChildren<DrumPad>(true)).ToArray();
+        var fanout = raices.SelectMany(g => g.GetComponentsInChildren<DrumHitFanout>(true))
+                           .FirstOrDefault();
+
+        if (pads.Length == 0 || fanout == null)
+        {
+            EditorUtility.DisplayDialog("Batería",
+                "Falta el kit o el fanout en la escena. Abre la escena del kit antes de " +
+                "montar el tutorial.", "Vale");
+            return;
+        }
+
+        var host = raices.FirstOrDefault(g => g.name == "Tutorial") ?? new GameObject("Tutorial");
+
+        var demo = host.GetComponent<Demostrador>() ?? host.AddComponent<Demostrador>();
+        var so = new SerializedObject(demo);
+        so.FindProperty("fanout").objectReferenceValue = fanout;
+        so.ApplyModifiedProperties();
+
+        var runner = host.GetComponent<TutorialRunner>() ?? host.AddComponent<TutorialRunner>();
+        var sr = new SerializedObject(runner);
+        sr.FindProperty("demostrador").objectReferenceValue = demo;
+        var arr = sr.FindProperty("pads");
+        arr.arraySize = pads.Length;
+        for (int i = 0; i < pads.Length; i++)
+            arr.GetArrayElementAtIndex(i).objectReferenceValue = pads[i];
+
+        // El bombo es el pad mas grande y el mas facil de acertar sin practica.
+        var ensayo = pads.FirstOrDefault(p => p.NombrePieza.ToLower().Contains("bombo")) ?? pads[0];
+        sr.FindProperty("padDeEnsayo").objectReferenceValue = ensayo;
+        sr.ApplyModifiedProperties();
+
+        var arranque = host.GetComponent<ArranqueTutorial>() ?? host.AddComponent<ArranqueTutorial>();
+        var sa = new SerializedObject(arranque);
+        sa.FindProperty("tutorial").objectReferenceValue = runner;
+        sa.ApplyModifiedProperties();
+
+        // El runner tiene que recibir los golpes: se anade al array Targets del fanout.
+        var sf = new SerializedObject(fanout);
+        var targets = sf.FindProperty("targets");
+        bool ya = Enumerable.Range(0, targets.arraySize)
+            .Any(i => targets.GetArrayElementAtIndex(i).objectReferenceValue == runner);
+        if (!ya)
+        {
+            targets.arraySize++;
+            targets.GetArrayElementAtIndex(targets.arraySize - 1).objectReferenceValue = runner;
+            sf.ApplyModifiedProperties();
+        }
+
+        EditorSceneManager.MarkSceneDirty(escena);
+        EditorSceneManager.SaveScene(escena);
+        Selection.activeGameObject = host;
+
+        EditorUtility.DisplayDialog("Batería",
+            $"Tutorial montado:\n\n  {pads.Length} pads conectados\n  " +
+            $"pad de ensayo: {ensayo.NombrePieza}\n  runner anadido al fanout\n\n" +
+            "Para volver a verlo despues de la primera vez, manten el gatillo tres segundos " +
+            "al arrancar.", "Vale");
+    }
+
+    [MenuItem("Batería/Olvidar que el tutorial se vio")]
+    public static void Olvidar()
+    {
+        PlayerPrefs.DeleteKey("tutorial_visto");
+        PlayerPrefs.Save();
+        Debug.Log("[Tutorial] Marcado como no visto. La proxima ejecucion lo mostrara.");
+    }
+}
