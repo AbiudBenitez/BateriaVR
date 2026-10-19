@@ -1,0 +1,13 @@
+{
+    "name": "Flujo",
+    "rootNamespace": "",
+    "references": [
+        "Drum",
+        "Tutorial",
+        "Unity.XR.CoreUtils",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "autoReferenced": true
+}

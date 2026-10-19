@@ -4,6 +4,7 @@
     "references": [
         "Drum",
         "Tutorial",
+        "Flujo",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.TextMeshPro"
