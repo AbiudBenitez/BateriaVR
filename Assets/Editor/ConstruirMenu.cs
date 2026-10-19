@@ -66,7 +66,7 @@ public static class ConstruirMenu
     public static void Construir()
     {
         var escena = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        var raices = escena.GetRootGameObjects();
+        GameObject[] raices = escena.GetRootGameObjects();
 
         var fanout = raices.SelectMany(g => g.GetComponentsInChildren<DrumHitFanout>(true))
                            .FirstOrDefault();
@@ -80,6 +80,14 @@ public static class ConstruirMenu
 
         var previo = raices.FirstOrDefault(g => g.name == "Menu");
         if (previo != null) Object.DestroyImmediate(previo);
+
+        // RELEER LAS RAICES TRAS DESTRUIR.
+        //
+        // `raices` se tomó antes del DestroyImmediate, así que contiene un GameObject ya
+        // destruido. Recorrerlo después lanza MissingReferenceException, y no al construir el
+        // menú la primera vez —cuando no hay nada que destruir— sino la SEGUNDA, que es
+        // cuando alguien vuelve a ejecutarlo tras cambiar algo.
+        raices = escena.GetRootGameObjects();
 
         // La pieza del clic. Los tres pads la COMPARTEN a propósito: lo que distingue una
         // opción de otra es su rótulo y su posición, no su sonido. Tres clics distintos
@@ -122,7 +130,12 @@ public static class ConstruirMenu
             opciones.Add(opcion);
         }
 
-        var host = raices.FirstOrDefault(g => g.name == "Flujo") ?? new GameObject("Flujo");
+        var host = raices.FirstOrDefault(g => g.name == "Flujo");
+        if (host == null)
+        {
+            host = new GameObject("Flujo");
+            raices = escena.GetRootGameObjects();   // el nuevo no estaba en la lista
+        }
         var menuPads = host.GetComponent<MenuPads>() ?? host.AddComponent<MenuPads>();
         var panel = host.GetComponent<PanelResultados>() ?? host.AddComponent<PanelResultados>();
         var flujo = host.GetComponent<FlujoApp>() ?? host.AddComponent<FlujoApp>();
