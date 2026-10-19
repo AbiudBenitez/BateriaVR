@@ -97,7 +97,7 @@ public static class AnalizarKit
             if (nuevo) activo = ScriptableObject.CreateInstance<DrumKitPiece>();
 
             activo.nombrePieza = nombre;
-            activo.rangoDeBrillo = rango;   // ahora es el rango de ENERGIA, ver el orden
+            activo.rangoDeEnergia = rango;
             activo.muestras = medidas.Select(x => new DrumKitPiece.Muestra
             {
                 clip = x.clip,
@@ -112,9 +112,11 @@ public static class AnalizarKit
 
             float picoMax = medidas.Max(x => x.pico);
             informe.AppendLine(
-                $"{nombre,-10} {medidas.Count,3} muestras · energía x{rango:F2} · " +
-                $"brillo {cenMin,5:F0}–{cenMax,-5:F0} Hz " +
-                $"(×{rango:F2}) · {(activo.TieneEjeTimbral ? "eje timbral" : "ROUND-ROBIN")} " +
+                // El brillo se informa pero NO gobierna nada: se conserva como dato del
+                // instrumento. El eje que se recorre al elegir muestra es el de energía.
+                $"{nombre,-10} {medidas.Count,3} muestras · energía ×{rango:F2} " +
+                $"({rmsMin:F4}–{rmsMax:F4}) · brillo {cenMin,5:F0}–{cenMax,-5:F0} Hz " +
+                $"· {(activo.TieneEjeDeIntensidad ? "con eje" : "ROUND-ROBIN")} " +
                 $"· pico {picoMax:F2}");
         }
 

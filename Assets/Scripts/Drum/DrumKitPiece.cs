@@ -12,7 +12,7 @@ public sealed class DrumKitPiece : ScriptableObject
     /// Por debajo de esta razón entre el brillo máximo y el mínimo, la pieza no tiene eje
     /// timbral aprovechable y se reproduce en round-robin puro. El Platillo del kit actual
     /// tiene 1.05 (0.4 dB): doce variantes prácticamente idénticas.
-    public const float UmbralBrillo = 1.3f;
+    public const float UmbralEnergia = 1.3f;
 
     [System.Serializable]
     public struct Muestra
@@ -33,7 +33,13 @@ public sealed class DrumKitPiece : ScriptableObject
     public Muestra[] muestras;
 
     [Tooltip("Brillo máximo dividido entre el mínimo.")]
-    public float rangoDeBrillo;
+    /// Cuánto crece la ENERGIA de la muestra más suave a la más fuerte.
+    ///
+    /// Se llamaba rangoDeBrillo y medía el centroide espectral, dando por hecho que un golpe
+    /// más fuerte suena más brillante. Se midió sobre el kit y es falso en las seis piezas; en
+    /// cinco va al revés, porque un golpe fuerte tiene más cuerpo y menos baqueta. El nombre
+    /// decía una cosa y el número gobernaba otra.
+    public float rangoDeEnergia;
 
     /// Ajuste manual de nivel, a oído.
     ///
@@ -48,7 +54,8 @@ public sealed class DrumKitPiece : ScriptableObject
     public float nivelPieza = 1f;
 
     /// ¿Tiene suficiente recorrido timbral para que la velocidad seleccione muestra?
-    public bool TieneEjeTimbral => rangoDeBrillo >= UmbralBrillo;
+    /// Si la pieza tiene un eje de intensidad aprovechable. Si no, se sortea sin eje.
+    public bool TieneEjeDeIntensidad => rangoDeEnergia >= UmbralEnergia;
 
     public int Cuenta => muestras != null ? muestras.Length : 0;
 }

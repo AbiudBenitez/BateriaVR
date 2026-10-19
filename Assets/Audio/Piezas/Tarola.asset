@@ -14,47 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::DrumKitPiece
   nombrePieza: Tarola
   muestras:
-  - clip: {fileID: 8300000, guid: 98c27e8ed25e24ed3a7fd8580c39f926, type: 3}
-    centroideHz: 1267.7172
+  - clip: {fileID: 8300000, guid: 4ea8643e3ea3744ab959736ed5934531, type: 3}
+    centroideHz: 1762.3826
+    ganancia: 1
+  - clip: {fileID: 8300000, guid: d0badb42bf8154f248ecb0a7a2c26d40, type: 3}
+    centroideHz: 1916.2361
+    ganancia: 1
+  - clip: {fileID: 8300000, guid: 5ef4c9a0d1aa545e4ad69c2fae71b0ef, type: 3}
+    centroideHz: 1920.2201
+    ganancia: 1
+  - clip: {fileID: 8300000, guid: a0ba85a667fc34795a8e811e61f04291, type: 3}
+    centroideHz: 1933.9512
+    ganancia: 1
+  - clip: {fileID: 8300000, guid: 47a8277028d8a45b68de5cab8d4586a2, type: 3}
+    centroideHz: 2116.2966
     ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: e125376406a1c45faaff0e6e5f110b34, type: 3}
-    centroideHz: 1282.4485
-    ganancia: 0.98
-  - clip: {fileID: 8300000, guid: 804ee423b81374f3fa2d50b94b923f5d, type: 3}
-    centroideHz: 1371.5714
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: e1c51d612936249bc96c5d25b70d2e49, type: 3}
-    centroideHz: 1458.2101
-    ganancia: 0.98
-  - clip: {fileID: 8300000, guid: 14b0696671db44b66a3415e28a9f8d5c, type: 3}
-    centroideHz: 1689.7234
-    ganancia: 0.98
-  - clip: {fileID: 8300000, guid: f433feeedc7a04a4db975ea791bb15b4, type: 3}
-    centroideHz: 1716.9177
-    ganancia: 0.98
-  - clip: {fileID: 8300000, guid: 3812a8ac217d346418d3df729ff15d6f, type: 3}
-    centroideHz: 1769.5156
-    ganancia: 0.98
-  - clip: {fileID: 8300000, guid: 64f41c31286284fceaf88402455e61ef, type: 3}
-    centroideHz: 1847.8175
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: bdb52076c35704a83a1bac21ec1fe1bc, type: 3}
-    centroideHz: 2112.2136
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 3a133528421e54d7a99c40d01f1e146a, type: 3}
-    centroideHz: 2281.425
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 5820c3d339e214023b7ec89e0d371cf0, type: 3}
-    centroideHz: 2305.7698
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 1b9e5dd1a527c4bd49e7bdacad433f8c, type: 3}
-    centroideHz: 2434.0186
-    ganancia: 0.98
-  - clip: {fileID: 8300000, guid: c21e65260407b47c1947d88d2028846e, type: 3}
-    centroideHz: 2525.8176
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 4485dca52d2ef44758a8f0cd7066f2b8, type: 3}
-    centroideHz: 3159.5286
-    ganancia: 0.98002994
-  rangoDeBrillo: 2.4922976
+  rangoDeBrillo: 2.479206
   nivelPieza: 0.9

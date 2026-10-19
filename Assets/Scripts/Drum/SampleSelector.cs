@@ -13,16 +13,16 @@ public static class SampleSelector
     /// <param name="t01">Posición en el eje de brillo: 0 la más opaca, 1 la más brillante.</param>
     /// <param name="ultimo">Índice reproducido la vez anterior, o -1 si no hay.</param>
     /// <param name="ventana">Cuántas muestras a cada lado del centro entran en el sorteo.</param>
-    /// <param name="ejeTimbral">false = round-robin sobre toda la lista.</param>
+    /// <param name="ejeDeIntensidad">false = round-robin sobre toda la lista.</param>
     /// <param name="aleatorio">En [0, 1).</param>
-    public static int Elegir(int n, float t01, int ultimo, int ventana, bool ejeTimbral,
+    public static int Elegir(int n, float t01, int ultimo, int ventana, bool ejeDeIntensidad,
                              float aleatorio)
     {
         if (n <= 0) return -1;
         if (n == 1) return 0;
 
         int lo, hi;
-        if (ejeTimbral)
+        if (ejeDeIntensidad)
         {
             int centro = Mathf.RoundToInt(Mathf.Clamp01(t01) * (n - 1));
             int v = Mathf.Max(0, ventana);

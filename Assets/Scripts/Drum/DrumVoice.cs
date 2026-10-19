@@ -83,7 +83,7 @@ public sealed class DrumVoice : DrumHitSink
                 velocityToBrillo.Evaluate(hit.Velocity),
                 ultimoPorPieza.TryGetValue(p, out int ult) ? ult : -1,
                 ventanaRoundRobin,
-                p.TieneEjeTimbral,
+                p.TieneEjeDeIntensidad,
                 Random.value);
 
             if (i < 0) return;

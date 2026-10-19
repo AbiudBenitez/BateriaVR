@@ -14,26 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::DrumKitPiece
   nombrePieza: Bombo
   muestras:
-  - clip: {fileID: 8300000, guid: 2ea2755ce24b84e689f2559d54d6630d, type: 3}
-    centroideHz: 652.86505
+  - clip: {fileID: 8300000, guid: 53b0e66fe0ab6466a8d451f5550bd52e, type: 3}
+    centroideHz: 899.7352
     ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: c9977cac762c748f587b2ce196dbb828, type: 3}
-    centroideHz: 690.0006
+  - clip: {fileID: 8300000, guid: 4624e548ecc5c4fd6885cc971cd8ddc9, type: 3}
+    centroideHz: 1102.2805
     ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: a75ee5f31f0e94f598b54aecaa7897af, type: 3}
-    centroideHz: 705.09625
+  - clip: {fileID: 8300000, guid: e0c3d882bf4854737bddc6167a794fdc, type: 3}
+    centroideHz: 1418.5529
     ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 593c9f5a61a1b40d98b0b241e4d2118a, type: 3}
-    centroideHz: 705.9622
+  - clip: {fileID: 8300000, guid: ee941429cd62045819bc6cec328da689, type: 3}
+    centroideHz: 1572.2726
     ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 4af69fe87940c4fa8a6d0d4474544376, type: 3}
-    centroideHz: 720.4646
+  - clip: {fileID: 8300000, guid: c2137c4869c6747eda105eab8699398c, type: 3}
+    centroideHz: 2131.7803
     ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: e47010947562d4e6283d03448d61c181, type: 3}
-    centroideHz: 748.76935
-    ganancia: 0.98002994
-  - clip: {fileID: 8300000, guid: 94c4a55a0caab408c961bdf098e68698, type: 3}
-    centroideHz: 756.7266
-    ganancia: 0.98002994
-  rangoDeBrillo: 1.1590859
-  nivelPieza: 1.0
+  rangoDeBrillo: 1.398866
+  nivelPieza: 1
