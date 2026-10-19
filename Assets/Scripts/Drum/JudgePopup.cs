@@ -26,7 +26,7 @@ public sealed class JudgePopup : MonoBehaviour
                              "0.05 resultó grande, 0.032 seguía pesando. A 0.016 el veredicto " +
                              "se lee de reojo sin reclamar atención: importa, pero el jugador " +
                              "no debe estar pendiente del marcador mientras toca.")]
-    float tamano = 0.016f;
+    float tamano = 0.00556f;
 
     [SerializeField, Min(2), Tooltip("Veredictos visibles a la vez. Se reservan en Awake: " +
                                      "instanciar en el camino del golpe costaría frames.")]
@@ -61,7 +61,10 @@ public sealed class JudgePopup : MonoBehaviour
             go.transform.SetParent(transform, false);
             var t = go.AddComponent<TextMeshPro>();
             t.alignment = TextAlignmentOptions.Center;
-            t.fontSize  = tamano * 36f;   // TMP 3D mide en metros; 36 da un cuerpo legible
+            // 36 es el factor de TMP 3D: fontSize x 36 es el cuerpo renderizado. Con 0.00556
+            // sale 0.200, el mismo tamaño que el Indicador de pad golpeado, que es el que se
+            // valido en el visor como comodo de leer. Antes estaba en 0.576, casi el triple.
+            t.fontSize  = tamano * 36f;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.rectTransform.sizeDelta = new Vector2(0.6f, 0.12f);
             go.SetActive(false);

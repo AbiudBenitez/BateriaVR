@@ -19,8 +19,11 @@ public sealed class RotuloTutorial : MonoBehaviour
     [SerializeField, Tooltip("Altura sobre el ancla, en metros.")]
     float altura = 0.55f;
 
-    [SerializeField, Tooltip("Tamaño de la letra, EN METROS: es texto 3D, no de pantalla.")]
-    float tamano = 0.045f;
+    [SerializeField, Tooltip("Cuerpo renderizado de la letra. El Indicador de pad golpeado " +
+                             "esta en 0.200 y se valido en el visor como comodo; este va algo " +
+                             "mas grande porque esta mas lejos y es la instruccion principal. " +
+                             "Estaba en 0.045, cuatro veces mas pequeno que el Indicador.")]
+    float tamano = 0.30f;
 
     [SerializeField] Color color = new Color(0.90f, 0.96f, 1.00f);
 
@@ -33,10 +36,13 @@ public sealed class RotuloTutorial : MonoBehaviour
 
         texto = go.AddComponent<TextMeshPro>();
         texto.alignment = TextAlignmentOptions.Center;
-        texto.fontSize = 1f;
+        texto.fontSize = tamano;
         texto.color = color;
         texto.textWrappingMode = TextWrappingModes.NoWrap;
-        go.transform.localScale = Vector3.one * tamano;
+        // La escala queda en 1: el tamaño va en fontSize. Mezclar los dos hacia imposible
+        // comparar un texto con otro, que es como el rotulo acabo cuatro veces mas pequeno
+        // que el Indicador sin que se notara.
+        go.transform.localScale = Vector3.one;
 
         Colocar();
         Mostrar(null);
