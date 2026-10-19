@@ -44,16 +44,27 @@ public class KitLayoutTests
     {
         if (pads.Length < 2) Assert.Ignore("Hace falta más de un pad para que haya solapes.");
 
-        for (int i = 0; i < pads.Length; i++)
-            for (int j = i + 1; j < pads.Length; j++)
-            {
-                float d = Vector3.Distance(pads[i].Center, pads[j].Center);
-                float necesita = pads[i].Radius + pads[j].Radius + HolguraMinima;
-                Assert.GreaterOrEqual(d, necesita,
-                    $"'{pads[i].name}' y '{pads[j].name}' están a {d:F3} m y necesitan " +
-                    $"{necesita:F3} m. Un golpe entre los dos dispararía AMBOS: sonarían dos " +
-                    "piezas de un solo golpe.");
-            }
+        // SE COMPARA DENTRO DE CADA GRUPO, no todos contra todos.
+        //
+        // El flujo de la aplicación enciende y apaga grupos enteros: el kit durante la
+        // partida, el menú durante el menú, y nunca los dos a la vez. Dos pads que no pueden
+        // recibir el mismo golpe no se solapan en ningún sentido que importe, y exigirlo
+        // obligaría a colocar el menú en un hueco libre del espacio: retorcer la disposición
+        // para satisfacer la prueba en vez de al revés.
+        foreach (var grupo in pads.GroupBy(p => p.transform.root))
+        {
+            var g = grupo.ToArray();
+            for (int i = 0; i < g.Length; i++)
+                for (int j = i + 1; j < g.Length; j++)
+                {
+                    float d = Vector3.Distance(g[i].Center, g[j].Center);
+                    float necesita = g[i].Radius + g[j].Radius + HolguraMinima;
+                    Assert.GreaterOrEqual(d, necesita,
+                        $"'{g[i].name}' y '{g[j].name}' están a {d:F3} m y necesitan " +
+                        $"{necesita:F3} m. Un golpe entre los dos dispararía AMBOS: sonarían " +
+                        "dos piezas de un solo golpe.");
+                }
+        }
     }
 
     [Test]
