@@ -9,6 +9,11 @@ public sealed class NoteSpawner : MonoBehaviour
 {
     [Header("Fuentes")]
     [SerializeField] MusicalClock reloj;
+
+    [SerializeField, Tooltip("Segundos de cola tras la última nota antes de dar la canción " +
+                             "por terminada. Sin ella, los resultados saltan encima del " +
+                             "último golpe y no da tiempo ni a oírlo.")]
+    float colaSegundos = 2.5f;
     [SerializeField] Beatmap beatmap;
 
     [SerializeField, Tooltip("Los pads del kit, uno por pieza. La nota viaja hacia el pad cuya " +
@@ -55,6 +60,23 @@ public sealed class NoteSpawner : MonoBehaviour
     bool arrancado;
 
     public NoteMatcher.Pendiente[] Pendientes => pendientes;
+
+    /// Si ya no queda nada que tocar.
+    ///
+    /// Es la última nota MÁS UNA COLA, no un temporizador: cortar por reloj dejaría la música
+    /// a medias y el jugador sentiría que algo falló, no que acabó. La cola existe para que
+    /// los resultados no salten encima del último golpe, antes de que termine de sonar.
+    public bool Terminado
+    {
+        get
+        {
+            if (pendientes == null || pendientes.Length == 0) return false;
+            if (reloj == null || !reloj.Sonando) return false;
+
+            double ultima = pendientes[pendientes.Length - 1].tiempo;
+            return AudioSettings.dspTime > ultima + colaSegundos;
+        }
+    }
     public float AnticipacionSegundos => anticipacionSegundos;
 
     /// Dónde está el pad de la nota pendiente `i`, en mundo.
