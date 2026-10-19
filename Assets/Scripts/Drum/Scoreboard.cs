@@ -63,6 +63,30 @@ public sealed class Scoreboard : DrumHitSink
     public int Good    => good;
     public int Miss    => miss;
 
+    /// Desviación típica de los desfases, en milisegundos. NaN si no hay golpes suficientes.
+    public double PrecisionMs => SessionStats.Calcular(desfases, golpes).desviacionMs;
+
+    /// Desviación típica de los intervalos propios, en milisegundos.
+    public double ConstanciaMs => SessionStats.ConstanciaPulsoMs(instantes, esperados, golpes);
+
+    /// Vuelve a cero para una partida nueva.
+    ///
+    /// Sin esto, repetir desde los resultados acumularía la sesión anterior: la segunda
+    /// partida arrastraría los aciertos de la primera y el jugador vería un marcador que no
+    /// corresponde a lo que acaba de tocar.
+    ///
+    /// golpesVolcados también se reinicia. Es el guardián que impide volcar dos veces la misma
+    /// sesión; dejarlo con el valor anterior haría que la segunda partida no se volcara hasta
+    /// superar en golpes a la primera.
+    public void Reiniciar()
+    {
+        golpes = 0;
+        golpesVolcados = 0;
+        perfect = 0;
+        good = 0;
+        miss = 0;
+    }
+
     /// Notas acertadas sobre notas resueltas. Es la precisión que pide el entregable.
     public float Precision
     {

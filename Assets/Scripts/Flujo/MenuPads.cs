@@ -1,0 +1,35 @@
+using UnityEngine;
+
+/// Traduce un golpe en un pad de menú al evento que pide.
+///
+/// Es un DrumHitSink: se engancha al flujo de golpes que ya existe en vez de duplicarlo.
+public sealed class MenuPads : DrumHitSink
+{
+    [SerializeField, Tooltip("Segundos de espera tras una opción antes de aceptar otra. Un " +
+                             "rebote de la baqueta sobre el mismo pad son dos golpes, y el " +
+                             "segundo llegaría cuando el estado ya cambió.")]
+    float antirrebote = 0.6f;
+
+    float proximoAceptado;
+
+    public event System.Action<EstadoApp.Evento> Pedido;
+
+    public override void Handle(in DrumHit hit)
+    {
+        if (hit.Pad == null) return;
+
+        // Las demostraciones del tutorial no eligen opciones de menú. Es la misma regla que ya
+        // siguen el conductor del tutorial, el marcador y la sonda de latencia: todo destino
+        // que MIDA o DECIDA filtra por mano.
+        if (!HapticSink.VieneDeUnaMano(hit.Hand)) return;
+
+        var opcion = hit.Pad.GetComponent<PadDeMenu>();
+        if (opcion == null) return;
+
+        if (Time.unscaledTime < proximoAceptado) return;
+        proximoAceptado = Time.unscaledTime + antirrebote;
+
+        Debug.Log($"[MenuPads] {opcion.Etiqueta} -> {opcion.Accion}", this);
+        Pedido?.Invoke(opcion.Accion);
+    }
+}
