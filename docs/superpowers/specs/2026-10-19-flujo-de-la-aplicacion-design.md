@@ -93,6 +93,20 @@ el juego **no impediría golpearlos**: seguirían detectándose y sonando, invis
 Es una línea, y es correcto independientemente de este flujo: un pad apagado no debería
 responder.
 
+### La prueba de solape compara pads que nunca coexisten
+
+`KitLayoutTests.NingunParDePadsSeSolapa` compara todos los pads de la escena contra todos. Con
+el menú dentro eso falla: `SALIR` queda a 0.091 m de `Platillo` y `TUTORIAL` a 0.091 m de
+`HiHat`.
+
+**No es un defecto de la disposición.** El menú y el kit nunca están activos a la vez — el
+flujo apaga uno al encender el otro, en el mismo fotograma. Dos pads que no pueden recibir el
+mismo golpe no se solapan en ningún sentido que importe.
+
+El criterio correcto es comparar **dentro de cada grupo**. Mantener el viejo obligaría a
+colocar el menú en un hueco libre del espacio, que es retorcer la disposición para satisfacer
+una prueba en vez de al revés.
+
 ### `NoteSpawner` no dice cuándo acabó
 
 Tiene las notas y las pendientes, pero nada que responda «ya no queda ninguna». Sin eso, el
@@ -220,6 +234,7 @@ En EditMode, sin visor:
 | `TextoResultados` elige la frase por cada umbral | Un veredicto equivocado es peor que ninguno |
 | `TextoResultados` describe los dos ejes por separado | Impide que alguien los implemente iguales sin que se note |
 | Los pads de menú no se solapan entre sí | Un golpe en la zona común dispararía dos acciones |
+| El solape se mide dentro de cada grupo | Menú y kit comparten espacio y nunca coexisten |
 | Un pad apagado no se detecta | Es el defecto de `StickTracker` descrito arriba |
 
 ---
