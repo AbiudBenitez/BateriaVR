@@ -2988,7 +2988,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
   armDistance: 0.06
-  pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
+  pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
   minVelocity: 0.4
@@ -3001,7 +3001,7 @@ Transform:
   m_GameObject: {fileID: 381190957}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.17534846, y: 0.75, z: 0.35951763}
+  m_LocalPosition: {x: 0.17534846, y: 0.75, z: 0.35951763}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4352,7 +4352,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
   armDistance: 0.06
-  pieza: {fileID: 11400000, guid: 1fa1831b022864b28ab68c6108596769, type: 2}
+  pieza: {fileID: 11400000, guid: f012ce57fc4f4467bb015078b0d2d407, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
   minVelocity: 0.4
@@ -4365,7 +4365,7 @@ Transform:
   m_GameObject: {fileID: 695560202}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.5369358, y: 0.75, z: 0.30999997}
+  m_LocalPosition: {x: 0.38171014, y: 1, z: 0.4885667}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4846,7 +4846,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
   armDistance: 0.06
-  pieza: {fileID: 11400000, guid: f012ce57fc4f4467bb015078b0d2d407, type: 2}
+  pieza: {fileID: 11400000, guid: 636bb4d7705014a62ade9373d6955174, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
   minVelocity: 0.4
@@ -4859,7 +4859,7 @@ Transform:
   m_GameObject: {fileID: 759534932}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.38171014, y: 1, z: 0.4885667}
+  m_LocalPosition: {x: -0.17534846, y: 0.75, z: 0.35951763}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -10519,7 +10519,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Drum::DrumPad
   radius: 0.15
   armDistance: 0.06
-  pieza: {fileID: 11400000, guid: f12f6e166afc04a2796aeb58d084e36e, type: 2}
+  pieza: {fileID: 11400000, guid: 1fa1831b022864b28ab68c6108596769, type: 2}
   velocidadMedia: 1.5
   velocidadFuerte: 3.5
   minVelocity: 0.4
@@ -10532,7 +10532,7 @@ Transform:
   m_GameObject: {fileID: 1700294688}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.17534846, y: 0.75, z: 0.35951763}
+  m_LocalPosition: {x: -0.5369358, y: 0.75, z: 0.30999997}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -13010,11 +13010,11 @@ MonoBehaviour:
   controller: {fileID: 712135383}
   tip: {fileID: 662665716}
   pads:
-  - {fileID: 695560204}
-  - {fileID: 884393787}
-  - {fileID: 381190959}
   - {fileID: 1700294689}
+  - {fileID: 884393787}
   - {fileID: 759534934}
+  - {fileID: 381190959}
+  - {fileID: 695560204}
   - {fileID: 1060585193}
   sink: {fileID: 1545965458}
   margenProximidad: 0.15
@@ -13068,11 +13068,11 @@ MonoBehaviour:
   controller: {fileID: 712135384}
   tip: {fileID: 2139283974}
   pads:
-  - {fileID: 695560204}
-  - {fileID: 884393787}
-  - {fileID: 381190959}
   - {fileID: 1700294689}
+  - {fileID: 884393787}
   - {fileID: 759534934}
+  - {fileID: 381190959}
+  - {fileID: 695560204}
   - {fileID: 1060585193}
   sink: {fileID: 1545965458}
   margenProximidad: 0.15
@@ -13121,7 +13121,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 596f24d709b194435a74876712bdfdaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Drum::PadCalibrator
-  pad: {fileID: 381190959}
+  pad: {fileID: 759534934}
   objetivo: {fileID: 2105167746}
   tip: {fileID: 662665716}
   hand: 5
@@ -13556,7 +13556,7 @@ Transform:
   m_GameObject: {fileID: 2105167745}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.036, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

@@ -24,8 +24,17 @@ public static class ConstruirKit
     /// Los platillos arriba, como en una batería real, separan en la tercera dimensión lo que
     /// en planta está cerca. Con eso el arco se cierra a ±60°, el alcance baja a 0.40–0.62 m y
     /// los pads quedan MÁS grandes que antes. El radio de 0.15 nunca fue el problema.
+    /// El crash entra por ARRIBA, no abriendo más el arco. A 1.30 m queda por encima del
+    /// charles y del tom alto, que es donde está en una batería real: arriba a la izquierda,
+    /// más allá del charles. Ensanchar el arco habría obligado a estirar el brazo más de lo
+    /// cómodo para alcanzar los extremos.
+    ///
+    /// La posición no se eligió a ojo: se barrieron ángulos, radios y alturas comprobando la
+    /// separación contra los seis pads existentes. Con −52°, 0.70 m y 1.30 m la holgura al más
+    /// cercano es de 0.350 m, sobre los 0.320 que exige el radio del pad más la holgura mínima.
     static readonly (string pieza, float grados, float radio, float altura)[] Disposicion =
     {
+        ("Crash",    -52f, 0.70f, 1.30f),   // platillo: el más arriba de todos
         ("TomAlto",  -60f, 0.62f, 0.75f),
         ("HiHat",    -38f, 0.62f, 1.00f),   // platillo: arriba
         ("Tarola",   -26f, 0.40f, 0.75f),   // la más tocada, la más cerca
@@ -38,7 +47,7 @@ public static class ConstruirKit
     /// caer dentro de dos a la vez.
     const float HolguraMinima = 0.02f;
 
-    [MenuItem("Batería/Construir kit de 6 piezas")]
+    [MenuItem("Batería/Construir kit de 7 piezas")]
     public static void Construir()
     {
         var plantilla = Object.FindAnyObjectByType<DrumPad>();
@@ -54,7 +63,7 @@ public static class ConstruirKit
         var fanout = Object.FindAnyObjectByType<DrumHitFanout>();
         var trackers = Object.FindObjectsByType<StickTracker>();
 
-        Undo.SetCurrentGroupName("Construir kit de 6 piezas");
+        Undo.SetCurrentGroupName("Construir kit de 7 piezas");
         int grupo = Undo.GetCurrentGroup();
 
         // IDEMPOTENCIA. La primera versión reutilizaba un pad como plantilla y clonaba los

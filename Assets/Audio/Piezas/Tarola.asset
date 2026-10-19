@@ -29,5 +29,5 @@ MonoBehaviour:
   - clip: {fileID: 8300000, guid: 47a8277028d8a45b68de5cab8d4586a2, type: 3}
     centroideHz: 2116.2966
     ganancia: 0.98002994
-  rangoDeBrillo: 2.479206
+  rangoDeEnergia: 2.479206
   nivelPieza: 0.9

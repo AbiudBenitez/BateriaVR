@@ -51,7 +51,7 @@ public static class ConstruirBeatmapDemo
         {
             EditorUtility.DisplayDialog("Batería",
                 "No encontré las piezas Bombo, Tarola y HiHat. Ejecuta primero " +
-                "'Batería → Construir kit de 6 piezas'.", "Vale");
+                "'Batería → Construir kit de 7 piezas'.", "Vale");
             return;
         }
 
@@ -96,7 +96,7 @@ public static class ConstruirBeatmapDemo
         {
             EditorUtility.DisplayDialog("Batería",
                 "No encontré las piezas Bombo, Tarola y HiHat. Ejecuta primero " +
-                "'Batería → Construir kit de 6 piezas'.", "Vale");
+                "'Batería → Construir kit de 7 piezas'.", "Vale");
             return;
         }
 
