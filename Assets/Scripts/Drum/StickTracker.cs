@@ -22,6 +22,14 @@ public sealed class StickTracker : MonoBehaviour
     float poseToAudioOffset = 0f;
 
     InputDevice device;
+    /// Si un pad puede responder a un golpe ahora mismo.
+    ///
+    /// El flujo de la aplicación enciende y apaga grupos de pads: el kit durante el menú, el
+    /// menú durante la partida. Sin esta comprobación, el bucle del golpe recorría el array
+    /// entero y un pad apagado seguía sonando, invisible y sin explicación posible.
+    public static bool PadActivo(DrumPad pad)
+        => pad != null && pad.gameObject.activeInHierarchy;
+
     Vector3     prevTip;
     double      prevDsp;
     bool        primed;
@@ -79,7 +87,8 @@ public sealed class StickTracker : MonoBehaviour
         Vector3 vTip = ReadTipVelocity();
 
         for (int i = 0; i < pads.Length; i++)
-            Evaluate(pads[i], tipNow, vTip, dspNow);
+            if (PadActivo(pads[i]))
+                Evaluate(pads[i], tipNow, vTip, dspNow);
 
         prevTip = tipNow;
         prevDsp = dspNow;
