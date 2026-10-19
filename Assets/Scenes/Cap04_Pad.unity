@@ -2859,7 +2859,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &380697820
 Transform:
   m_ObjectHideFlags: 0
@@ -3102,6 +3102,8 @@ GameObject:
   - component: {fileID: 428932238}
   - component: {fileID: 428932237}
   - component: {fileID: 428932241}
+  - component: {fileID: 428932243}
+  - component: {fileID: 428932242}
   m_Layer: 0
   m_Name: Tutorial
   m_TagString: Untagged
@@ -3146,6 +3148,9 @@ MonoBehaviour:
   - {fileID: 759534934}
   - {fileID: 1060585193}
   juego: {fileID: 1660403031}
+  destello: {fileID: 428932241}
+  fantasma: {fileID: 428932243}
+  rotulo: {fileID: 428932242}
   padDeEnsayo: {fileID: 1700294689}
   ventanaPerfectMs: 25
   ventanaGoodMs: 60
@@ -3207,6 +3212,41 @@ MonoBehaviour:
   colorDemo: {r: 0.55, g: 0.95, b: 1, a: 1}
   duracionJugador: 0.18
   duracionDemo: 0.55
+  pulsosPorSegundo: 1.4
+--- !u!114 &428932242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 414dadb7e42184e73ab0cf17e53cd063, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tutorial::RotuloTutorial
+  ancla: {fileID: 1700294690}
+  altura: 0.55
+  tamano: 0.045
+  color: {r: 0.9, g: 0.96, b: 1, a: 1}
+--- !u!114 &428932243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428932236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df58ffee6a3f84ace8d14ba9b6d075fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tutorial::BaquetaFantasma
+  altura: 0.35
+  bajada: 0.45
+  apoyo: 0.12
+  color: {r: 0.55, g: 0.95, b: 1, a: 0.75}
+  largo: 0.3
+  grosor: 0.014
 --- !u!1001 &433875702
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3945,7 +3985,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &660869670
 Transform:
   m_ObjectHideFlags: 0
@@ -5236,7 +5276,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &837475264
 Transform:
   m_ObjectHideFlags: 0
@@ -7089,7 +7129,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1174496190
 Transform:
   m_ObjectHideFlags: 0
@@ -12527,7 +12567,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1983640466
 Transform:
   m_ObjectHideFlags: 0
@@ -13545,7 +13585,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2139199044
 Transform:
   m_ObjectHideFlags: 0

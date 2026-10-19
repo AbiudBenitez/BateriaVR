@@ -84,8 +84,12 @@ public static class AnalizarKit
         var informe = new System.Text.StringBuilder();
         foreach (var (nombre, medidas) in piezas)
         {
+            // El rango que gobierna el eje es el de ENERGIA, porque es por energia como se
+            // ordenan las muestras. Medirlo sobre el centroide dejaba un numero que no
+            // describia el eje que de verdad se recorre.
+            float rmsMin = medidas.Min(x => x.rms), rmsMax = medidas.Max(x => x.rms);
             float cenMin = medidas.Min(x => x.cen), cenMax = medidas.Max(x => x.cen);
-            float rango = cenMin > 1f ? cenMax / cenMin : 1f;
+            float rango = rmsMin > 1e-6f ? rmsMax / rmsMin : 1f;
 
             string ruta = $"{Destino}/{nombre}.asset";
             var activo = AssetDatabase.LoadAssetAtPath<DrumKitPiece>(ruta);
@@ -93,7 +97,7 @@ public static class AnalizarKit
             if (nuevo) activo = ScriptableObject.CreateInstance<DrumKitPiece>();
 
             activo.nombrePieza = nombre;
-            activo.rangoDeBrillo = rango;
+            activo.rangoDeBrillo = rango;   // ahora es el rango de ENERGIA, ver el orden
             activo.muestras = medidas.Select(x => new DrumKitPiece.Muestra
             {
                 clip = x.clip,
@@ -108,7 +112,8 @@ public static class AnalizarKit
 
             float picoMax = medidas.Max(x => x.pico);
             informe.AppendLine(
-                $"{nombre,-10} {medidas.Count,3} muestras · brillo {cenMin,6:F0}–{cenMax,-6:F0} Hz " +
+                $"{nombre,-10} {medidas.Count,3} muestras · energía x{rango:F2} · " +
+                $"brillo {cenMin,5:F0}–{cenMax,-5:F0} Hz " +
                 $"(×{rango:F2}) · {(activo.TieneEjeTimbral ? "eje timbral" : "ROUND-ROBIN")} " +
                 $"· pico {picoMax:F2}");
         }
