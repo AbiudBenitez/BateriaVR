@@ -72,10 +72,17 @@ public class KitLayoutTests
     {
         if (pads.Length < 2) Assert.Ignore("Escena de un solo pad.");
 
-        var conPieza = pads.Where(p => p.Pieza != null).ToArray();
-        Assert.AreEqual(pads.Length, conPieza.Length,
+        // Solo los pads del KIT. Los del menú son botones, no instrumentos: los tres comparten
+        // un mismo clic a propósito, porque lo que distingue una opción de otra es su rótulo y
+        // su posición, no su sonido. Darles una pieza distinta a cada uno sugeriría al oído
+        // que son tres instrumentos.
+        var delKit = pads.Where(p => p.GetComponent<PadDeMenu>() == null).ToArray();
+        if (delKit.Length < 2) Assert.Ignore("No hay pads de kit suficientes.");
+
+        var conPieza = delKit.Where(p => p.Pieza != null).ToArray();
+        Assert.AreEqual(delKit.Length, conPieza.Length,
             "Hay pads sin DrumKitPiece asignada: sus golpes no sabrían qué instrumento son. " +
-            $"Sin pieza: {string.Join(", ", pads.Where(p => p.Pieza == null).Select(p => p.name))}");
+            $"Sin pieza: {string.Join(", ", delKit.Where(p => p.Pieza == null).Select(p => p.name))}");
 
         var repetidas = conPieza.GroupBy(p => p.Pieza).Where(g => g.Count() > 1).ToArray();
         Assert.IsEmpty(repetidas,

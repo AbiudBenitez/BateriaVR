@@ -24,6 +24,44 @@ public static class ConstruirMenu
         ("SALIR",    EstadoApp.Evento.PedirSalir,     Separacion),
     };
 
+    /// Crea o recupera la pieza que suena al golpear una opción.
+    ///
+    /// Usa el StickClick del kit Red Zeppelin: es un clic de baqueta, no un tambor, así que se
+    /// distingue del kit sin que haya que explicarlo.
+    static DrumKitPiece PiezaDelClic()
+    {
+        const string Ruta = "Assets/Audio/Menu/ClicDeMenu.asset";
+
+        var clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio/Menu/Clic" })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<AudioClip>)
+            .Where(c => c != null)
+            .OrderBy(c => c.name)
+            .ToArray();
+        if (clips.Length == 0) return null;
+
+        var pieza = AssetDatabase.LoadAssetAtPath<DrumKitPiece>(Ruta);
+        bool nueva = pieza == null;
+        if (nueva) pieza = ScriptableObject.CreateInstance<DrumKitPiece>();
+
+        pieza.nombrePieza = "ClicDeMenu";
+        // Sin eje de intensidad: un botón no responde a la fuerza con la que se pulsa, y
+        // hacerlo sugeriría que importa.
+        pieza.rangoDeEnergia = 1f;
+        pieza.nivelPieza = 0.6f;
+        pieza.muestras = clips.Select(c => new DrumKitPiece.Muestra
+        {
+            clip = c,
+            centroideHz = 0f,
+            ganancia = 1f,
+        }).ToArray();
+
+        if (nueva) AssetDatabase.CreateAsset(pieza, Ruta);
+        EditorUtility.SetDirty(pieza);
+        AssetDatabase.SaveAssets();
+        return pieza;
+    }
+
     [MenuItem("Batería/Construir menú")]
     public static void Construir()
     {
@@ -43,6 +81,19 @@ public static class ConstruirMenu
         var previo = raices.FirstOrDefault(g => g.name == "Menu");
         if (previo != null) Object.DestroyImmediate(previo);
 
+        // La pieza del clic. Los tres pads la COMPARTEN a propósito: lo que distingue una
+        // opción de otra es su rótulo y su posición, no su sonido. Tres clics distintos
+        // sugerirían al oído que son tres instrumentos.
+        var clic = PiezaDelClic();
+        if (clic == null)
+        {
+            EditorUtility.DisplayDialog("Batería",
+                "No encuentro muestras en Assets/Audio/Menu/Clic. Sin pieza, los pads del " +
+                "menú serían mudos: golpearlos no daría ninguna señal de que registraron.",
+                "Vale");
+            return;
+        }
+
         var raiz = new GameObject("Menu");
         var creados = new System.Collections.Generic.List<DrumPad>();
         var opciones = new System.Collections.Generic.List<PadDeMenu>();
@@ -56,6 +107,10 @@ public static class ConstruirMenu
             go.transform.position = new Vector3(Mathf.Sin(a) * Radio, Altura, Mathf.Cos(a) * Radio);
 
             var pad = go.AddComponent<DrumPad>();
+            var sp0 = new SerializedObject(pad);
+            sp0.FindProperty("pieza").objectReferenceValue = clic;
+            sp0.ApplyModifiedProperties();
+
             var opcion = go.AddComponent<PadDeMenu>();
 
             var so = new SerializedObject(opcion);
@@ -138,9 +193,23 @@ public static class ConstruirMenu
             st.ApplyModifiedProperties();
         }
 
-        // --- Fuera el andamio -----------------------------------------------------------
+        // --- Fuera LOS DOS andamios -----------------------------------------------------
+        //
+        // ArranqueDePrueba arrancaba el juego y ArranqueTutorial arrancaba el tutorial. Los
+        // dos hacen ahora lo que hace FlujoApp, y dejarlos puestos no es inofensivo: si
+        // ArranqueTutorial sobrevive, el tutorial se arranca DOS VECES -una por el, otra por
+        // el flujo, en un orden que Unity no garantiza- y el evento Terminado que el flujo
+        // espera se pierde entre los dos guiones. Paso exactamente eso en la primera prueba.
+        //
+        // El gesto del gatillo que ArranqueTutorial ofrecia tampoco hace falta: el menu tiene
+        // un pad que dice TUTORIAL.
         int retirados = 0;
         foreach (var a in raices.SelectMany(g => g.GetComponentsInChildren<ArranqueDePrueba>(true)))
+        {
+            Object.DestroyImmediate(a);
+            retirados++;
+        }
+        foreach (var a in raices.SelectMany(g => g.GetComponentsInChildren<ArranqueTutorial>(true)))
         {
             Object.DestroyImmediate(a);
             retirados++;
@@ -164,7 +233,7 @@ public static class ConstruirMenu
             $"  MenuPads añadido al fanout\n" +
             $"  {creados.Count} pads añadidos a los StickTracker\n" +
             $"  FlujoApp cableado\n" +
-            (retirados > 0 ? $"  {retirados} ArranqueDePrueba retirados: su trabajo lo hace FlujoApp\n" : "");
+            (retirados > 0 ? $"  {retirados} andamios retirados: su trabajo lo hace FlujoApp\n" : "");
         if (faltan.Count > 0)
             msg += $"\nFALTA en la escena: {string.Join(", ", faltan)}. " +
                    "Cablea esos campos a mano en FlujoApp.";

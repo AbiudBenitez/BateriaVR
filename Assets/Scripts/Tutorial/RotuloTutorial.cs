@@ -22,8 +22,11 @@ public sealed class RotuloTutorial : MonoBehaviour
     [SerializeField, Tooltip("Cuerpo renderizado de la letra. El Indicador de pad golpeado " +
                              "esta en 0.200 y se valido en el visor como comodo; este va algo " +
                              "mas grande porque esta mas lejos y es la instruccion principal. " +
-                             "Estaba en 0.045, cuatro veces mas pequeno que el Indicador.")]
-    float tamano = 0.30f;
+                             "Estaba en 0.045 y luego en 0.30, y las dos veces se reporto " +
+                             "como pequeno en el visor. El Indicador esta MUCHO mas cerca de " +
+                             "la cara que este rotulo, que vive medio metro por encima del " +
+                             "kit: a igual cuerpo, el que esta lejos se ve menor.")]
+    float tamano = 0.60f;
 
     [SerializeField] Color color = new Color(0.90f, 0.96f, 1.00f);
 
