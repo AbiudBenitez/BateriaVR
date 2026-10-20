@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 /// Marca un DrumPad como opción de menú.
@@ -14,6 +15,18 @@ public sealed class PadDeMenu : MonoBehaviour
     [SerializeField, Tooltip("Lo que se lee sobre el pad.")]
     string etiqueta = "TOCAR";
 
+    TMP_Text rotulo;
+
+    void Awake()
+    {
+        rotulo = GetComponentInChildren<TMP_Text>(true);
+        if (rotulo == null)
+            Debug.LogError($"[PadDeMenu] '{name}' no tiene rotulo: el pad se veria sin texto " +
+                           "y nadie sabria que opcion es.", this);
+        else
+            rotulo.text = etiqueta;
+    }
+
     public EstadoApp.Evento Accion => accion;
     public string Etiqueta => etiqueta;
 
@@ -24,5 +37,11 @@ public sealed class PadDeMenu : MonoBehaviour
     {
         accion = nueva;
         etiqueta = texto;
+
+        // EL ROTULO TAMBIEN. Sin esto se cambiaba una cadena que nadie leia: los pads seguian
+        // diciendo TUTORIAL, TOCAR y SALIR en la pantalla de resultados, mientras sus acciones
+        // eran OTRA VEZ y MENU. Golpear el que decia SALIR llevaba al menu, que es exactamente
+        // lo que se reporto: "le di a salir y me salio el de tocar".
+        if (rotulo != null) rotulo.text = texto;
     }
 }

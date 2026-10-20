@@ -141,6 +141,32 @@ public sealed class TutorialRunner : DrumHitSink
         }
     }
 
+    /// El número del paso, para que el rótulo diga por dónde va.
+    ///
+    /// Sin esto el tutorial no tiene forma: cada paso parece el mismo y no hay manera de saber
+    /// si queda mucho. Un «2 de 4» convierte una secuencia indistinta en un recorrido.
+    static int NumeroDe(PasoTutorial paso)
+    {
+        switch (paso)
+        {
+            case PasoPrimerGolpe _:  return 1;
+            case PasoRecorrerKit _:  return 2;
+            case PasoSeguirPulso _:  return 3;
+            case PasoIntensidades _: return 4;
+            default:                 return 0;
+        }
+    }
+
+    /// Lo que se dice al cerrar un paso. Alterna para que no suene a máquina.
+    static readonly string[] Felicitaciones =
+        { "¡Bien hecho!", "¡Eso es!", "¡Muy bien!", "¡Perfecto!" };
+
+    /// Lo que se dice cuando un paso se agota sin lograrse.
+    ///
+    /// NO dice que se falló. El tutorial enseña, no evalúa, y alguien que acaba de empezar no
+    /// necesita que le confirmen que no le salió: ya lo sabe.
+    const string Seguimos = "Seguimos";
+
     void AlCambiarDePaso(PasoTutorial paso)
     {
         if (enCurso != null) StopCoroutine(enCurso);
@@ -155,24 +181,22 @@ public sealed class TutorialRunner : DrumHitSink
 
         if (paso == null)
         {
-            if (rotulo != null) rotulo.Mostrar(null);
-            Cerrar();
+            enCurso = StartCoroutine(Despedir());
             return;
         }
-
-        if (rotulo != null) rotulo.Mostrar(FraseDe(paso));
 
         // El reloj arranca al ENTRAR en el paso, no en cada intento. Antes se reiniciaba en
         // los reintentos y el registro guardaba solo lo que duro el ultimo: la primera prueba
         // real anoto 9 s en un paso que costo tres intentos y casi treinta segundos. El tiempo
         // por paso es evidencia de la medida 6, y medir un tercio de el no sirve de nada.
-        if (!ReferenceEquals(paso, pasoCronometrandose))
+        bool esPasoNuevo = !ReferenceEquals(paso, pasoCronometrandose);
+        if (esPasoNuevo)
         {
             pasoCronometrandose = paso;
             inicioDelPaso = Time.unscaledTime;
         }
 
-        enCurso = StartCoroutine(DemostrarYEsperar(paso));
+        enCurso = StartCoroutine(PresentarYDemostrar(paso, esPasoNuevo));
     }
 
 
@@ -215,6 +239,60 @@ public sealed class TutorialRunner : DrumHitSink
             segundosPorPaso.Add(Time.unscaledTime - inicioDelPaso);
             pasosCronometrados++;
         }
+    }
+
+    int felicitacion;
+
+    /// Presenta el paso y luego lo demuestra.
+    ///
+    /// LA PAUSA ENTRE PASOS NO ES ADORNO. Sin ella el tutorial «simplemente inicia»: una
+    /// demostración empieza encima de la anterior y no hay momento para registrar que se pasó
+    /// de una cosa a otra. Un segundo y medio de rótulo a solas es lo que convierte cuatro
+    /// ejercicios seguidos en un recorrido con pasos.
+    IEnumerator PresentarYDemostrar(PasoTutorial paso, bool esPasoNuevo)
+    {
+        if (rotulo != null)
+        {
+            int n = NumeroDe(paso);
+            string frase = FraseDe(paso);
+
+            if (esPasoNuevo && n > 0)
+            {
+                // El cierre del paso ANTERIOR. Se dice aquí y no al cerrarlo porque aquí es
+                // donde hay una pausa en la que cabe.
+                if (n > 1)
+                {
+                    rotulo.Mostrar(Felicitaciones[felicitacion++ % Felicitaciones.Length]);
+                    yield return new WaitForSeconds(1.2f);
+                }
+                rotulo.Mostrar($"{n} de 4\n{frase}");
+                yield return new WaitForSeconds(1.5f);
+            }
+            else if (!esPasoNuevo)
+            {
+                // Es un reintento. Ni felicitación ni número: solo se repite la consigna.
+                rotulo.Mostrar($"{Seguimos}\n{frase}");
+                yield return new WaitForSeconds(1.0f);
+            }
+
+            rotulo.Mostrar(frase);
+        }
+
+        yield return DemostrarYEsperar(paso);
+    }
+
+    /// El cierre del tutorial.
+    IEnumerator Despedir()
+    {
+        if (rotulo != null)
+        {
+            rotulo.Mostrar("¡Listo!");
+            yield return new WaitForSeconds(1.2f);
+            rotulo.Mostrar("Vamos a tocar");
+            yield return new WaitForSeconds(1.2f);
+            rotulo.Mostrar(null);
+        }
+        Cerrar();
     }
 
     IEnumerator DemostrarYEsperar(PasoTutorial paso)

@@ -60,7 +60,24 @@ public static class CablearTutorial
 
         var srot = new SerializedObject(rotulo);
         srot.FindProperty("ancla").objectReferenceValue = ensayo.transform;
+        // EL TAMANO SE ESCRIBE AQUI, no se deja al valor por defecto de la clase.
+        //
+        // Cambiar un default en C# NO cambia los componentes ya serializados: la escena
+        // conserva el valor de cuando el componente se anadio. Tres correcciones seguidas del
+        // tamano del rotulo -0.045 a 0.30 a 0.60- no llegaron nunca a la escena, que seguia
+        // en 0.045, y se pidieron tres pruebas en el visor de cambios que no existian.
+        srot.FindProperty("tamano").floatValue = 0.50f;
         srot.ApplyModifiedProperties();
+
+        // Los veredictos, al tamano del Indicador de pad, que se valido como comodo de leer.
+        // Estaban serializados en 0.05, que con el factor 36 de TMP da 1.8 de cuerpo: nueve
+        // veces el Indicador.
+        foreach (var jp in raices.SelectMany(g => g.GetComponentsInChildren<JudgePopup>(true)))
+        {
+            var sj = new SerializedObject(jp);
+            sj.FindProperty("tamano").floatValue = 0.00556f;   // 0.00556 x 36 = 0.200
+            sj.ApplyModifiedProperties();
+        }
 
         sr.FindProperty("destello").objectReferenceValue = destello;
         sr.FindProperty("fantasma").objectReferenceValue = fantasma;
