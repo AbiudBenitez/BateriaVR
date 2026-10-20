@@ -14,7 +14,11 @@ public sealed class FlujoApp : MonoBehaviour
     [Header("Grupos que se encienden y apagan")]
     [SerializeField, Tooltip("Los pads del kit.")] GameObject kit;
     [SerializeField, Tooltip("Los pads del menú.")] GameObject menu;
-    [SerializeField, Tooltip("Las notas que caen.")] GameObject notas;
+
+    // NO HAY GRUPO DE NOTAS, a propósito. El spawner ya las gestiona: nacen apagadas en Awake
+    // y solo se encienden al salir a volar. Un grupo aparte no haría falta, y el primer
+    // cableado lo apuntó al MISMO objeto que lleva el NoteSpawner: apagarlo durante el menú
+    // habría apagado el spawner, y TOCAR no habría podido arrancar la canción.
 
     [Header("Piezas")]
     [SerializeField] TutorialRunner tutorial;
@@ -39,7 +43,6 @@ public sealed class FlujoApp : MonoBehaviour
     {
         Exigir(kit, "kit");
         Exigir(menu, "menu");
-        Exigir(notas, "notas");
         Exigir(tutorial, "tutorial");
         Exigir(menuPads, "menuPads");
         Exigir(spawner, "spawner");
@@ -97,7 +100,6 @@ public sealed class FlujoApp : MonoBehaviour
         if (kit != null)   kit.SetActive(estado == EstadoApp.Estado.Tutorial ||
                                          estado == EstadoApp.Estado.Tocando);
         if (menu != null)  menu.SetActive(enMenu || enResultados);
-        if (notas != null) notas.SetActive(estado == EstadoApp.Estado.Tocando);
         if (panel != null) panel.Mostrar(false);
 
         if (enMenu || enResultados) ReasignarPads(enResultados);

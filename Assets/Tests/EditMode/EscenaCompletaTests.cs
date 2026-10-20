@@ -1,0 +1,252 @@
+using System.Linq;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// Comprueba que la escena guardada está montada como el flujo espera.
+///
+/// POR QUÉ EXISTE. En un solo día, cinco pruebas en el visor se fueron en defectos de
+/// cableado, no de diseño:
+///
+///   · Dos componentes arrancaban el tutorial a la vez, y el evento que el flujo esperaba se
+///     perdía entre los dos.
+///   · Los pads del menú no tenían ninguna geometría: el menú se encendía y no había nada
+///     que ver.
+///   · Los tamaños de texto corregidos en el código nunca llegaron a la escena, porque
+///     cambiar un valor por defecto no toca los componentes ya serializados.
+///   · Montar el tutorial reintroducía el andamio que el menú acababa de quitar.
+///   · El array del detector acumulaba referencias a pads destruidos.
+///
+/// Las pruebas de EditMode que ya había no podían ver nada de esto: viven en la lógica, y
+/// estos defectos viven en la escena. Cada uno costó compilar un APK, instalarlo, ponerse el
+/// visor y volver. Esta clase los convierte en dos minutos de batchmode.
+public class EscenaCompletaTests
+{
+    const string Ruta = "Assets/Scenes/Cap04_Pad.unity";
+
+    Scene escena;
+    GameObject[] raices;
+
+    [SetUp]
+    public void Abrir()
+    {
+        if (!System.IO.File.Exists(Ruta)) Assert.Ignore($"No existe {Ruta}.");
+        escena = EditorSceneManager.OpenScene(Ruta, OpenSceneMode.Additive);
+        raices = escena.GetRootGameObjects();
+    }
+
+    [TearDown]
+    public void Cerrar()
+    {
+        if (escena.IsValid()) EditorSceneManager.CloseScene(escena, true);
+    }
+
+    T[] Buscar<T>() where T : Component
+        => raices.SelectMany(g => g.GetComponentsInChildren<T>(true)).ToArray();
+
+    // ---------------------------------------------------------------- andamios
+
+    [Test]
+    public void NoQuedanAndamiosEnLaEscena()
+    {
+        Assert.IsEmpty(Buscar<ArranqueDePrueba>(),
+            "ArranqueDePrueba arranca el juego en su Start, y FlujoApp tambien. Con los dos "
+            + "puestos la cancion empieza encima del tutorial y lo hace invisible.");
+
+        Assert.IsEmpty(Buscar<ArranqueTutorial>(),
+            "ArranqueTutorial arranca el tutorial en su Start, y FlujoApp tambien. El orden "
+            + "entre Start de componentes distintos es indefinido en Unity, asi que Comenzar() "
+            + "se llama dos veces y el evento Terminado se pierde entre los dos guiones: el "
+            + "tutorial corre entero y despues no pasa nada.");
+    }
+
+    // ---------------------------------------------------------------- flujo
+
+    [Test]
+    public void FlujoAppEstaCableadoPorCompleto()
+    {
+        var flujo = Buscar<FlujoApp>().FirstOrDefault();
+        if (flujo == null) Assert.Ignore("Todavia no hay FlujoApp en la escena.");
+
+        var so = new SerializedObject(flujo);
+        string[] campos =
+        {
+            "kit", "menu", "tutorial", "menuPads", "spawner", "marcador", "panel",
+            "padIzquierdo", "padCentral", "padDerecho",
+        };
+
+        var vacios = campos.Where(c =>
+        {
+            var p = so.FindProperty(c);
+            return p == null || p.objectReferenceValue == null;
+        }).ToArray();
+
+        Assert.IsEmpty(vacios,
+            "FlujoApp tiene campos sin asignar: " + string.Join(", ", vacios) + ". El flujo se "
+            + "quedaria a medias, y el aviso de Awake solo se ve arrancando en el visor. "
+            + "Ejecuta 'Bateria -> Construir menu'.");
+    }
+
+    // ---------------------------------------------------------------- menu
+
+    [Test]
+    public void ElMenuTieneTresOpcionesDistintas()
+    {
+        var opciones = Buscar<PadDeMenu>();
+        if (opciones.Length == 0) Assert.Ignore("Todavia no hay menu en la escena.");
+
+        Assert.AreEqual(3, opciones.Length, "El menu tiene que tener exactamente tres opciones.");
+
+        var acciones = opciones.Select(o => o.Accion).ToArray();
+        Assert.AreEqual(acciones.Length, acciones.Distinct().Count(),
+            "Dos opciones del menu piden lo mismo: " + string.Join(", ", acciones));
+    }
+
+    [Test]
+    public void CadaOpcionDelMenuSeVeYSeLee()
+    {
+        var opciones = Buscar<PadDeMenu>();
+        if (opciones.Length == 0) Assert.Ignore("Todavia no hay menu en la escena.");
+
+        foreach (var o in opciones)
+        {
+            Assert.IsNotNull(o.GetComponentInChildren<MeshRenderer>(true),
+                $"'{o.name}' no tiene malla: un DrumPad es solo logica -radio, normal y plano "
+                + "armado- y sin geometria el menu se enciende y no hay nada que ver.");
+
+            var rotulo = o.GetComponentInChildren<TMP_Text>(true);
+            Assert.IsNotNull(rotulo, $"'{o.name}' no tiene rotulo: nadie sabria que opcion es.");
+            Assert.IsNotEmpty(rotulo.text, $"El rotulo de '{o.name}' esta vacio.");
+        }
+    }
+
+    [Test]
+    public void LosPadsDelMenuSuenan()
+    {
+        var opciones = Buscar<PadDeMenu>();
+        if (opciones.Length == 0) Assert.Ignore("Todavia no hay menu en la escena.");
+
+        foreach (var o in opciones)
+        {
+            var pad = o.GetComponent<DrumPad>();
+            Assert.IsNotNull(pad, $"'{o.name}' no tiene DrumPad.");
+            Assert.IsNotNull(pad.Pieza,
+                $"'{o.name}' no tiene pieza: DrumVoice no reproduciria nada y golpear la "
+                + "opcion no daria ninguna senal de que registro.");
+        }
+    }
+
+    [Test]
+    public void ElMenuRecibeLosGolpes()
+    {
+        var menuPads = Buscar<MenuPads>().FirstOrDefault();
+        if (menuPads == null) Assert.Ignore("Todavia no hay MenuPads en la escena.");
+
+        var fanout = Buscar<DrumHitFanout>().FirstOrDefault();
+        Assert.IsNotNull(fanout, "No hay DrumHitFanout en la escena.");
+
+        var so = new SerializedObject(fanout);
+        var targets = so.FindProperty("targets");
+        bool esta = Enumerable.Range(0, targets.arraySize)
+            .Any(i => targets.GetArrayElementAtIndex(i).objectReferenceValue == menuPads);
+
+        Assert.IsTrue(esta,
+            "MenuPads no esta en el array Targets del fanout: los golpes se detectarian y se "
+            + "descartarian en silencio, y ninguna opcion del menu funcionaria.");
+    }
+
+    // ---------------------------------------------------------------- detector
+
+    [Test]
+    public void LosDetectoresNoLlevanReferenciasMuertas()
+    {
+        var trackers = Buscar<StickTracker>();
+        if (trackers.Length == 0) Assert.Ignore("No hay StickTracker en la escena.");
+
+        foreach (var t in trackers)
+        {
+            var so = new SerializedObject(t);
+            var arr = so.FindProperty("pads");
+
+            var valores = Enumerable.Range(0, arr.arraySize)
+                .Select(i => arr.GetArrayElementAtIndex(i).objectReferenceValue)
+                .ToArray();
+
+            Assert.IsFalse(valores.Any(v => v == null),
+                $"'{t.name}' lleva huecos en su array de pads. Al reconstruir el kit o el menu "
+                + "se destruyen los pads anteriores y sus referencias se quedan: basura que "
+                + "crece con cada reconstruccion.");
+
+            Assert.AreEqual(valores.Length, valores.Distinct().Count(),
+                $"'{t.name}' lleva pads repetidos en su array.");
+        }
+    }
+
+    [Test]
+    public void LosDetectoresConocenLosPadsDelMenu()
+    {
+        var opciones = Buscar<PadDeMenu>();
+        var trackers = Buscar<StickTracker>();
+        if (opciones.Length == 0 || trackers.Length == 0) Assert.Ignore("Escena incompleta.");
+
+        foreach (var t in trackers)
+        {
+            var so = new SerializedObject(t);
+            var arr = so.FindProperty("pads");
+            var conocidos = Enumerable.Range(0, arr.arraySize)
+                .Select(i => arr.GetArrayElementAtIndex(i).objectReferenceValue)
+                .ToHashSet();
+
+            var faltan = opciones
+                .Select(o => o.GetComponent<DrumPad>())
+                .Where(p => p != null && !conocidos.Contains(p))
+                .Select(p => p.name)
+                .ToArray();
+
+            Assert.IsEmpty(faltan,
+                $"'{t.name}' no conoce estos pads de menu: {string.Join(", ", faltan)}. Con esa "
+                + "mano no se podrian elegir opciones, y el sintoma parece un menu que ignora "
+                + "golpes al azar.");
+        }
+    }
+
+    // ---------------------------------------------------------------- textos
+
+    [Test]
+    public void LosTamanosDeTextoSonLosValidados()
+    {
+        // CAMBIAR UN VALOR POR DEFECTO EN C# NO CAMBIA LOS COMPONENTES YA SERIALIZADOS. La
+        // escena conserva el valor de cuando el componente se anadio, asi que tres
+        // correcciones seguidas del rotulo del tutorial no llegaron nunca y se pidieron tres
+        // pruebas en el visor de cambios que no existian.
+        //
+        // Las cifras salen de medir sobre la escena: el Indicador de pad golpeado esta en
+        // 0.200 de cuerpo renderizado y se valido en el visor como comodo de leer.
+        Comprobar<JudgePopup>("tamano", 0.00556f,
+            "los veredictos. Con el factor 36 de TMP da 0.200, el mismo cuerpo que el "
+            + "Indicador. Estaba en 0.05, que da 1.8: nueve veces mas grande");
+
+        Comprobar<RotuloTutorial>("tamano", 0.50f,
+            "el rotulo del tutorial. Va algo mayor que el Indicador porque esta mas lejos: "
+            + "vive medio metro por encima del kit, y a igual cuerpo el que esta lejos se ve "
+            + "menor");
+    }
+
+    void Comprobar<T>(string campo, float esperado, string porque) where T : Component
+    {
+        foreach (var c in Buscar<T>())
+        {
+            var so = new SerializedObject(c);
+            var p = so.FindProperty(campo);
+            if (p == null) continue;
+
+            Assert.AreEqual(esperado, p.floatValue, 0.0001f,
+                $"'{c.name}' tiene {campo} = {p.floatValue} y deberia ser {esperado}: {porque}. "
+                + "Cambiar el valor por defecto en el codigo NO arregla esto; lo escribe "
+                + "'Bateria -> Montar tutorial'.");
+        }
+    }
+}

@@ -201,7 +201,6 @@ public static class ConstruirMenu
         var sf2 = new SerializedObject(flujo);
         sf2.FindProperty("kit").objectReferenceValue = raizKit;
         sf2.FindProperty("menu").objectReferenceValue = raiz;
-        sf2.FindProperty("notas").objectReferenceValue = spawner != null ? spawner.gameObject : null;
         sf2.FindProperty("tutorial").objectReferenceValue = tutorial;
         sf2.FindProperty("menuPads").objectReferenceValue = menuPads;
         sf2.FindProperty("spawner").objectReferenceValue = spawner;
