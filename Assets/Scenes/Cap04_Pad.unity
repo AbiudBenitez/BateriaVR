@@ -542,71 +542,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 45802519}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &47956080
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 47956081}
-  - component: {fileID: 47956083}
-  - component: {fileID: 47956082}
-  m_Layer: 0
-  m_Name: PadTOCAR
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &47956081
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 47956080}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.95, z: 0.55}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 937082326}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &47956082
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 47956080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38f814161f1454345a15e9e4a0416744, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Flujo::PadDeMenu
-  accion: 2
-  etiqueta: TOCAR
---- !u!114 &47956083
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 47956080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 26ee44894c7314269abe0fb30fae6794, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Drum::DrumPad
-  radius: 0.15
-  armDistance: 0.06
-  pieza: {fileID: 11400000, guid: 3dddfac8f8b4247c287e09e02babafe8, type: 2}
-  velocidadMedia: 1.5
-  velocidadFuerte: 3.5
-  minVelocity: 0.4
 --- !u!1001 &67850400
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1206,6 +1141,71 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a5e80ae1c112cc44faa56200ba03f7af, type: 3}
   m_PrefabInstance: {fileID: 156460989}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &159292011
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 159292012}
+  - component: {fileID: 159292014}
+  - component: {fileID: 159292013}
+  m_Layer: 0
+  m_Name: PadTUTORIAL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &159292012
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159292011}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.31546706, y: 0.95, z: 0.45053363}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1775657326}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &159292013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159292011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38f814161f1454345a15e9e4a0416744, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Flujo::PadDeMenu
+  accion: 1
+  etiqueta: TUTORIAL
+--- !u!114 &159292014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159292011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26ee44894c7314269abe0fb30fae6794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::DrumPad
+  radius: 0.15
+  armDistance: 0.06
+  pieza: {fileID: 11400000, guid: 3dddfac8f8b4247c287e09e02babafe8, type: 2}
+  velocidadMedia: 1.5
+  velocidadFuerte: 3.5
+  minVelocity: 0.4
 --- !u!1 &180257115
 GameObject:
   m_ObjectHideFlags: 0
@@ -2865,16 +2865,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Flujo::FlujoApp
   kit: {fileID: 2105167745}
-  menu: {fileID: 937082325}
+  menu: {fileID: 1775657325}
   notas: {fileID: 1660403030}
   tutorial: {fileID: 428932238}
   menuPads: {fileID: 361542953}
   spawner: {fileID: 1660403033}
   marcador: {fileID: 1660403032}
   panel: {fileID: 361542952}
-  padIzquierdo: {fileID: 1104680074}
-  padDerecho: {fileID: 872783102}
-  padCentral: {fileID: 47956082}
+  padIzquierdo: {fileID: 159292013}
+  padDerecho: {fileID: 1507104974}
+  padCentral: {fileID: 964848847}
 --- !u!114 &361542952
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5892,71 +5892,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 815e143f210e5b041a3d6f863d6bebe0, type: 3}
   m_PrefabInstance: {fileID: 845177922}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &872783100
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 872783101}
-  - component: {fileID: 872783103}
-  - component: {fileID: 872783102}
-  m_Layer: 0
-  m_Name: PadSALIR
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &872783101
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 872783100}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.31546706, y: 0.95, z: 0.45053363}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 937082326}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &872783102
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 872783100}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38f814161f1454345a15e9e4a0416744, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Flujo::PadDeMenu
-  accion: 3
-  etiqueta: SALIR
---- !u!114 &872783103
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 872783100}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 26ee44894c7314269abe0fb30fae6794, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Drum::DrumPad
-  radius: 0.15
-  armDistance: 0.06
-  pieza: {fileID: 11400000, guid: 3dddfac8f8b4247c287e09e02babafe8, type: 2}
-  velocidadMedia: 1.5
-  velocidadFuerte: 3.5
-  minVelocity: 0.4
 --- !u!1 &884393785
 GameObject:
   m_ObjectHideFlags: 0
@@ -6126,40 +6061,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 917758897}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &937082325
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 937082326}
-  m_Layer: 0
-  m_Name: Menu
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &937082326
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 937082325}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1104680073}
-  - {fileID: 47956081}
-  - {fileID: 872783101}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &943392162
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6238,6 +6139,71 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 862143b82b76d464eb09cc18bbb78316, type: 3}
   m_PrefabInstance: {fileID: 943392162}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &964848845
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 964848846}
+  - component: {fileID: 964848848}
+  - component: {fileID: 964848847}
+  m_Layer: 0
+  m_Name: PadTOCAR
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &964848846
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964848845}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.95, z: 0.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1775657326}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &964848847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964848845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38f814161f1454345a15e9e4a0416744, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Flujo::PadDeMenu
+  accion: 2
+  etiqueta: TOCAR
+--- !u!114 &964848848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964848845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26ee44894c7314269abe0fb30fae6794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::DrumPad
+  radius: 0.15
+  armDistance: 0.06
+  pieza: {fileID: 11400000, guid: 3dddfac8f8b4247c287e09e02babafe8, type: 2}
+  velocidadMedia: 1.5
+  velocidadFuerte: 3.5
+  minVelocity: 0.4
 --- !u!1 &999784074
 GameObject:
   m_ObjectHideFlags: 0
@@ -7404,71 +7370,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 570eb97ee9266ae40bf47dcb17062d33, type: 3}
   m_PrefabInstance: {fileID: 1101888716}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1104680072
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1104680073}
-  - component: {fileID: 1104680075}
-  - component: {fileID: 1104680074}
-  m_Layer: 0
-  m_Name: PadTUTORIAL
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1104680073
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1104680072}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.31546706, y: 0.95, z: 0.45053363}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 937082326}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1104680074
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1104680072}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38f814161f1454345a15e9e4a0416744, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Flujo::PadDeMenu
-  accion: 1
-  etiqueta: TUTORIAL
---- !u!114 &1104680075
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1104680072}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 26ee44894c7314269abe0fb30fae6794, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Drum::DrumPad
-  radius: 0.15
-  armDistance: 0.06
-  pieza: {fileID: 11400000, guid: 3dddfac8f8b4247c287e09e02babafe8, type: 2}
-  velocidadMedia: 1.5
-  velocidadFuerte: 3.5
-  minVelocity: 0.4
 --- !u!1001 &1111508986
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9711,6 +9612,71 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 97122790fa809ca499a8ea0a2d0de9f8, type: 3}
   m_PrefabInstance: {fileID: 1506357279}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1507104972
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1507104973}
+  - component: {fileID: 1507104975}
+  - component: {fileID: 1507104974}
+  m_Layer: 0
+  m_Name: PadSALIR
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1507104973
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507104972}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.31546706, y: 0.95, z: 0.45053363}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1775657326}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1507104974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507104972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38f814161f1454345a15e9e4a0416744, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Flujo::PadDeMenu
+  accion: 3
+  etiqueta: SALIR
+--- !u!114 &1507104975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507104972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26ee44894c7314269abe0fb30fae6794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Drum::DrumPad
+  radius: 0.15
+  armDistance: 0.06
+  pieza: {fileID: 11400000, guid: 3dddfac8f8b4247c287e09e02babafe8, type: 2}
+  velocidadMedia: 1.5
+  velocidadFuerte: 3.5
+  minVelocity: 0.4
 --- !u!1001 &1507914933
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11855,6 +11821,40 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d4389d7a55572d14e808e1809e526ae7, type: 3}
   m_PrefabInstance: {fileID: 1761048161}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1775657325
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1775657326}
+  m_Layer: 0
+  m_Name: Menu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1775657326
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1775657325}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 159292012}
+  - {fileID: 964848846}
+  - {fileID: 1507104973}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1778339621
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13742,12 +13742,9 @@ MonoBehaviour:
   - {fileID: 695560204}
   - {fileID: 1060585193}
   - {fileID: 619482858}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 1104680075}
-  - {fileID: 47956083}
-  - {fileID: 872783103}
+  - {fileID: 159292014}
+  - {fileID: 964848848}
+  - {fileID: 1507104975}
   sink: {fileID: 1545965458}
   margenProximidad: 0.15
   poseToAudioOffset: 0
@@ -13807,12 +13804,9 @@ MonoBehaviour:
   - {fileID: 695560204}
   - {fileID: 1060585193}
   - {fileID: 619482858}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 1104680075}
-  - {fileID: 47956083}
-  - {fileID: 872783103}
+  - {fileID: 159292014}
+  - {fileID: 964848848}
+  - {fileID: 1507104975}
   sink: {fileID: 1545965458}
   margenProximidad: 0.15
   poseToAudioOffset: 0
@@ -14487,4 +14481,4 @@ SceneRoots:
   - {fileID: 2145854473}
   - {fileID: 428932240}
   - {fileID: 361542954}
-  - {fileID: 937082326}
+  - {fileID: 1775657326}

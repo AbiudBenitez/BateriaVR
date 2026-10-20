@@ -1,6 +1,7 @@
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using TMPro;
 using UnityEngine;
 
 /// Construye los pads del menú y cablea el flujo entero.
@@ -23,6 +24,46 @@ public static class ConstruirMenu
         ("TOCAR",    EstadoApp.Evento.PedirTocar,     0f),
         ("SALIR",    EstadoApp.Evento.PedirSalir,     Separacion),
     };
+
+    /// Le da cuerpo visible y rótulo a un pad de menú.
+    ///
+    /// SIN ESTO EL MENU ERA INVISIBLE. Un DrumPad es solo lógica: el radio, la normal y el
+    /// plano armado. Los pads del kit reciben su geometría de PadVisual; estos no tenían
+    /// ninguna, así que el menú se encendía correctamente —el log lo confirmó con
+    /// «[FlujoApp] -> Menu»— y no había nada que ver.
+    static void DarleForma(GameObject pad, string etiqueta)
+    {
+        const float Radio = 0.15f;      // el mismo que DrumPad usa por defecto
+
+        var disco = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disco.name = "Disco";
+        disco.transform.SetParent(pad.transform, false);
+        // Plano y ancho: un cilindro de altura 0.01 se lee como botón, no como tambor.
+        disco.transform.localScale = new Vector3(Radio * 2f, 0.01f, Radio * 2f);
+        Object.DestroyImmediate(disco.GetComponent<Collider>());
+
+        var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        var mat = new Material(sh) { name = "MenuPad" };
+        var color = new Color(0.22f, 0.26f, 0.34f);
+        mat.color = color;
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.1f);
+        disco.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+        // El rótulo va ENCIMA del disco y mirando hacia arriba, que es desde donde se golpea.
+        // Puesto de canto habría que agacharse para leerlo.
+        var texto = new GameObject("Rotulo");
+        texto.transform.SetParent(pad.transform, false);
+        texto.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+        texto.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+        var tmp = texto.AddComponent<TextMeshPro>();
+        tmp.text = etiqueta;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.fontSize = 0.55f;
+        tmp.color = new Color(0.92f, 0.96f, 1.00f);
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+    }
 
     /// Crea o recupera la pieza que suena al golpear una opción.
     ///
@@ -125,6 +166,8 @@ public static class ConstruirMenu
             so.FindProperty("accion").enumValueIndex = (int)accion;
             so.FindProperty("etiqueta").stringValue = etiqueta;
             so.ApplyModifiedProperties();
+
+            DarleForma(go, etiqueta);
 
             creados.Add(pad);
             opciones.Add(opcion);
