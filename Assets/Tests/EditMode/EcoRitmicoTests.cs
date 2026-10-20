@@ -51,4 +51,27 @@ public class EcoRitmicoTests
         var eco = new EcoRitmico(new double[0], 25.0, 60.0);
         Assert.AreEqual(HitJudge.Veredicto.Miss, eco.Juzgar(11.0));
     }
+
+    [Test]
+    public void DevuelveElDesfaseConSuSigno()
+    {
+        // Esperados en 11.0 y 12.0 (ver Eco()). Negativo es adelantado, y es el signo que
+        // importa: si la media de la poblacion sale en -60 ms el problema no es el usuario,
+        // es la rejilla contra la que se le mide.
+        Eco().Juzgar(10.980, out double adelantado);
+        Assert.AreEqual(-20.0, adelantado, 0.001);
+
+        Eco().Juzgar(11.020, out double atrasado);
+        Assert.AreEqual(20.0, atrasado, 0.001);
+    }
+
+    [Test]
+    public void ElDesfaseExisteTambienEnLosMiss()
+    {
+        // Es el caso que mas importa registrar: un Miss por 80 ms y un Miss por 400 son
+        // diagnosticos opuestos, y sin el desfase los dos se guardan igual.
+        var v = Eco().Juzgar(11.500, out double desfase);
+        Assert.AreEqual(HitJudge.Veredicto.Miss, v);
+        Assert.AreEqual(500.0, desfase, 0.001);
+    }
 }

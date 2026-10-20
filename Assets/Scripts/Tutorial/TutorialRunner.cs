@@ -51,6 +51,19 @@ public sealed class TutorialRunner : DrumHitSink
     PlazoDeIntento plazoActual;
     EcoRitmico eco;
     readonly List<float> segundosPorPaso = new List<float>();
+
+    /// Los golpes crudos. Acotados: el tutorial son cuatro pasos cortos, pero un pad que se
+    /// disparase en bucle no debe poder llenar la memoria del visor.
+    const int MaximoGolpesRegistrados = 500;
+    readonly List<RegistroTutorial.GolpeVolcado> golpesCrudos =
+        new List<RegistroTutorial.GolpeVolcado>(MaximoGolpesRegistrados);
+
+    readonly List<float> hastaPrimerGolpe = new List<float>();
+
+    /// Cuándo terminó de sonar la demostración del paso en curso. Es el origen contra el que
+    /// se mide si el usuario entendió: lo que tardó desde que dejó de ver la demostración.
+    float finDeLaDemostracion = -1f;
+    bool golpeadoEnEstePaso;
     float inicioDelPaso;
     PasoTutorial pasoCronometrandose;
     int pasosCronometrados;
@@ -152,6 +165,10 @@ public sealed class TutorialRunner : DrumHitSink
         });
 
         segundosPorPaso.Clear();
+        golpesCrudos.Clear();
+        hastaPrimerGolpe.Clear();
+        finDeLaDemostracion = -1f;
+        golpeadoEnEstePaso = false;
         pasosCronometrados = 0;
         pasoCronometrandose = null;
         felicitacion = 0;
@@ -188,12 +205,15 @@ public sealed class TutorialRunner : DrumHitSink
         // El veredicto solo lo mira el paso del pulso, y ahí tiene que ser REAL: si siempre se
         // pasara Perfect, PasoSeguirPulso —que cuenta como acierto todo lo que no sea Miss—
         // aprobaría con tres golpes cualesquiera y dejaría de medir ritmo.
+        double desfaseMs = 0.0;
         var veredicto = eco != null
-            ? eco.Juzgar(hit.ImpactDsp)
+            ? eco.Juzgar(hit.ImpactDsp, out desfaseMs)
             : HitJudge.Veredicto.Perfect;
 
         var paso = guion.PasoActual;
         int antes = paso != null ? paso.Progreso : 0;
+
+        AnotarGolpe(paso, hit, veredicto, desfaseMs);
 
         guion.Registrar(new GolpeTutorial(hit.Pad.NombrePieza, hit.Intensidad, veredicto));
 
@@ -254,6 +274,13 @@ public sealed class TutorialRunner : DrumHitSink
         // y por eso el error se escribe ahi.
         try
         {
+            // Cada paso vuelve a medir desde cero cuánto tarda el usuario en hacer algo. Y la
+            // demostración del paso nuevo todavía no ha terminado, así que no hay origen válido
+            // hasta que termine: dejarlo con el del paso anterior daría tiempos negativos o
+            // absurdamente largos.
+            golpeadoEnEstePaso = false;
+            finDeLaDemostracion = -1f;
+
             Conducir(paso);
         }
         catch (System.Exception e)
@@ -347,6 +374,38 @@ public sealed class TutorialRunner : DrumHitSink
         if (destello != null) destello.Marcar(pad, true);
     }
 
+    /// Guarda el golpe crudo y, si es el primero del paso, lo que tardó en llegar.
+    void AnotarGolpe(PasoTutorial paso, in DrumHit hit, HitJudge.Veredicto veredicto,
+                     double desfaseMs)
+    {
+        // El origen es el fin de la demostración, no el arranque del paso: el rótulo y la
+        // demostración son tiempo que gobierna el sistema, y sumarlo haría que los tiempos de
+        // dos pasos distintos no se pudieran comparar.
+        float desdeLaDemostracion = finDeLaDemostracion >= 0f
+            ? Time.unscaledTime - finDeLaDemostracion
+            : -1f;
+
+        if (!golpeadoEnEstePaso)
+        {
+            golpeadoEnEstePaso = true;
+            while (hastaPrimerGolpe.Count < segundosPorPaso.Count) hastaPrimerGolpe.Add(-1f);
+            hastaPrimerGolpe.Add(desdeLaDemostracion);
+        }
+
+        if (golpesCrudos.Count >= MaximoGolpesRegistrados) return;
+
+        golpesCrudos.Add(new RegistroTutorial.GolpeVolcado
+        {
+            paso = paso != null ? paso.Id : null,
+            intento = guion.IntentoActual,
+            pieza = hit.Pad != null ? hit.Pad.NombrePieza : null,
+            intensidad = hit.Intensidad,
+            veredicto = veredicto.ToString(),
+            desfaseMs = (float)desfaseMs,
+            segundoDelPaso = desdeLaDemostracion,
+        });
+    }
+
     /// Anota el tiempo del paso que acaba de terminar, si quedaba alguno por anotar.
     void CerrarTiempoDelPaso()
     {
@@ -355,6 +414,8 @@ public sealed class TutorialRunner : DrumHitSink
         while (pasosCronometrados < cerrados)
         {
             segundosPorPaso.Add(Time.unscaledTime - inicioDelPaso);
+            // Un paso sin un solo golpe deja -1: no es cero, es que no hubo golpe.
+            while (hastaPrimerGolpe.Count < segundosPorPaso.Count) hastaPrimerGolpe.Add(-1f);
             pasosCronometrados++;
         }
     }
@@ -418,6 +479,7 @@ public sealed class TutorialRunner : DrumHitSink
     IEnumerator DemostrarYEsperar(PasoTutorial paso)
     {
         yield return Demostrar(paso);
+        finDeLaDemostracion = Time.unscaledTime;
 
         // El plazo corre pase lo que pase. Que no se reinicie al golpear es deliberado: si se
         // reiniciara, alguien que no ha entendido y va machacando pads equivocados no agotaría
@@ -564,8 +626,10 @@ public sealed class TutorialRunner : DrumHitSink
     void Escribir(bool completado)
     {
         volcado = true;
+        CerrarTiempoDelPaso();
         var v = RegistroTutorial.Construir(guion.Resultados, segundosPorPaso.ToArray(),
-                                           completado);
+                                           completado, hastaPrimerGolpe.ToArray(),
+                                           golpesCrudos.ToArray());
         string ruta = RegistroTutorial.Escribir(v);
         Debug.Log($"[Tutorial] {(completado ? "Terminado" : "Interrumpido")} tras " +
                   $"{v.segundosTotales:F1} s, {v.pasos.Length} pasos -> {ruta}", this);

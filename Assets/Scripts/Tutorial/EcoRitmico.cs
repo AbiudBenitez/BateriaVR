@@ -23,7 +23,19 @@ public sealed class EcoRitmico
     }
 
     /// Veredicto del golpe, consumiendo el instante que empareja.
-    public HitJudge.Veredicto Juzgar(double instanteDsp)
+    public HitJudge.Veredicto Juzgar(double instanteDsp) => Juzgar(instanteDsp, out _);
+
+    /// Igual, y además devuelve a cuántos milisegundos del instante esperado cayó el golpe.
+    ///
+    /// El desfase ya se calculaba aquí dentro para decidir el veredicto; lo que faltaba era
+    /// sacarlo. Sin él, el registro guarda que un paso falló pero no si falló por 5 ms o por
+    /// 300, y son diagnósticos opuestos: el primero es afinación, el segundo es que el usuario
+    /// no entendió qué se le pedía.
+    ///
+    /// NEGATIVO ES ADELANTADO. Es el signo que importa: al seguir un pulso la gente golpea
+    /// antes de tiempo, y si la media de la población sale en −60 ms el problema no es el
+    /// usuario, es la rejilla contra la que se le mide.
+    public HitJudge.Veredicto Juzgar(double instanteDsp, out double desfaseMs)
     {
         int mejor = -1;
         double mejorDesfase = 0.0;
@@ -39,6 +51,7 @@ public sealed class EcoRitmico
             }
         }
 
+        desfaseMs = mejorDesfase;
         if (mejor < 0) return HitJudge.Veredicto.Miss;
 
         var v = HitJudge.Juzgar(mejorDesfase, ventanaPerfectMs, ventanaGoodMs);
