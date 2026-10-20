@@ -84,10 +84,10 @@ public static class CablearTutorial
         sr.FindProperty("rotulo").objectReferenceValue = rotulo;
         sr.ApplyModifiedProperties();
 
-        var arranque = host.GetComponent<ArranqueTutorial>() ?? host.AddComponent<ArranqueTutorial>();
-        var sa = new SerializedObject(arranque);
-        sa.FindProperty("tutorial").objectReferenceValue = runner;
-        sa.ApplyModifiedProperties();
+        // ARRANQUE TUTORIAL YA NO SE MONTA. FlujoApp decide si el tutorial se ve, consultando
+        // la misma marca en disco. Tenerlo aqui era una trampa de ORDEN: montar el tutorial
+        // despues de construir el menu lo devolvia a la escena, y con el vuelve el defecto de
+        // los dos arranques compitiendo que dejo el flujo colgado.
 
         var sd = new SerializedObject(destello);
         var arrD = sd.FindProperty("pads");
