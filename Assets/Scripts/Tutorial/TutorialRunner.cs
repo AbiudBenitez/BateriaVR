@@ -47,6 +47,7 @@ public sealed class TutorialRunner : DrumHitSink
     float separacionDemo = 0.6f;
 
     GuionTutorial guion;
+    GuionTutorial guionAnterior;
     EcoRitmico eco;
     readonly List<float> segundosPorPaso = new List<float>();
     float inicioDelPaso;
@@ -103,6 +104,18 @@ public sealed class TutorialRunner : DrumHitSink
         segundosPorPaso.Clear();
         pasosCronometrados = 0;
         pasoCronometrandose = null;
+        felicitacion = 0;
+
+        // volcado SE REINICIA. Es el guardián que impide escribir dos veces el mismo registro;
+        // dejarlo puesto hacía que una segunda vuelta al tutorial —la que se pide desde el pad
+        // TUTORIAL del menú— no volcara nada, y sin registro no hay evidencia de la medida 6
+        // para ese participante.
+        volcado = false;
+
+        // Y se suelta la suscripción del guion anterior. El viejo ya no dispara nada porque se
+        // descarta, pero dejar la referencia es cómo se acumulan oyentes que nadie quita.
+        if (guionAnterior != null) guionAnterior.PasoCambiado -= AlCambiarDePaso;
+        guionAnterior = guion;
         guion.PasoCambiado += AlCambiarDePaso;
         AlCambiarDePaso(guion.PasoActual);
     }
