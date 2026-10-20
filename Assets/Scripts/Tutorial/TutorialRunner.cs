@@ -187,6 +187,24 @@ public sealed class TutorialRunner : DrumHitSink
 
     void AlCambiarDePaso(PasoTutorial paso)
     {
+        // TODO EL CUERPO VA EN UN try. Una excepcion aqui deja el tutorial muerto sin rastro:
+        // Debug.Log no llega a logcat ni en una build de diagnostico —comprobado sobre el log
+        // crudo del visor, donde no aparece ni una linea de Unity— asi que una excepcion y sus
+        // trazas son igual de invisibles. La traza en archivo es el unico canal que funciona,
+        // y por eso el error se escribe ahi.
+        try
+        {
+            Conducir(paso);
+        }
+        catch (System.Exception e)
+        {
+            Traza.Anota($"EXCEPCION en AlCambiarDePaso: {e.GetType().Name}: {e.Message}");
+            Traza.Anota($"   en {e.StackTrace?.Split('\n')[0]?.Trim()}");
+        }
+    }
+
+    void Conducir(PasoTutorial paso)
+    {
         if (enCurso != null) StopCoroutine(enCurso);
 
         // El tiempo se cierra AQUI, al cambiar de paso, y no solo al vencer el plazo. Antes
@@ -271,6 +289,7 @@ public sealed class TutorialRunner : DrumHitSink
     /// ejercicios seguidos en un recorrido con pasos.
     IEnumerator PresentarYDemostrar(PasoTutorial paso, bool esPasoNuevo)
     {
+        Traza.Anota($"presentando {paso.Id}");
         if (rotulo != null)
         {
             int n = NumeroDe(paso);
