@@ -74,8 +74,13 @@ public sealed class TutorialRunner : DrumHitSink
     /// Arranca el tutorial. Lo llama quien decide que toca verlo.
     public void Comenzar()
     {
+        Traza.Anota($"tutorial Comenzar: pads={(pads == null ? 0 : pads.Length)} " +
+                    $"demostrador={(demostrador != null)} ensayo={(padDeEnsayo != null)} " +
+                    $"rotulo={(rotulo != null)} fantasma={(fantasma != null)}");
+
         if (pads == null || pads.Length == 0 || demostrador == null || padDeEnsayo == null)
         {
+            Traza.Anota("tutorial ABORTA: le falta algo");
             // Ya se avisó en Awake. Arrancar a medias dejaría al usuario esperando ante una
             // escena que no va a hacer nada; y si el juego quedó esperando señal, hay que
             // soltarlo o nadie lo arranca nunca.
@@ -196,6 +201,8 @@ public sealed class TutorialRunner : DrumHitSink
             inicioDelPaso = Time.unscaledTime;
         }
 
+        Traza.Anota($"paso {NumeroDe(paso)} ({paso.Id}) " +
+                    (esPasoNuevo ? "entra" : "reintento"));
         enCurso = StartCoroutine(PresentarYDemostrar(paso, esPasoNuevo));
     }
 
@@ -278,6 +285,7 @@ public sealed class TutorialRunner : DrumHitSink
             rotulo.Mostrar(frase);
         }
 
+        Traza.Anota($"demostrando {paso.Id}");
         yield return DemostrarYEsperar(paso);
     }
 

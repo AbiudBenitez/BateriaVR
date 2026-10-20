@@ -25,6 +25,7 @@ uso() {
   quest.sh seguir     log en vivo (Ctrl-C para salir)
   quest.sh ritmo      logs filtrados al juego de ritmo
   quest.sh fps        bajar los volcados de FPS y dar veredicto
+  quest.sh traza      ver por donde fue el flujo de la aplicacion
   quest.sh tutorial   borrar la marca de tutorial visto, para repetirlo
   quest.sh pull       bajar las mediciones del visor
   quest.sh off        olvidar la conexión inalámbrica
@@ -91,6 +92,18 @@ case "${1:-}" in
     else
       echo "  No habia marca: el tutorial ya iba a salir solo."
     fi
+    ;;
+
+  traza)
+    # Trae la traza del flujo. Existe porque adb logcat ha fallado o devuelto vacio la mayor
+    # parte de esta sesion: el visor se duerme, pierde el modo inalambrico, o el bufer
+    # circular se reescribe antes de poder leerlo. Un archivo sobrevive a todo eso.
+    reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
+    mkdir -p "$RAIZ/mediciones"; cd "$RAIZ"
+    adb pull "/sdcard/Android/data/$PAQUETE/files/" mediciones/ >/dev/null 2>&1
+    ULTIMA=$(ls -t mediciones/**/traza_*.txt 2>/dev/null | head -1)
+    if [ -n "$ULTIMA" ]; then echo "  $ULTIMA"; echo; cat "$ULTIMA" | sed 's/^/  /'
+    else echo "  No hay traza. Corre la app y cierrala con el boton de Meta."; fi
     ;;
 
   fps)

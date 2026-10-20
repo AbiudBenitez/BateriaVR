@@ -90,6 +90,34 @@ public class EscenaCompletaTests
             + "Ejecuta 'Bateria -> Construir menu'.");
     }
 
+    [Test]
+    public void TutorialRunnerEstaCableadoPorCompleto()
+    {
+        var runner = Buscar<TutorialRunner>().FirstOrDefault();
+        if (runner == null) Assert.Ignore("Todavia no hay TutorialRunner en la escena.");
+
+        var so = new SerializedObject(runner);
+        // 'juego' queda fuera a proposito: apuntaba a ArranqueDePrueba, que ya no existe, y
+        // SoltarElJuego lo comprueba antes de usarlo.
+        string[] campos = { "demostrador", "padDeEnsayo", "destello", "fantasma", "rotulo" };
+
+        var vacios = campos.Where(c =>
+        {
+            var p = so.FindProperty(c);
+            return p == null || p.objectReferenceValue == null;
+        }).ToArray();
+
+        Assert.IsEmpty(vacios,
+            "TutorialRunner tiene campos sin asignar: " + string.Join(", ", vacios) + ". El "
+            + "tutorial arrancaria y no se veria nada, o moriria a mitad sin aviso. Ejecuta "
+            + "'Bateria -> Montar tutorial'.");
+
+        var pads = so.FindProperty("pads");
+        Assert.Greater(pads.arraySize, 0,
+            "TutorialRunner no tiene pads: el paso de recorrer el kit no podria completarse "
+            + "nunca y el tutorial se quedaria atascado en el.");
+    }
+
     // ---------------------------------------------------------------- menu
 
     [Test]

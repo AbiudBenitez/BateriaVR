@@ -79,20 +79,36 @@ public sealed class FlujoApp : MonoBehaviour
             Disparar(EstadoApp.Evento.CancionTerminada);
     }
 
-    void AlPedir(EstadoApp.Evento evento) => Disparar(evento);
-    void AlTerminarTutorial() => Disparar(EstadoApp.Evento.TutorialTerminado);
+    void AlPedir(EstadoApp.Evento evento)
+    {
+        Traza.Anota($"menu pide {evento}");
+        Disparar(evento);
+    }
+
+    void AlTerminarTutorial()
+    {
+        Traza.Anota("el tutorial avisa de que termino");
+        Disparar(EstadoApp.Evento.TutorialTerminado);
+    }
+
+    void OnApplicationPause(bool pausada) { if (pausada) Traza.Volcar(); }
+    void OnApplicationQuit() => Traza.Volcar();
 
     void Disparar(EstadoApp.Evento evento)
     {
         var siguiente = EstadoApp.Siguiente(estado, evento);
-        if (siguiente == estado) return;        // el evento no aplicaba
+        if (siguiente == estado)
+        {
+            Traza.Anota($"{evento} no aplica estando en {estado}");
+            return;
+        }
         Entrar(siguiente);
     }
 
     void Entrar(EstadoApp.Estado nuevo)
     {
         estado = nuevo;
-        Debug.Log($"[FlujoApp] -> {estado}", this);
+        Traza.Anota($"estado -> {estado}");
 
         bool enMenu = estado == EstadoApp.Estado.Menu;
         bool enResultados = estado == EstadoApp.Estado.Resultados;
