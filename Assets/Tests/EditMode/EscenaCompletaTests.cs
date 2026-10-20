@@ -241,6 +241,64 @@ public class EscenaCompletaTests
         }
     }
 
+    [Test]
+    public void NingunArrayDePadsTieneHuecos()
+    {
+        // ESTA PRUEBA EXISTE POR UN DEFECTO QUE COSTO UNA SESION ENTERA. El array de pads del
+        // TutorialRunner tenia diez ranuras con las tres ultimas en cero: el cableador recogia
+        // todos los DrumPad de la escena -incluidos los del menu- y al reconstruir el menu
+        // Unity dejaba esas referencias en cero CONSERVANDO el tamano.
+        //
+        // Comenzar() leia pads[i].NombrePieza y reventaba en la octava. La excepcion subia al
+        // limite del mensaje de Unity, que la reporta por Debug.LogException, el unico canal
+        // que en este visor no llega a ninguna parte: el tutorial moria sin rastro y el flujo
+        // se quedaba sin salida.
+        //
+        // El guardian de Awake media pads.Length, que valia 10 y parecia correcto. Media el
+        // continente en vez del contenido.
+        foreach (var comp in new Component[]
+                 { Buscar<TutorialRunner>().FirstOrDefault(),
+                   Buscar<DestelloPad>().FirstOrDefault(),
+                   Buscar<LimiteSeguro>().FirstOrDefault() })
+        {
+            if (comp == null) continue;
+
+            var so = new SerializedObject(comp);
+            var arr = so.FindProperty("pads");
+            if (arr == null || !arr.isArray) continue;
+
+            var huecos = Enumerable.Range(0, arr.arraySize)
+                .Where(i => arr.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                .ToArray();
+
+            Assert.IsEmpty(huecos,
+                $"'{comp.GetType().Name}' tiene {huecos.Length} ranuras vacias en 'pads' "
+                + $"(indices {string.Join(", ", huecos)}). Leer una lanza "
+                + "NullReferenceException, y en el visor esa excepcion es invisible.");
+        }
+    }
+
+    [Test]
+    public void ElTutorialNoConoceLosPadsDelMenu()
+    {
+        var runner = Buscar<TutorialRunner>().FirstOrDefault();
+        if (runner == null) Assert.Ignore("Todavia no hay TutorialRunner.");
+
+        var so = new SerializedObject(runner);
+        var arr = so.FindProperty("pads");
+
+        var deMenu = Enumerable.Range(0, arr.arraySize)
+            .Select(i => arr.GetArrayElementAtIndex(i).objectReferenceValue as DrumPad)
+            .Where(p => p != null && p.GetComponent<PadDeMenu>() != null)
+            .Select(p => p.name)
+            .ToArray();
+
+        Assert.IsEmpty(deMenu,
+            "El tutorial conoce pads del menu: " + string.Join(", ", deMenu) + ". El paso de "
+            + "recorrer el kit pediria golpearlos, y el flujo tiene el menu apagado durante el "
+            + "tutorial: seria imposible de completar.");
+    }
+
     // ---------------------------------------------------------------- textos
 
     [Test]

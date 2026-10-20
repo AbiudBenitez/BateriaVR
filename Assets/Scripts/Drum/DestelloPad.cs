@@ -56,6 +56,17 @@ public sealed class DestelloPad : DrumHitSink
 
     void Awake()
     {
+        // Los mismos huecos que TutorialRunner, por el mismo motivo. Aqui no reventaban
+        // porque el bucle de abajo salta los nulos, pero un array con ranuras muertas es
+        // basura que crece con cada reconstruccion del menu.
+        if (pads != null)
+        {
+            int vivos = 0;
+            for (int i = 0; i < pads.Length; i++)
+                if (pads[i] != null) pads[vivos++] = pads[i];
+            if (vivos != pads.Length) System.Array.Resize(ref pads, vivos);
+        }
+
         if (pads == null || pads.Length == 0)
         {
             Debug.LogError($"[DestelloPad] '{name}' no tiene pads: los golpes no iluminarian " +

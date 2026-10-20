@@ -16,7 +16,14 @@ public static class CablearTutorial
         var escena = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
         var raices = escena.GetRootGameObjects();
 
-        var pads = raices.SelectMany(g => g.GetComponentsInChildren<DrumPad>(true)).ToArray();
+        // SOLO LOS PADS DEL KIT. Recoger todos los de la escena metia tambien los tres del
+        // menu, y eso rompia dos cosas: el paso de recorrer el kit pediria diez piezas
+        // mientras el flujo tiene el menu apagado durante el tutorial -imposible de
+        // completar-, y al reconstruir el menu esas tres referencias quedaban en cero y
+        // reventaban el arranque con una excepcion que nadie podia ver.
+        var pads = raices.SelectMany(g => g.GetComponentsInChildren<DrumPad>(true))
+                         .Where(p => p.GetComponent<PadDeMenu>() == null)
+                         .ToArray();
         var fanout = raices.SelectMany(g => g.GetComponentsInChildren<DrumHitFanout>(true))
                            .FirstOrDefault();
 

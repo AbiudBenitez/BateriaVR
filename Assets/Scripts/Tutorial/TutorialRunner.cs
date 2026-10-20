@@ -60,6 +60,8 @@ public sealed class TutorialRunner : DrumHitSink
 
     void Awake()
     {
+        CompactarPads();
+
         if (demostrador == null)
             Debug.LogError($"[TutorialRunner] '{name}' no tiene demostrador: el tutorial " +
                            "arrancaria sin mostrar nada y el usuario veria una espera en " +
@@ -72,8 +74,54 @@ public sealed class TutorialRunner : DrumHitSink
                            "pulso y la intensidad no tendrian donde demostrarse.", this);
     }
 
+    /// Quita los huecos del array de pads.
+    ///
+    /// EL GUARDIAN MEDIA EL CONTINENTE Y NO EL CONTENIDO. Comprobaba `pads.Length == 0`, que
+    /// con diez ranuras y tres vacias daba por bueno un array roto: la octava lectura lanzaba
+    /// NullReferenceException y el tutorial moria sin rastro. La traza decia «pads=10», que
+    /// era la longitud, y la longitud estaba bien.
+    ///
+    /// Los huecos salen de reconstruir el menu: el cableador recogia TODOS los DrumPad de la
+    /// escena, incluidos los tres del menu, y al destruirse esos para rehacerlos Unity deja la
+    /// referencia en cero CONSERVANDO el tamano del array.
+    void CompactarPads()
+    {
+        if (pads == null) return;
+
+        int vivos = 0;
+        for (int i = 0; i < pads.Length; i++)
+            if (pads[i] != null) pads[vivos++] = pads[i];
+
+        if (vivos == pads.Length) return;
+
+        Traza.Anota($"pads tenia {pads.Length - vivos} huecos vacios; compactado a {vivos}");
+        System.Array.Resize(ref pads, vivos);
+    }
+
     /// Arranca el tutorial. Lo llama quien decide que toca verlo.
+    ///
+    /// TODO EL CUERPO VA EN UN try. Una excepcion aqui sube hasta el limite del mensaje de
+    /// Unity, que la reporta por Debug.LogException: el unico canal que en este visor no llega
+    /// a ninguna parte. El try de AlCambiarDePaso estaba un nivel demasiado adentro y no la
+    /// veia, asi que el tutorial moria en silencio y el flujo se quedaba en Tutorial para
+    /// siempre, con el menu ya apagado y sin ninguna salida.
     public void Comenzar()
+    {
+        try
+        {
+            Arrancar();
+        }
+        catch (System.Exception e)
+        {
+            Traza.Anota($"EXCEPCION en Comenzar: {e.GetType().Name}: {e.Message}");
+            // Soltar el juego es imprescindible: si el tutorial muere y nadie avisa, el flujo
+            // se queda esperando un evento que ya no va a llegar.
+            SoltarElJuego();
+            Terminado?.Invoke();
+        }
+    }
+
+    void Arrancar()
     {
         Traza.Anota($"tutorial Comenzar: pads={(pads == null ? 0 : pads.Length)} " +
                     $"demostrador={(demostrador != null)} ensayo={(padDeEnsayo != null)} " +

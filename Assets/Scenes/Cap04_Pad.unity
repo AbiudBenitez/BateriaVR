@@ -3577,9 +3577,6 @@ MonoBehaviour:
   - {fileID: 759534934}
   - {fileID: 1060585193}
   - {fileID: 619482858}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
   juego: {fileID: 0}
   destello: {fileID: 428932241}
   fantasma: {fileID: 428932243}
@@ -3642,9 +3639,6 @@ MonoBehaviour:
   - {fileID: 759534934}
   - {fileID: 1060585193}
   - {fileID: 619482858}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
   colorJugador: {r: 1, g: 0.95, b: 0.7, a: 1}
   colorDemo: {r: 0.55, g: 0.95, b: 1, a: 1}
   duracionJugador: 0.18
