@@ -146,7 +146,8 @@ public sealed class TutorialRunner : DrumHitSink
         {
             new PasoPrimerGolpe(),
             new PasoRecorrerKit(nombres),
-            new PasoSeguirPulso(notas: 4, aciertosNecesarios: 3),
+            new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3,
+                                pieza: padDeEnsayo != null ? padDeEnsayo.NombrePieza : null),
             new PasoIntensidades(),
         });
 
@@ -314,11 +315,31 @@ public sealed class TutorialRunner : DrumHitSink
         }
 
         var animacion = StartCoroutine(fantasma.Golpear(pad));
-        float hastaElContacto = fantasma.Duracion - 0.12f;   // el apoyo va tras el golpe
+
+        // EL MARGEN DE AGENDA SE DESCUENTA DE LA ESPERA.
+        //
+        // Golpear agenda el sonido en dspTime mas su margen, asi que esperar hasta el contacto
+        // y agendar entonces ponia el sonido 50 ms DESPUES de ver la baqueta tocar el pad. Y la
+        // rejilla del paso del pulso se ancla al sonido: quien se sincroniza con lo que ve -y
+        // en realidad virtual el canal visual manda- llegaba 50 ms adelantado sin cometer un
+        // solo error propio. Son 50 ms sobre una ventana de 60, en un proyecto cuyo hito
+        // Go/No-Go presupuesta 30 ms para el sistema entero.
+        float hastaElContacto = fantasma.Duracion - 0.12f - (float)demostrador.Margen;
         if (hastaElContacto > 0f) yield return new WaitForSeconds(hastaElContacto);
 
         ultimoDsp = demostrador.Golpear(pad, intensidad);
         yield return animacion;
+    }
+
+    /// Espera hasta un instante del reloj de audio.
+    ///
+    /// Encadenar WaitForSeconds acumula el error de cuantizacion de cada fotograma. Esperar
+    /// contra dspTime deja ese error en uno solo y no creciente, que es la misma razon por la
+    /// que el metronomo de pruebas coloca cada pulso desde su numero de beat en vez de sumar
+    /// intervalos.
+    IEnumerator EsperarHasta(double dsp)
+    {
+        while (AudioSettings.dspTime < dsp) yield return null;
     }
 
     void Marcar(DrumPad pad)
@@ -448,30 +469,60 @@ public sealed class TutorialRunner : DrumHitSink
 
             case PasoSeguirPulso _:
             {
-                // Cuatro golpes a 60 BPM: un segundo entre cada uno. Es el tempo al que
-                // desciende el protocolo del acta, y es lento a propósito.
+                // EL PULSO NO SE CALLA. Es el cambio que hace que este paso funcione.
                 //
-                // Se ANOTA el instante real en que suena cada uno —el que devuelve Golpear, no
-                // uno calculado— y se espera al usuario un compás después. Suponer el instante
-                // metería en la medición de ritmo justo la deriva que la medición busca.
-                const double Segundo = 1.0;
-                const double Compas = 4.0;
+                // La version anterior demostraba cuatro golpes y despues se callaba, esperando
+                // al usuario un compas mas tarde. Eso pedia REPRODUCIR DE MEMORIA un pulso que
+                // ya no sonaba -una tarea de memoria, no de sincronizacion- y fallo en las
+                // nueve corridas medidas sin una sola excepcion. Ahora el metronomo sigue
+                // sonando durante el turno del usuario: el paso pide lo que dice ensenar.
+                //
+                // Era ademas el unico paso con senal de DONDE -el pad pulsando- y ninguna de
+                // CUANDO. Nunca recibio la intervencion que arreglo los otros tres.
+                const double Segundo = 1.0;      // 60 BPM, el tempo al que desciende el acta
+                const int Demostrados = 4;
+                const int DelUsuario = 8;
 
-                var esperados = new double[4];
-                float caida = fantasma != null ? fantasma.Duracion : 0f;
-                for (int i = 0; i < 4; i++)
-                {
-                    yield return Demostrar1(padDeEnsayo, HitIntensity.Medio);
-                    esperados[i] = ultimoDsp + Compas;
-                    // Lo que queda del segundo tras la caída de la baqueta. Si la baqueta
-                    // tardara más que el intervalo, el pulso se deformaría y el paso enseñaría
-                    // un ritmo que no es el que luego se juzga.
-                    float resto = (float)Segundo - caida;
-                    if (resto > 0f) yield return new WaitForSeconds(resto);
-                }
+                // ECO LIMPIO ANTES DE EMPEZAR. Las otras tres ramas lo anulan y esta no lo
+                // hacia: en el primer intento quedaba null y Handle daba Perfect a todo, asi
+                // que tres golpes durante la demostracion aprobaban el paso sin medir ritmo;
+                // en los reintentos quedaba el rancio del intento anterior, con instantes ya
+                // caducados. Ninguno de los dos comportamientos era el pretendido.
+                eco = null;
 
+                // UNA SOLA ANCLA. Medir los cuatro instantes uno a uno metia el jitter de
+                // WaitForSeconds -hasta 28 ms por intervalo a 72 Hz, casi la mitad del
+                // presupuesto- dentro del modelo que luego se le exige reproducir al usuario.
+                double dsp0 = demostrador.Golpear(padDeEnsayo, HitIntensity.Medio);
+                ultimoDsp = dsp0;
+
+                var esperados = new double[DelUsuario];
+                for (int i = 0; i < DelUsuario; i++)
+                    esperados[i] = dsp0 + (Demostrados + i) * Segundo;
+
+                // La rejilla existe ANTES del primer beat del usuario, no al terminar la
+                // demostracion.
                 eco = new EcoRitmico(esperados, ventanaPerfectMs, ventanaGoodMs);
                 Marcar(padDeEnsayo);
+
+                // Los tres golpes que faltan de la demostracion, y despues el acompanamiento
+                // durante el turno. La baqueta fantasma solo baja mientras demuestra: cuando le
+                // toca al usuario queda el clic, para que vea su propia mano y no una ajena.
+                var pulso = (PasoSeguirPulso)paso;
+                for (int i = 1; i < Demostrados + DelUsuario; i++)
+                {
+                    yield return EsperarHasta(dsp0 + i * Segundo);
+
+                    // Si ya lo logro, el clic deja de sonar: seguir marcando el pulso de un
+                    // paso que el usuario ya aprobo retrasa el tutorial sin ensenar nada.
+                    if (!Activo || guion.PasoActual != paso) yield break;
+
+                    demostrador.Golpear(padDeEnsayo,
+                        i < Demostrados ? HitIntensity.Medio : HitIntensity.Suave);
+                }
+
+                // El plazo del conductor ya no tiene nada que esperar: las ocho notas sonaron.
+                pulso.CerrarVentana();
                 break;
             }
 

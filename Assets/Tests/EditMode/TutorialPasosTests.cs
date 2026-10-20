@@ -79,7 +79,7 @@ public class TutorialPasosTests
     [Test]
     public void SeguirPulsoSeCompletaConTresDeCuatroBuenos()
     {
-        var paso = new PasoSeguirPulso(notas: 4, aciertosNecesarios: 3);
+        var paso = new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3);
         paso.Registrar(Golpe(veredicto: HitJudge.Veredicto.Perfect));
         paso.Registrar(Golpe(veredicto: HitJudge.Veredicto.Miss));
         paso.Registrar(Golpe(veredicto: HitJudge.Veredicto.Good));
@@ -91,7 +91,7 @@ public class TutorialPasosTests
     [Test]
     public void SeguirPulsoCuentaGoodComoAcierto()
     {
-        var paso = new PasoSeguirPulso(notas: 4, aciertosNecesarios: 3);
+        var paso = new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3);
         for (int i = 0; i < 3; i++) paso.Registrar(Golpe(veredicto: HitJudge.Veredicto.Good));
         Assert.IsTrue(paso.Completo, "Good tiene que bastar: exigir Perfect mediria reflejos "
                                      + "despues de tres segundos de experiencia total.");
@@ -100,19 +100,50 @@ public class TutorialPasosTests
     [Test]
     public void SeguirPulsoNoCuentaLosMiss()
     {
-        var paso = new PasoSeguirPulso(notas: 4, aciertosNecesarios: 3);
+        var paso = new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3);
         for (int i = 0; i < 10; i++) paso.Registrar(Golpe(veredicto: HitJudge.Veredicto.Miss));
         Assert.IsFalse(paso.Completo);
     }
 
     [Test]
-    public void SeguirPulsoSeCierraAlAgotarseLasNotas()
+    public void SeguirPulsoSeCierraCuandoElAcompanamientoTermina()
     {
-        var paso = new PasoSeguirPulso(notas: 4, aciertosNecesarios: 3);
+        var paso = new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3);
         for (int i = 0; i < 4; i++) paso.Registrar(Golpe(veredicto: HitJudge.Veredicto.Miss));
-        Assert.IsTrue(paso.NotasAgotadas, "Sin esto el intento esperaria los 8 segundos "
-                                          + "enteros aunque ya no queden notas que golpear.");
+        Assert.IsFalse(paso.NotasAgotadas, "Cuatro golpes no agotan ocho notas. Contar golpes "
+                                           + "cerraba el intento antes de que el usuario "
+                                           + "hubiera intentado seguir el pulso.");
+
+        paso.CerrarVentana();
+        Assert.IsTrue(paso.NotasAgotadas, "Lo gobiernan los beats que sonaron, no los golpes.");
         Assert.IsFalse(paso.Completo);
+    }
+
+    [Test]
+    public void SeguirPulsoIgnoraLosGolpesAOtrasPiezas()
+    {
+        // El paso anterior ensena a recorrer las siete piezas, asi que el usuario llega
+        // entrenado para explorar. Contar esos golpes le quemaba el intento en dos segundos.
+        var paso = new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3, pieza: "Bombo");
+        for (int i = 0; i < 20; i++)
+            paso.Registrar(Golpe(pieza: "Crash", veredicto: HitJudge.Veredicto.Perfect));
+
+        Assert.IsFalse(paso.NotasAgotadas, "Veinte golpes a otra pieza no gastan el intento.");
+        Assert.IsFalse(paso.Completo, "Ni lo aprueban.");
+
+        for (int i = 0; i < 3; i++)
+            paso.Registrar(Golpe(pieza: "Bombo", veredicto: HitJudge.Veredicto.Good));
+        Assert.IsTrue(paso.Completo);
+    }
+
+    [Test]
+    public void ReiniciarDevuelveLaVentanaDelPulso()
+    {
+        // Sin esto el segundo intento arrancaba con la ventana ya cerrada y moria al instante.
+        var paso = new PasoSeguirPulso(notas: 8, aciertosNecesarios: 3);
+        paso.CerrarVentana();
+        paso.Reiniciar();
+        Assert.IsFalse(paso.NotasAgotadas);
     }
 
     [Test]

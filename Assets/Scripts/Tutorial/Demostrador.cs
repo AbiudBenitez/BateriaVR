@@ -34,6 +34,12 @@ public sealed class Demostrador : MonoBehaviour
                            "sonarian ni se verian, y no habria ningun aviso al ocurrir.", this);
     }
 
+    /// Cuanto se adelanta la agenda del sonido respecto a ahora.
+    ///
+    /// Quien sincroniza una animacion con el sonido tiene que descontarlo de su espera, o el
+    /// sonido cae despues de lo que se ve.
+    public double Margen => margen;
+
     /// Un golpe demostrativo sobre un pad, con la intensidad pedida.
     ///
     /// Devuelve el instante DSP en que sonará. El paso del pulso lo necesita para saber
