@@ -15,6 +15,11 @@ public sealed class FlujoApp : MonoBehaviour
     [SerializeField, Tooltip("Los pads del kit.")] GameObject kit;
     [SerializeField, Tooltip("Los pads del menú.")] GameObject menu;
 
+    [SerializeField, Tooltip("El panel del marcador y el indicador de pad. Solo tienen sentido " +
+                             "mientras se toca: en el menú o en el tutorial son ruido visual " +
+                             "que compite con lo que hay que mirar.")]
+    GameObject marcadorVisible;
+
     // NO HAY GRUPO DE NOTAS, a propósito. El spawner ya las gestiona: nacen apagadas en Awake
     // y solo se encienden al salir a volar. Un grupo aparte no haría falta, y el primer
     // cableado lo apuntó al MISMO objeto que lleva el NoteSpawner: apagarlo durante el menú
@@ -117,6 +122,8 @@ public sealed class FlujoApp : MonoBehaviour
                                          estado == EstadoApp.Estado.Tocando);
         if (menu != null)  menu.SetActive(enMenu || enResultados);
         if (panel != null) panel.Mostrar(false);
+        if (marcadorVisible != null)
+            marcadorVisible.SetActive(estado == EstadoApp.Estado.Tocando);
 
         if (enMenu || enResultados) ReasignarPads(enResultados);
 

@@ -24,6 +24,8 @@ public sealed class PasoRecorrerKit : PasoTutorial
     /// Las piezas que aún no se han tocado, en el orden del kit.
     public string[] Pendientes => piezas.Where(p => !tocadas.Contains(p)).ToArray();
 
+    public override int Progreso => tocadas.Count;
+
     public override void Registrar(in GolpeTutorial golpe)
     {
         // Una pieza que no es del kit se ignora en silencio: no completa ni descompleta.

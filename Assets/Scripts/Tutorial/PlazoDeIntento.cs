@@ -20,8 +20,21 @@ public sealed class PlazoDeIntento
 
     public void Avanzar(float deltaSegundos) => transcurrido += deltaSegundos;
 
-    /// El usuario golpeó. NO reinicia el plazo, a propósito.
+    /// El usuario GOLPEÓ, sin más. No reinicia el plazo.
+    ///
+    /// Si cualquier golpe lo reiniciara, alguien que no ha entendido y va machacando pads
+    /// equivocados no agotaría nunca los tres intentos y se quedaría atrapado.
     public void Golpe() { }
+
+    /// El usuario AVANZÓ: hizo algo que el paso no tenía todavía.
+    ///
+    /// Esto sí reinicia el plazo. Quien va lento pero acertando no debería perder el intento
+    /// a mitad de recorrido: en el paso de recorrer el kit, tocar siete piezas con calma pasa
+    /// de ocho segundos con facilidad, y se reiniciaba delante de alguien que lo estaba
+    /// haciendo bien.
+    ///
+    /// La distincion entre golpear y avanzar es lo que resuelve los dos casos a la vez.
+    public void Avance() => transcurrido = 0f;
 
     public void Reiniciar() => transcurrido = 0f;
 }

@@ -30,6 +30,8 @@ public sealed class PasoIntensidades : PasoTutorial
         }
     }
 
+    public override int Progreso => logrados.Count;
+
     public override void Registrar(in GolpeTutorial golpe)
     {
         if (System.Array.IndexOf(Niveles, golpe.Intensidad) >= 0)

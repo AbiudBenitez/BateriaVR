@@ -13,6 +13,13 @@ public abstract class PasoTutorial
     /// Si el paso ya está cumplido.
     public abstract bool Completo { get; }
 
+    /// Cuánto se ha avanzado, en unidades que cada paso define.
+    ///
+    /// Sirve para saber si un golpe APORTÓ algo. El conductor compara el valor antes y después
+    /// de registrar: si subió, hubo avance y el plazo se reinicia. Un paso que no distinga
+    /// progreso puede devolver siempre cero, y entonces solo el reloj gobierna.
+    public virtual int Progreso => Completo ? 1 : 0;
+
     /// Vuelve al estado inicial. Se llama antes de cada intento.
     public abstract void Reiniciar();
 }

@@ -24,6 +24,8 @@ public sealed class PasoSeguirPulso : PasoTutorial
     /// enseña nada y alarga el tutorial sin motivo.
     public bool NotasAgotadas => registrados >= notas;
 
+    public override int Progreso => aciertos;
+
     public override void Registrar(in GolpeTutorial golpe)
     {
         registrados++;

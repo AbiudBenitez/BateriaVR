@@ -24,23 +24,35 @@ public static class ConstruirKit
     /// Los platillos arriba, como en una batería real, separan en la tercera dimensión lo que
     /// en planta está cerca. Con eso el arco se cierra a ±60°, el alcance baja a 0.40–0.62 m y
     /// los pads quedan MÁS grandes que antes. El radio de 0.15 nunca fue el problema.
-    /// El crash entra por ARRIBA, no abriendo más el arco. A 1.30 m queda por encima del
-    /// charles y del tom alto, que es donde está en una batería real: arriba a la izquierda,
-    /// más allá del charles. Ensanchar el arco habría obligado a estirar el brazo más de lo
-    /// cómodo para alcanzar los extremos.
+    /// LO QUE IMPORTA NO ES LA ALTURA DE CADA PIEZA, SINO EL RECORRIDO VERTICAL DEL CONJUNTO.
     ///
-    /// La posición no se eligió a ojo: se barrieron ángulos, radios y alturas comprobando la
-    /// separación contra los seis pads existentes. Con −52°, 0.70 m y 1.30 m la holgura al más
-    /// cercano es de 0.350 m, sobre los 0.320 que exige el radio del pad más la holgura mínima.
+    /// La disposicion anterior abarcaba 43 grados de elevacion: con la mirada en la tarola, el
+    /// crash quedaba 37 grados por encima y en la practica no se veia. No era que el crash
+    /// estuviera alto, era que el kit estaba demasiado estirado en vertical.
+    ///
+    /// Esta baja a 18.4 grados y el crash queda a 16 de la tarola: dentro del mismo campo de
+    /// vision. El precio es un arco de mas menos 79 grados, con los extremos casi de lado. Se
+    /// acepta porque girar la cabeza es natural y levantarla con un visor puesto no lo es.
+    ///
+    /// NO SE PUDO HACER MAS COMPACTO. Siete pads de 30 cm de diametro en 70 cm de alcance no
+    /// caben sin usar la altura para separarlos: se barrieron angulos, radios y alturas con
+    /// pads de 0.15, 0.13 y 0.11 m, y tambien con radios distintos por pieza como en una
+    /// bateria real. Con los pads actuales, 18.4 grados es el minimo que existe. Bajarlos a
+    /// 0.11 m daria 9.6, pero serian blancos un 46 por ciento mas pequenos en area y eso
+    /// contaminaria la precision que mide la medida de exito 9.
+    ///
+    /// Elevaciones desde los ojos, a 1.55 m:
+    ///     Crash -41.5 · HiHat y Platillo -39.2 · TomBajo -52.8
+    ///     TomAlto, Tarola y Bombo -57.7
     static readonly (string pieza, float grados, float radio, float altura)[] Disposicion =
     {
-        ("Crash",    -52f, 0.70f, 1.30f),   // platillo: el más arriba de todos
-        ("TomAlto",  -60f, 0.62f, 0.75f),
-        ("HiHat",    -38f, 0.62f, 1.00f),   // platillo: arriba
-        ("Tarola",   -26f, 0.40f, 0.75f),   // la más tocada, la más cerca
-        ("Bombo",     26f, 0.40f, 0.75f),
-        ("Platillo",  38f, 0.62f, 1.00f),   // platillo: arriba
-        ("TomBajo",   60f, 0.62f, 0.75f),
+        ("Crash",    -79f, 0.60f, 1.02f),
+        ("HiHat",    -47f, 0.60f, 1.06f),
+        ("TomAlto",  -39f, 0.50f, 0.76f),
+        ("Tarola",     0f, 0.50f, 0.76f),   // la mas tocada, al frente
+        ("Bombo",     39f, 0.50f, 0.76f),
+        ("Platillo",  47f, 0.60f, 1.06f),
+        ("TomBajo",   79f, 0.60f, 0.76f),
     };
 
     /// Holgura mínima exigida entre los BORDES de dos pads. Por debajo de esto un golpe puede

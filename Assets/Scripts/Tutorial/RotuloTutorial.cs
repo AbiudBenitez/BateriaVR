@@ -41,6 +41,13 @@ public sealed class RotuloTutorial : MonoBehaviour
         texto.alignment = TextAlignmentOptions.Center;
         texto.fontSize = tamano;
         texto.color = color;
+
+        // CONTORNO OSCURO. El rotulo flota contra el bosque, que tiene zonas claras y oscuras,
+        // y un texto de un solo color se pierde en una de las dos. El borde lo despega de
+        // cualquier fondo sin tener que oscurecer la escena.
+        texto.fontMaterial.EnableKeyword("OUTLINE_ON");
+        texto.outlineColor = new Color32(10, 14, 20, 255);
+        texto.outlineWidth = 0.22f;
         texto.textWrappingMode = TextWrappingModes.NoWrap;
         // La escala queda en 1: el tamaño va en fontSize. Mezclar los dos hacia imposible
         // comparar un texto con otro, que es como el rotulo acabo cuatro veces mas pequeno

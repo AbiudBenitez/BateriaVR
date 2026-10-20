@@ -153,4 +153,21 @@ public class TutorialPasosTests
         Assert.AreEqual(HitIntensity.Medio, paso.SiguienteQueFalta,
                         "La demostracion tiene que poder pedir el nivel concreto que falta.");
     }
+
+    [Test]
+    public void ElProgresoSoloSubeAlAportarAlgoNuevo()
+    {
+        var paso = new PasoRecorrerKit(SeisPiezas);
+
+        paso.Registrar(Golpe(pieza: "Bombo"));
+        int tras = paso.Progreso;
+
+        paso.Registrar(Golpe(pieza: "Bombo"));
+        Assert.AreEqual(tras, paso.Progreso,
+                        "Repetir la misma pieza no es avance: si lo fuera, machacar un pad "
+                        + "mantendria vivo el intento de alguien que no ha entendido nada.");
+
+        paso.Registrar(Golpe(pieza: "Tarola"));
+        Assert.Greater(paso.Progreso, tras, "Una pieza nueva si es avance.");
+    }
 }

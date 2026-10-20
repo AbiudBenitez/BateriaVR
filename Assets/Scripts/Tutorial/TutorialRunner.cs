@@ -48,6 +48,7 @@ public sealed class TutorialRunner : DrumHitSink
 
     GuionTutorial guion;
     GuionTutorial guionAnterior;
+    PlazoDeIntento plazoActual;
     EcoRitmico eco;
     readonly List<float> segundosPorPaso = new List<float>();
     float inicioDelPaso;
@@ -190,7 +191,17 @@ public sealed class TutorialRunner : DrumHitSink
             ? eco.Juzgar(hit.ImpactDsp)
             : HitJudge.Veredicto.Perfect;
 
+        var paso = guion.PasoActual;
+        int antes = paso != null ? paso.Progreso : 0;
+
         guion.Registrar(new GolpeTutorial(hit.Pad.NombrePieza, hit.Intensidad, veredicto));
+
+        // EL PLAZO SE REINICIA AL AVANZAR, no al golpear. Quien va lento pero acertando no
+        // debe perder el intento a mitad: tocar siete piezas con calma pasa de ocho segundos
+        // con facilidad. Y quien machaca el mismo pad sin entender no avanza, asi que el
+        // plazo le sigue corriendo y agota los tres intentos como debe.
+        if (plazoActual != null && paso != null && paso.Progreso > antes)
+            plazoActual.Avance();
     }
 
     /// Qué dice el rótulo en cada paso. Tres o cuatro palabras: no explican el juego,
@@ -391,6 +402,7 @@ public sealed class TutorialRunner : DrumHitSink
         // reiniciara, alguien que no ha entendido y va machacando pads equivocados no agotaría
         // nunca los tres intentos y se quedaría atrapado.
         var plazo = new PlazoDeIntento(plazoDeIntento);
+        plazoActual = plazo;
         while (!plazo.Vencido)
         {
             if (!Activo || guion.PasoActual != paso) yield break;   // lo completó
@@ -398,6 +410,8 @@ public sealed class TutorialRunner : DrumHitSink
             plazo.Avanzar(Time.unscaledDeltaTime);
             yield return null;
         }
+
+        plazoActual = null;
 
         if (Activo && guion.PasoActual == paso)
             guion.VencioElPlazo();

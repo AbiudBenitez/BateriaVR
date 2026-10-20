@@ -43,4 +43,33 @@ public class PlazoDeIntentoTests
         plazo.Reiniciar();
         Assert.IsFalse(plazo.Vencido);
     }
+
+    [Test]
+    public void AvanzarSiLoReinicia()
+    {
+        var plazo = new PlazoDeIntento(8f);
+        for (int i = 0; i < 16; i++)
+        {
+            plazo.Avanzar(0.5f);
+            plazo.Avance();          // el usuario va lento pero acertando
+        }
+        Assert.IsFalse(plazo.Vencido,
+                       "Quien va lento pero acertando no debe perder el intento a mitad: "
+                       + "tocar siete piezas con calma pasa de ocho segundos con facilidad.");
+    }
+
+    [Test]
+    public void GolpearSinAvanzarNoSalvaElIntento()
+    {
+        var plazo = new PlazoDeIntento(8f);
+        for (int i = 0; i < 16; i++)
+        {
+            plazo.Avanzar(0.5f);
+            plazo.Golpe();           // machaca el mismo pad, sin entender
+        }
+        Assert.IsTrue(plazo.Vencido,
+                      "Es la otra mitad de la regla: si cualquier golpe salvara el intento, "
+                      + "quien no ha entendido no agotaria nunca los tres y se quedaria "
+                      + "atrapado.");
+    }
 }
