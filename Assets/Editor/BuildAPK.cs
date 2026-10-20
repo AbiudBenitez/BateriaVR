@@ -24,10 +24,15 @@ public static class BuildAPK
     static double MegasDelApk =>
         File.Exists(Salida) ? new FileInfo(Salida).Length / (1024.0 * 1024.0) : 0;
 
+    [MenuItem("Batería/Compilar APK de diagnóstico")]
+    public static void DesdeMenuDiagnostico() => Construir(diagnostico: true);
+
     [MenuItem("Batería/Compilar APK")]
-    public static void DesdeMenu()
+    public static void DesdeMenu() => Construir(diagnostico: false);
+
+    static void Construir(bool diagnostico)
     {
-        var reporte = Compilar();
+        var reporte = Compilar(diagnostico);
         if (reporte == null) return;
 
         bool ok = reporte.summary.result == BuildResult.Succeeded;
@@ -37,6 +42,11 @@ public static class BuildAPK
                   $"{MegasDelApk:F1} MB en " +
                   $"{reporte.summary.totalTime.TotalMinutes:F1} min.\n\n" +
                   "Para instalarlo:\n  $ADB install -r " + Salida
+                  + (diagnostico
+                     ? "\n\nES UNA BUILD DE DIAGNOSTICO: los Debug.Log llegan a adb logcat.\n" +
+                       "Leelos con  ./scripts/quest.sh log"
+                     : "\n\nBuild limpia. Si necesitas ver los Debug.Log, usa " +
+                       "'Compilar APK de diagnostico'.")
                 : $"El build falló: {reporte.summary.result}.\nRevisa la consola.",
             "Vale");
     }
@@ -51,7 +61,7 @@ public static class BuildAPK
         EditorApplication.Exit(ok ? 0 : 1);
     }
 
-    static BuildReport Compilar()
+    static BuildReport Compilar(bool diagnostico = false)
     {
         string[] escenas = EditorBuildSettings.scenes
             .Where(s => s.enabled)
@@ -77,7 +87,8 @@ public static class BuildAPK
                 BuildTargetGroup.Android, BuildTarget.Android);
         }
 
-        Debug.Log($"[BuildAPK] Compilando {escenas.Length} escena(s): " +
+        Debug.Log($"[BuildAPK] Compilando {escenas.Length} escena(s)" +
+                  (diagnostico ? " EN MODO DIAGNOSTICO" : "") + ": " +
                   string.Join(", ", escenas));
 
         var reporte = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -86,7 +97,15 @@ public static class BuildAPK
             locationPathName = Salida,
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
-            options = BuildOptions.None,
+            // UNA BUILD DE RELEASE NO REENVIA Debug.Log A LOGCAT.
+            //
+            // Todos los mensajes de diagnostico del proyecto —[FlujoApp], [MenuPads],
+            // [ArranqueTutorial]— son invisibles en una build normal. Pedir el log de algo que
+            // no puede aparecer costo cuatro vueltas de prueba a ciegas.
+            //
+            // La build normal se queda limpia para la demostracion; la de diagnostico enciende
+            // Development, que es lo que hace que los Debug.Log lleguen a adb logcat.
+            options = diagnostico ? BuildOptions.Development : BuildOptions.None,
         });
 
         var r = reporte.summary;

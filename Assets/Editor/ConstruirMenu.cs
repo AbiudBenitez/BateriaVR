@@ -194,15 +194,27 @@ public static class ConstruirMenu
         {
             var st = new SerializedObject(t);
             var arr = st.FindProperty("pads");
-            var presentes = Enumerable.Range(0, arr.arraySize)
+
+            // PRIMERO SE PURGAN LAS REFERENCIAS MUERTAS.
+            //
+            // Al reconstruir el menú se destruyen los pads anteriores, pero el array del
+            // tracker se queda con sus huecos. Sin esta limpieza cada reconstrucción añadía
+            // tres entradas más: inofensivas en ejecución, porque PadActivo las descarta, pero
+            // basura que crece y que acabó delatando la prueba LosTrackersConocenTodosLosPads
+            // con "conoce 13 pads de 10".
+            var vivos = Enumerable.Range(0, arr.arraySize)
                 .Select(i => arr.GetArrayElementAtIndex(i).objectReferenceValue)
-                .ToHashSet();
+                .Where(o => o != null)
+                .Distinct()
+                .ToList();
+
             foreach (var pad in creados)
-            {
-                if (presentes.Contains(pad)) continue;
-                arr.arraySize++;
-                arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = pad;
-            }
+                if (!vivos.Contains(pad)) vivos.Add(pad);
+
+            arr.arraySize = vivos.Count;
+            for (int i = 0; i < vivos.Count; i++)
+                arr.GetArrayElementAtIndex(i).objectReferenceValue = vivos[i];
+
             st.ApplyModifiedProperties();
         }
 
