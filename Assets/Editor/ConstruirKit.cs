@@ -62,7 +62,19 @@ public static class ConstruirKit
     [MenuItem("Batería/Construir kit de 7 piezas")]
     public static void Construir()
     {
-        var plantilla = Object.FindAnyObjectByType<DrumPad>();
+        // LA PLANTILLA TIENE QUE SER UN PAD DEL KIT, NO UNO DEL MENU.
+        //
+        // FindAnyObjectByType devuelve el primero que encuentre, y desde que existe el menu
+        // ese puede ser un PadDeMenu. Clonarlo arrastraba su componente y su disco con
+        // rotulo: tres piezas del kit acabaron con PadDeMenu en vez de PadVisual, y con la
+        // palabra TUTORIAL o SALIR escrita encima del parche.
+        //
+        // Se exige ademas que tenga PadVisual, que es lo que distingue un pad tocable de un
+        // boton: clonar un pad sin geometria daria siete piezas invisibles.
+        var plantilla = Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
+                                                          FindObjectsSortMode.None)
+            .FirstOrDefault(p => p.GetComponent<PadVisual>() != null
+                              && p.GetComponent<PadDeMenu>() == null);
         if (plantilla == null)
         {
             EditorUtility.DisplayDialog("Batería",
@@ -81,7 +93,19 @@ public static class ConstruirKit
         // IDEMPOTENCIA. La primera versión reutilizaba un pad como plantilla y clonaba los
         // otros cinco, así que la segunda ejecución dejaba 11 pads en vez de 6. Ahora se
         // recogen TODOS los existentes y se reutilizan; los que sobren se borran.
-        var existentes = Object.FindObjectsByType<DrumPad>().ToList();
+        // LOS PADS DEL MENU NO SON PIEZAS DEL KIT Y NO SE REUTILIZAN.
+        //
+        // Recoger todos y ordenarlos por nombre ponia PadSALIR, PadTOCAR y PadTUTORIAL por
+        // delante de Pad_Bombo, asi que las tres primeras piezas del kit eran los botones del
+        // menu renombrados: conservaban su PadDeMenu y su disco con rotulo, y el jugador veia
+        // la palabra SALIR escrita sobre un platillo.
+        //
+        // Tambien se incluyen los inactivos: durante el menu el kit esta apagado, y no verlos
+        // haria que una reconstruccion creara pads duplicados.
+        var existentes = Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
+                                                           FindObjectsSortMode.None)
+            .Where(p => p.GetComponent<PadDeMenu>() == null)
+            .ToList();
         existentes.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
 
         // Raíz común: permite mover el kit entero sin deshacer la disposición.
@@ -114,6 +138,11 @@ public static class ConstruirKit
             else
             {
                 var go = Object.Instantiate(plantilla.gameObject);
+
+                // Por si la plantilla arrastrara algo que no toca. Barato y evita que un
+                // descuido futuro vuelva a meter un boton dentro del kit.
+                foreach (var sobra in go.GetComponentsInChildren<PadDeMenu>(true))
+                    Object.DestroyImmediate(sobra);
                 Undo.RegisterCreatedObjectUndo(go, $"Crear pad {nombre}");
                 pad = go.GetComponent<DrumPad>();
             }

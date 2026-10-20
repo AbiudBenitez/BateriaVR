@@ -26,6 +26,17 @@ public sealed class LimiteSeguro : MonoBehaviour
 
     void Awake()
     {
+        // Los mismos huecos que TutorialRunner y DestelloPad, por el mismo motivo: al
+        // reconstruir el kit o el menu, Unity deja las referencias perdidas en cero
+        // conservando el tamano del array.
+        if (pads != null)
+        {
+            int vivos = 0;
+            for (int i = 0; i < pads.Length; i++)
+                if (pads[i] != null) pads[vivos++] = pads[i];
+            if (vivos != pads.Length) System.Array.Resize(ref pads, vivos);
+        }
+
         if (pads == null || pads.Length == 0)
         {
             Debug.LogError($"[LimiteSeguro] '{name}' no tiene pads: no puede calcular el radio " +
