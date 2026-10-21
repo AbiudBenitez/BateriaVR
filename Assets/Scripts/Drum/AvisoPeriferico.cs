@@ -33,6 +33,33 @@ using UnityEngine;
 /// nadie reporte molestias atribuibles al uso.
 public sealed class AvisoPeriferico : MonoBehaviour
 {
+    /// Los valores afinados, en un solo sitio, por el mismo motivo que en AroDeNota: cambiar
+    /// un valor por defecto en C# no toca un componente ya serializado en la escena. El aro
+    /// se perdió una sesión entera con el visor puesto por eso; este no va a repetirlo.
+    public static class Afinado
+    {
+        /// Guiñada que enciende. 4 grados de margen sobre el tom alto y el bombo, a 39.
+        public const float GradosEnciende = 43f;
+
+        /// Guiñada que apaga. Los 6 grados de histéresis impiden el titileo en el umbral.
+        public const float GradosApaga = 37f;
+
+        /// 0.15 s en notarlo más girar 40-80 grados a unos 150 por segundo.
+        public const float Anticipacion = 0.70f;
+
+        /// Techo documentado. Las viñetas que se consideran cómodas viven entre 0.15 y 0.30.
+        public const float AlfaMaximo = 0.22f;
+
+        /// Por debajo de 0.08 s es un sobresalto, y un sobresalto se reporta.
+        public const float Subida = 0.18f;
+
+        /// Más lenta que la subida: forma estándar de una señal cómoda.
+        public const float Bajada = 0.35f;
+
+        public const float MinimoEncendido = 0.25f;
+        public const float EsperaEntreLados = 0.60f;
+    }
+
     [SerializeField, Tooltip("De aquí salen las notas pendientes y su instante.")]
     NoteSpawner spawner;
 
@@ -48,27 +75,27 @@ public sealed class AvisoPeriferico : MonoBehaviour
              "tiene el borde de fuera ya cortado y solo se le ve el de dentro. Además deja 4 " +
              "grados de margen sobre el tom alto y el bombo, que están a 39, de modo que un " +
              "temblor de cabeza de dos grados no hace titilar el aviso de una pieza visible.")]
-    float gradosEnciende = 43f;
+    float gradosEnciende = Afinado.GradosEnciende;
 
     [SerializeField, Range(5f, 80f),
      Tooltip("Guiñada por debajo de la cual se apaga. MÁS BAJA que la de encendido: los 6 " +
              "grados de histéresis son lo que impide que el aviso titile cuando la cabeza se " +
              "queda justo en el umbral.")]
-    float gradosApaga = 37f;
+    float gradosApaga = Afinado.GradosApaga;
 
     [SerializeField, Min(0.1f),
      Tooltip("Segundos antes de la nota en que empieza el aviso. Presupuesto: 0.15 s en " +
              "notarlo más 0.30-0.50 en girar 40-80 grados a unos 150 grados por segundo. Con " +
              "0.70 el jugador llega sobre el objetivo unos 0.25 s antes y coge el último 40 % " +
              "del aro. SI LLEGA TARDE SE SUBE ESTE VALOR, NUNCA LA OPACIDAD.")]
-    float anticipacionSegundos = 0.70f;
+    float anticipacionSegundos = Afinado.Anticipacion;
 
     [Header("Cuánto se ve")]
     [SerializeField, Range(0f, 0.5f),
      Tooltip("Opacidad máxima. 0.22 es el techo documentado: las viñetas de daño que se " +
              "consideran cómodas viven entre 0.15 y 0.30 y son breves. No subir sin volver a " +
              "preguntar a usuarios.")]
-    float alfaMaximo = 0.22f;
+    float alfaMaximo = Afinado.AlfaMaximo;
 
     [SerializeField, Tooltip("Color del aviso. NO ES ROJO a propósito: el rojo es la " +
                              "asociación de daño y además choca con el MISS. Cian desaturado, " +
@@ -80,24 +107,24 @@ public sealed class AvisoPeriferico : MonoBehaviour
 
     [SerializeField, Min(0.02f), Tooltip("Segundos en subir de apagado a tope. Por debajo de " +
                                          "0.08 es un sobresalto, y un sobresalto se reporta.")]
-    float subidaSegundos = 0.18f;
+    float subidaSegundos = Afinado.Subida;
 
     [SerializeField, Min(0.02f), Tooltip("Segundos en bajar. Más lenta que la subida: es la " +
                                          "forma estándar de una señal cómoda. Corre también " +
                                          "cuando el jugador gira y deja de cumplir el umbral, " +
                                          "de modo que nunca se corta de un fotograma a otro.")]
-    float bajadaSegundos = 0.35f;
+    float bajadaSegundos = Afinado.Bajada;
 
     [SerializeField, Min(0f), Tooltip("Mínimo que permanece encendido una vez encendido. Un " +
                                       "barrido deliberado de la cabeza a través del umbral no " +
                                       "debe producir un destello de menos de una décima.")]
-    float minimoEncendido = 0.25f;
+    float minimoEncendido = Afinado.MinimoEncendido;
 
     [SerializeField, Min(0f), Tooltip("Tiempo que tiene que pasar para poder cambiar de lado. " +
                                       "Un crash y un tom bajo alternando a nota por pulso " +
                                       "modularían el campo entero a 1.33 Hz de izquierda a " +
                                       "derecha, que es la regla de no parpadear por otra vía.")]
-    float esperaEntreLados = 0.60f;
+    float esperaEntreLados = Afinado.EsperaEntreLados;
 
     [Header("Geometría")]
     [SerializeField, Tooltip("A qué distancia de los ojos van los paños, en metros. 1.2 y no " +

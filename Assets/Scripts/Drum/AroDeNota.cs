@@ -23,6 +23,54 @@ using UnityEngine;
 /// ver con un aro en el espacio.
 public sealed class AroDeNota : MonoBehaviour
 {
+    /// Los valores afinados, EN UN SOLO SITIO.
+    ///
+    /// POR QUÉ SON CONSTANTES Y NO SOLO VALORES POR DEFECTO DE LOS CAMPOS. Cambiar el valor por
+    /// defecto de un campo en C# NO toca los componentes que ya están serializados en la
+    /// escena: Unity guarda el número que tenía el componente cuando se añadió. Este proyecto
+    /// ya se cayó por eso con los tamaños de texto, y se volvió a caer aquí: el aro se
+    /// rediseñó para cerrarse hacia dentro en 0.60 s, la escena conservó el 2.6 hacia fuera y
+    /// una anticipación de 0, y en el visor el aro recorría todo su camino en 50 ms.
+    ///
+    /// Con las constantes aquí, el inicializador del campo y el cableador de editor leen el
+    /// MISMO número, y hay una prueba de escena que comprueba que llegó. Un valor afinado que
+    /// vive solo en el inicializador de un campo es un valor que no se puede garantizar.
+    public static class Afinado
+    {
+        /// Radio de partida, en radios del pad. 1.00 es el borde, donde PadVisual ya dibuja un
+        /// aro fijo que el jugador conoce.
+        public const float RadioInicial = 1.00f;
+
+        /// Radio al que se cierra. Hacia DENTRO: las dos piezas más juntas del kit están a
+        /// 0.3253 m entre centros, así que por fuera el techo son 1.17 radios.
+        public const float RadioFinal = 0.18f;
+
+        /// El veredicto vuelve a salir al borde.
+        public const float RadioVeredicto = 1.00f;
+
+        /// Segundos de cuenta atrás. Regla: min(0.60, 0.8 x IOI). A 79.98 BPM la tarola cae
+        /// cada 1.500 s, así que con los 1.5 s de la esfera su aro no se apagaría nunca.
+        public const float Anticipacion = 0.60f;
+
+        public const float AlfaInicial = 0.35f;
+        public const float AlfaFinal = 1.00f;
+
+        /// Más que los 0.18 s del destello blanco de DestelloPad, y un tercio del pulso.
+        public const float DuracionVeredicto = 0.25f;
+
+        /// El Miss dura más y se sostiene: por omisión no trae destello que lleve la mirada.
+        public const float DuracionMiss = 0.45f;
+
+        /// Opacidades graduadas para no depender del tono: verde, ámbar y rojo es la peor
+        /// terna posible para la deuteranopía y la protanopía.
+        public const float PicoPerfect = 1.00f;
+        public const float PicoGood = 0.55f;
+        public const float PicoMiss = 0.40f;
+
+        /// Fino porque el aro se cierra hasta 2.7 cm de radio: 1.2 cm a ese tamaño es un disco.
+        public const float Grosor = 0.005f;
+    }
+
     [SerializeField, Tooltip("De aquí salen las notas pendientes y su instante.")]
     NoteSpawner spawner;
 
@@ -33,22 +81,22 @@ public sealed class AroDeNota : MonoBehaviour
     [SerializeField, Tooltip("Radio del que parte el aro, en radios del pad. 1.00 es el borde " +
                              "mismo, donde PadVisual ya dibuja un aro fijo: la cuenta nace " +
                              "encima de un punto de referencia que el jugador ya conoce.")]
-    float radioInicial = 1.00f;
+    float radioInicial = Afinado.RadioInicial;
 
     [SerializeField, Tooltip("Radio al que se cierra, en radios del pad.")]
-    float radioFinal = 0.18f;
+    float radioFinal = Afinado.RadioFinal;
 
     [SerializeField, Tooltip("Radio al que se dibuja el veredicto, en radios del pad. En el " +
                              "borde: el aro se cierra hacia dentro y el veredicto vuelve a " +
                              "salir al borde, de modo que son un solo gesto con dos extremos " +
                              "nítidos.")]
-    float radioVeredicto = 1.00f;
+    float radioVeredicto = Afinado.RadioVeredicto;
 
     [SerializeField, Min(0.05f),
      Tooltip("Segundos de cuenta atrás. NO la anticipación del spawner. A 79.98 BPM la tarola " +
              "cae en los pulsos 2 y 4, o sea cada 1.500 s: con los 1.5 s de la esfera su aro " +
              "no se apagaría nunca y dejaría de significar algo. Regla: min(0.60, 0.8 x IOI).")]
-    float anticipacionSegundos = 0.60f;
+    float anticipacionSegundos = Afinado.Anticipacion;
 
     [SerializeField, Tooltip("Color del aro mientras cuenta. Frío a propósito: los tres " +
                              "veredictos son cálidos, así que esperar y haber resuelto no se " +
@@ -56,10 +104,10 @@ public sealed class AroDeNota : MonoBehaviour
     Color colorEspera = new Color(0.62f, 0.80f, 0.95f);
 
     [SerializeField, Range(0f, 1f), Tooltip("Opacidad del aro al empezar la cuenta.")]
-    float alfaInicial = 0.35f;
+    float alfaInicial = Afinado.AlfaInicial;
 
     [SerializeField, Range(0f, 1f), Tooltip("Opacidad al llegar el momento del golpe.")]
-    float alfaFinal = 1.00f;
+    float alfaFinal = Afinado.AlfaFinal;
 
     [Header("Veredicto")]
     [SerializeField] Color colorPerfect = new Color(0.40f, 0.85f, 0.55f);
@@ -70,22 +118,22 @@ public sealed class AroDeNota : MonoBehaviour
                              "redondeo: es más que los 0.18 del destello blanco de DestelloPad, " +
                              "así que el color sobrevive al lavado del blanco, y es un tercio " +
                              "del pulso, así que se ha ido antes de que entre el aro siguiente.")]
-    float duracionVeredicto = 0.25f;
+    float duracionVeredicto = Afinado.DuracionVeredicto;
 
     [SerializeField, Tooltip("Segundos del borde en Miss. Más largo y sostenido: un Miss por " +
                              "omisión no trae destello de piel que lleve la mirada al pad, y " +
                              "puede que el jugador no estuviera mirando ahí.")]
-    float duracionMiss = 0.45f;
+    float duracionMiss = Afinado.DuracionMiss;
 
     [SerializeField, Range(0f, 1f),
      Tooltip("Opacidad de cada veredicto: Perfect, Good, Miss. SON DISTINTAS A PROPOSITO. " +
              "Verde, ámbar y rojo es la peor terna posible para la deuteranopía y la " +
              "protanopía, que afectan a cerca del 8 % de los hombres. Con el brillo graduado " +
              "el veredicto se distingue sin depender del tono.")]
-    float picoPerfect = 1.00f;
+    float picoPerfect = Afinado.PicoPerfect;
 
-    [SerializeField, Range(0f, 1f)] float picoGood = 0.55f;
-    [SerializeField, Range(0f, 1f)] float picoMiss = 0.40f;
+    [SerializeField, Range(0f, 1f)] float picoGood = Afinado.PicoGood;
+    [SerializeField, Range(0f, 1f)] float picoMiss = Afinado.PicoMiss;
 
     [Header("Trazo")]
     [SerializeField, Min(12), Tooltip("Segmentos del círculo. 48 ya no se ve poligonal a 50 cm.")]
@@ -94,7 +142,7 @@ public sealed class AroDeNota : MonoBehaviour
     [SerializeField, Tooltip("Grosor del trazo, en metros. Fino porque el aro se cierra hasta " +
                              "2.7 cm de radio: un trazo de 1.2 cm a ese tamaño ya no es un aro, " +
                              "es un disco.")]
-    float grosor = 0.005f;
+    float grosor = Afinado.Grosor;
 
     [SerializeField, Tooltip("A cuánto flota sobre el plano del pad, en metros. Sin esto el " +
                              "aro y la piel del pad quedan en el mismo plano y compiten por " +
@@ -134,6 +182,19 @@ public sealed class AroDeNota : MonoBehaviour
         if (spawner == null)
             Debug.LogError($"[AroDeNota] '{name}' no tiene NoteSpawner: no sabría cuándo " +
                            "empezar ninguna cuenta atrás.", this);
+
+        // UNA ANTICIPACION DE CERO NO SE SUJETA EN SILENCIO. La versión anterior la subía a
+        // 0.05 s con un Mathf.Max, y el resultado fue un aro que recorría sus 12 cm en
+        // cincuenta milisegundos: imposible de leer y sin una sola pista de por qué. Pasar de
+        // callar a avisar es la diferencia entre un defecto de media hora y uno de una sesión
+        // entera con el visor puesto.
+        if (anticipacionSegundos <= 0f)
+        {
+            Traza.Anota($"[AroDeNota] anticipacionSegundos serializado en " +
+                        $"{anticipacionSegundos}: el valor de la escena es viejo. Se usa " +
+                        $"{Afinado.Anticipacion} s. Pasa 'Cablear juego de ritmo'.");
+            anticipacionSegundos = Afinado.Anticipacion;
+        }
 
         if (pads == null || pads.Length == 0)
         {
@@ -228,7 +289,7 @@ public sealed class AroDeNota : MonoBehaviour
             for (int i = 0; i < aros.Length; i++) aros[i].Cursor = 0;
         }
 
-        float cuenta = Mathf.Max(0.05f, anticipacionSegundos);
+        float cuenta = anticipacionSegundos;
 
         // dspTime se lee UNA vez por frame, como en todo el proyecto.
         double ahora = AudioSettings.dspTime;

@@ -461,6 +461,110 @@ public class EscenaCompletaTests
     }
 
     [Test]
+    public void ElAfinadoDelAroLlegoALaEscena()
+    {
+        // LA PRUEBA QUE FALTABA, Y QUE COSTO UNA SESION CON EL VISOR PUESTO.
+        //
+        // El aro se rediseno para cerrarse HACIA DENTRO en 0.60 s. La escena conservo los
+        // numeros de la version anterior -2.6 radios hacia fuera y anticipacion 0- porque
+        // cambiar un valor por defecto en C# NO toca un componente ya serializado. En el visor
+        // el aro recorria sus doce centimetros en cincuenta milisegundos.
+        //
+        // Es el mismo defecto que ya costo los tamanos de texto, y la cabecera de esta clase
+        // ya lo tenia escrito. Un valor afinado que vive solo en el inicializador de un campo
+        // es un valor que nadie garantiza.
+        var aros = Object.FindAnyObjectByType<AroDeNota>(FindObjectsInactive.Include);
+        Assert.IsNotNull(aros, "No hay AroDeNota en la escena.");
+
+        var so = new SerializedObject(aros);
+
+        void Igual(string campo, float esperado)
+        {
+            var p = so.FindProperty(campo);
+            Assert.IsNotNull(p, $"El campo '{campo}' ya no existe en AroDeNota.");
+            Assert.AreEqual(esperado, p.floatValue, 1e-4f,
+                $"'{campo}' en la escena vale {p.floatValue} y el codigo decidio {esperado}. "
+                + "Pasa 'Bateria/Cablear juego de ritmo', que escribe el afinado.");
+        }
+
+        Igual("radioInicial",         AroDeNota.Afinado.RadioInicial);
+        Igual("radioFinal",           AroDeNota.Afinado.RadioFinal);
+        Igual("radioVeredicto",       AroDeNota.Afinado.RadioVeredicto);
+        Igual("anticipacionSegundos", AroDeNota.Afinado.Anticipacion);
+        Igual("alfaInicial",          AroDeNota.Afinado.AlfaInicial);
+        Igual("alfaFinal",            AroDeNota.Afinado.AlfaFinal);
+        Igual("duracionVeredicto",    AroDeNota.Afinado.DuracionVeredicto);
+        Igual("duracionMiss",         AroDeNota.Afinado.DuracionMiss);
+        Igual("picoPerfect",          AroDeNota.Afinado.PicoPerfect);
+        Igual("picoGood",             AroDeNota.Afinado.PicoGood);
+        Igual("picoMiss",             AroDeNota.Afinado.PicoMiss);
+        Igual("grosor",               AroDeNota.Afinado.Grosor);
+    }
+
+    [Test]
+    public void ElAfinadoDelAvisoPerifericoLlegoALaEscena()
+    {
+        var aviso = Object.FindAnyObjectByType<AvisoPeriferico>(FindObjectsInactive.Include);
+        Assert.IsNotNull(aviso, "No hay AvisoPeriferico en la escena.");
+
+        var so = new SerializedObject(aviso);
+
+        void Igual(string campo, float esperado)
+        {
+            var p = so.FindProperty(campo);
+            Assert.IsNotNull(p, $"El campo '{campo}' ya no existe en AvisoPeriferico.");
+            Assert.AreEqual(esperado, p.floatValue, 1e-4f,
+                $"'{campo}' en la escena vale {p.floatValue} y el codigo decidio {esperado}. "
+                + "Pasa 'Bateria/Cablear juego de ritmo'.");
+        }
+
+        Igual("gradosEnciende",       AvisoPeriferico.Afinado.GradosEnciende);
+        Igual("gradosApaga",          AvisoPeriferico.Afinado.GradosApaga);
+        Igual("anticipacionSegundos", AvisoPeriferico.Afinado.Anticipacion);
+        Igual("alfaMaximo",           AvisoPeriferico.Afinado.AlfaMaximo);
+        Igual("subidaSegundos",       AvisoPeriferico.Afinado.Subida);
+        Igual("bajadaSegundos",       AvisoPeriferico.Afinado.Bajada);
+        Igual("minimoEncendido",      AvisoPeriferico.Afinado.MinimoEncendido);
+        Igual("esperaEntreLados",     AvisoPeriferico.Afinado.EsperaEntreLados);
+
+        // La histeresis tiene que existir. Si los umbrales se cruzaran, el aviso titilaria
+        // exactamente en el caso que viene a evitar.
+        Assert.Less(AvisoPeriferico.Afinado.GradosApaga, AvisoPeriferico.Afinado.GradosEnciende,
+            "Sin histeresis el aviso titila en el umbral.");
+    }
+
+    [Test]
+    public void ElAroNoCreceHaciaFueraNiPisaAlVecino()
+    {
+        // Las dos piezas mas juntas del kit estan a 0.3253 m entre centros, o sea 2.5 cm entre
+        // bordes: un aro que creciera por fuera pasando de 1.17 radios pisaria al vecino, y
+        // dos aros contiguos se cruzarian. No es cuestion de gusto, es la distancia que hay.
+        var delKit = PadsDelKit();
+        Assert.IsNotEmpty(delKit, "No hay pads de kit en la escena.");
+
+        float masJuntos = float.MaxValue;
+        string par = "";
+        for (int i = 0; i < delKit.Length; i++)
+            for (int j = i + 1; j < delKit.Length; j++)
+            {
+                float d = Vector3.Distance(delKit[i].Center, delKit[j].Center);
+                if (d >= masJuntos) continue;
+                masJuntos = d;
+                par = $"{delKit[i].name}/{delKit[j].name}";
+            }
+
+        float radio = delKit[0].Radius;
+        float techo = (masJuntos - radio) / radio;
+        float maximo = Mathf.Max(AroDeNota.Afinado.RadioInicial,
+                                 AroDeNota.Afinado.RadioVeredicto);
+
+        Assert.LessOrEqual(maximo, techo,
+            $"El aro llega a {maximo:F2} radios y el techo es {techo:F2}: el par mas junto es "
+            + $"{par}, a {masJuntos:F4} m entre centros. Por encima del techo el aro pisa la "
+            + "piel del pad vecino y dos aros contiguos se cruzan.");
+    }
+
+    [Test]
     public void ElMarcadorSeApagaFueraDeTocando()
     {
         // FlujoApp ya tenia la linea escrita y corriendo; el campo estaba en cero, asi que el

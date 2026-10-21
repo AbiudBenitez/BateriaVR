@@ -117,8 +117,34 @@ public static class CablearJuegoDeRitmo
         for (int i = 0; i < padsSpawner.arraySize; i++)
             padsAros.GetArrayElementAtIndex(i).objectReferenceValue =
                 padsSpawner.GetArrayElementAtIndex(i).objectReferenceValue;
+        // EL AFINADO SE ESCRIBE, NO SE HEREDA DEL VALOR POR DEFECTO.
+        //
+        // Aquí se perdió una sesión con el visor puesto. El aro se rediseñó para cerrarse
+        // hacia dentro en 0.60 s, pero el componente ya estaba serializado en la escena con
+        // los números de la versión anterior —2.6 radios hacia fuera y anticipación 0—, y
+        // cambiar el valor por defecto en C# NO toca un componente ya serializado. En el visor
+        // el aro recorría sus doce centímetros en cincuenta milisegundos.
+        //
+        // Es el mismo defecto que ya costó los tamaños de texto. La única forma de garantizar
+        // un valor afinado es escribirlo desde aquí y comprobarlo con una prueba de escena.
+        Afinar(soAros, "radioInicial",         AroDeNota.Afinado.RadioInicial);
+        Afinar(soAros, "radioFinal",           AroDeNota.Afinado.RadioFinal);
+        Afinar(soAros, "radioVeredicto",       AroDeNota.Afinado.RadioVeredicto);
+        Afinar(soAros, "anticipacionSegundos", AroDeNota.Afinado.Anticipacion);
+        Afinar(soAros, "alfaInicial",          AroDeNota.Afinado.AlfaInicial);
+        Afinar(soAros, "alfaFinal",            AroDeNota.Afinado.AlfaFinal);
+        Afinar(soAros, "duracionVeredicto",    AroDeNota.Afinado.DuracionVeredicto);
+        Afinar(soAros, "duracionMiss",         AroDeNota.Afinado.DuracionMiss);
+        Afinar(soAros, "picoPerfect",          AroDeNota.Afinado.PicoPerfect);
+        Afinar(soAros, "picoGood",             AroDeNota.Afinado.PicoGood);
+        Afinar(soAros, "picoMiss",             AroDeNota.Afinado.PicoMiss);
+        Afinar(soAros, "grosor",               AroDeNota.Afinado.Grosor);
+
         soAros.ApplyModifiedPropertiesWithoutUndo();
-        hechos.Add($"aros: spawner y {padsAros.arraySize} pads");
+        hechos.Add($"aros: spawner, {padsAros.arraySize} pads y el afinado " +
+                   $"({AroDeNota.Afinado.RadioInicial:F2} -> " +
+                   $"{AroDeNota.Afinado.RadioFinal:F2} radios en " +
+                   $"{AroDeNota.Afinado.Anticipacion:F2} s)");
 
         // El aviso periférico: el borde de la visión se ilumina del lado de una pieza que
         // queda fuera del campo de visión. La cámara se deja VACÍA a propósito: en el editor
@@ -137,8 +163,23 @@ public static class CablearJuegoDeRitmo
         for (int i = 0; i < padsSpawner.arraySize; i++)
             padsAviso.GetArrayElementAtIndex(i).objectReferenceValue =
                 padsSpawner.GetArrayElementAtIndex(i).objectReferenceValue;
+        // El afinado del aviso se escribe por el mismo motivo que el del aro. Hoy los valores
+        // de la escena ya coinciden, porque el componente se creó con ellos; escribirlos es lo
+        // que impide que el próximo cambio de un valor por defecto se quede sin llegar.
+        Afinar(soAviso, "gradosEnciende",       AvisoPeriferico.Afinado.GradosEnciende);
+        Afinar(soAviso, "gradosApaga",          AvisoPeriferico.Afinado.GradosApaga);
+        Afinar(soAviso, "anticipacionSegundos", AvisoPeriferico.Afinado.Anticipacion);
+        Afinar(soAviso, "alfaMaximo",           AvisoPeriferico.Afinado.AlfaMaximo);
+        Afinar(soAviso, "subidaSegundos",       AvisoPeriferico.Afinado.Subida);
+        Afinar(soAviso, "bajadaSegundos",       AvisoPeriferico.Afinado.Bajada);
+        Afinar(soAviso, "minimoEncendido",      AvisoPeriferico.Afinado.MinimoEncendido);
+        Afinar(soAviso, "esperaEntreLados",     AvisoPeriferico.Afinado.EsperaEntreLados);
+
         soAviso.ApplyModifiedPropertiesWithoutUndo();
-        hechos.Add($"aviso periférico: spawner y {padsAviso.arraySize} pads");
+        hechos.Add($"aviso periférico: spawner, {padsAviso.arraySize} pads y el afinado " +
+                   $"({AvisoPeriferico.Afinado.GradosEnciende:F0}/" +
+                   $"{AvisoPeriferico.Afinado.GradosApaga:F0} grados, alfa " +
+                   $"{AvisoPeriferico.Afinado.AlfaMaximo:F2})");
 
         soMarc.FindProperty("aros").objectReferenceValue = aros;
         soMarc.ApplyModifiedPropertiesWithoutUndo();
@@ -179,6 +220,24 @@ public static class CablearJuegoDeRitmo
     }
 
         
+    /// Escribe un valor afinado en el componente serializado, avisando si estaba en otro.
+    ///
+    /// El aviso importa más que la escritura: significa que alguien cambió el número en el
+    /// inspector, o que el componente venía de una versión anterior del código.
+    static void Afinar(SerializedObject so, string campo, float valor)
+    {
+        var p = so.FindProperty(campo);
+        if (p == null)
+        {
+            Debug.LogWarning($"[CablearJuegoDeRitmo] el campo '{campo}' ya no existe en el " +
+                             "componente. Si se renombró, hay que renombrarlo también aquí.");
+            return;
+        }
+        if (!Mathf.Approximately(p.floatValue, valor))
+            Debug.Log($"[CablearJuegoDeRitmo] {campo}: {p.floatValue} -> {valor}");
+        p.floatValue = valor;
+    }
+
     /// Crea el panel del marcador a la altura del kit, o devuelve el que ya exista.
     ///
     /// Se ancla al KIT y en coordenadas de MUNDO, no al objeto del marcador.
