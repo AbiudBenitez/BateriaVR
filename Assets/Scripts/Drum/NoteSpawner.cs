@@ -32,6 +32,21 @@ public sealed class NoteSpawner : MonoBehaviour
     [SerializeField, Tooltip("Altura sobre el pad a la que nace la nota.")]
     float alturaDeSalida = 1.2f;
 
+    [SerializeField, Min(0f),
+     Tooltip("Altura a la que la nota DEJA de bajar, en metros. No llega hasta el pad a " +
+             "propósito: su último cuarto de segundo era su peor momento. Una bola de 8 cm " +
+             "posada a un centímetro de un disco de 30 tapa justo el aro que hay que leer, y " +
+             "ya no aporta nada que el aro no diga mejor. Lo que la esfera aporta —horizonte " +
+             "largo, visible en el aire cuando el pad no se ve— ocurre todo antes de eso.")]
+    float alturaMinima = 0.25f;
+
+    [SerializeField, Min(0.01f),
+     Tooltip("Segundos finales en los que la nota se encoge hasta desaparecer. Se encoge en " +
+             "vez de desvanecerse porque la escala no cuesta nada: desvanecer obligaría a un " +
+             "material transparente por nota y a un bloque de propiedades por instancia, o " +
+             "sea relleno y memoria por un efecto equivalente.")]
+    float desvanecerSegundos = 0.25f;
+
     [SerializeField, Min(8), Tooltip("Notas que pueden estar visibles a la vez. Se reservan en " +
                                      "Awake: instanciar en el camino del golpe produciría " +
                                      "caídas de frame, y una caída de frame es latencia.")]
@@ -56,6 +71,7 @@ public sealed class NoteSpawner : MonoBehaviour
     NoteMatcher.Pendiente[] pendientes;
     EnVuelo[] vuelo;
     Transform[] destino;          // pad de cada nota, resuelto una vez
+    Vector3[] escalaBase;         // tamaño original de cada cuerpo, para poder encogerlo
     int siguienteNota;
     bool arrancado;
 
@@ -104,6 +120,7 @@ public sealed class NoteSpawner : MonoBehaviour
 
         // Todo el pool se reserva aquí. A partir de este punto no se instancia nada.
         vuelo = new EnVuelo[capacidad];
+        escalaBase = new Vector3[capacidad];
         for (int i = 0; i < capacidad; i++)
         {
             GameObject go = prefabNota != null
@@ -121,6 +138,7 @@ public sealed class NoteSpawner : MonoBehaviour
             go.name = $"Nota{i:00}";
             go.SetActive(false);
             vuelo[i].cuerpo = go.transform;
+            escalaBase[i] = go.transform.localScale;
         }
     }
 
@@ -215,7 +233,14 @@ public sealed class NoteSpawner : MonoBehaviour
             }
 
             float t = Mathf.Clamp01((float)(restante / anticipacionSegundos));
-            vuelo[i].cuerpo.position = pad.position + pad.up * (alturaDeSalida * t);
+
+            // Baja de alturaDeSalida a alturaMinima, no a cero: el aro del pad se queda con
+            // el último cuarto de segundo, que es donde hace falta ver el pad entero.
+            float h = alturaMinima + (alturaDeSalida - alturaMinima) * t;
+            vuelo[i].cuerpo.position = pad.position + pad.up * h;
+
+            float enc = Mathf.Clamp01((float)(restante / desvanecerSegundos));
+            vuelo[i].cuerpo.localScale = escalaBase[i] * enc;
         }
     }
 

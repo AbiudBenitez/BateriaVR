@@ -120,6 +120,26 @@ public static class CablearJuegoDeRitmo
         soAros.ApplyModifiedPropertiesWithoutUndo();
         hechos.Add($"aros: spawner y {padsAros.arraySize} pads");
 
+        // El aviso periférico: el borde de la visión se ilumina del lado de una pieza que
+        // queda fuera del campo de visión. La cámara se deja VACÍA a propósito: en el editor
+        // el rig de XR no tiene todavía la cámara que usará el visor, y el componente toma
+        // Camera.main en su Awake, que es la que de verdad mira.
+        var aviso = Buscar<AvisoPeriferico>();
+        if (aviso == null)
+        {
+            aviso = marcador.gameObject.AddComponent<AvisoPeriferico>();
+            hechos.Add("AvisoPeriferico añadido: el borde avisa de las piezas fuera de vista");
+        }
+        var soAviso = new SerializedObject(aviso);
+        soAviso.FindProperty("spawner").objectReferenceValue = spawner;
+        var padsAviso = soAviso.FindProperty("pads");
+        padsAviso.arraySize = padsSpawner.arraySize;
+        for (int i = 0; i < padsSpawner.arraySize; i++)
+            padsAviso.GetArrayElementAtIndex(i).objectReferenceValue =
+                padsSpawner.GetArrayElementAtIndex(i).objectReferenceValue;
+        soAviso.ApplyModifiedPropertiesWithoutUndo();
+        hechos.Add($"aviso periférico: spawner y {padsAviso.arraySize} pads");
+
         soMarc.FindProperty("aros").objectReferenceValue = aros;
         soMarc.ApplyModifiedPropertiesWithoutUndo();
         hechos.Add($"marcador: spawner, reloj, texto propio ({texto.name}), globos");

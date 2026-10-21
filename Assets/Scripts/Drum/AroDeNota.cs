@@ -1,7 +1,14 @@
 using UnityEngine;
 
-/// Un aro por pad que se cierra sobre el borde a medida que llega su nota, y que al resolverse
-/// se pinta del color del veredicto.
+/// Un aro por pad que nace en el borde y se cierra HACIA DENTRO a medida que llega su nota, y
+/// que al resolverse vuelve a salir al borde pintado del color del veredicto.
+///
+/// VA HACIA DENTRO Y NO HACIA FUERA, QUE ES COMO LO HACE OSU, PORQUE EL KIT NO DEJA SITIO. Las
+/// dos piezas más juntas son el hi-hat y el tom alto: 0.3253 m entre centros, o sea 2.53 cm
+/// entre bordes. Un aro que creciera por fuera pisaría al vecino pasando de 1.17 radios, y dos
+/// aros contiguos se cruzarían entre sí. Hacia dentro hay 12.3 cm de recorrido limpio, que a
+/// 0.935 m del ojo son 6.4 grados de desplazamiento angular: tres veces más de lo que cabría
+/// por fuera.
 ///
 /// POR QUÉ, SIENDO QUE YA CAE UNA ESFERA. La esfera dice CUÁNDO pero vive 1.2 m por encima del
 /// pad, así que para leerla hay que mirar arriba y para golpear hay que mirar abajo. En un kit
@@ -23,19 +30,25 @@ public sealed class AroDeNota : MonoBehaviour
     DrumPad[] pads;
 
     [Header("Cuenta atrás")]
-    [SerializeField, Tooltip("Radio del que parte el aro, en radios del pad. Al llegar el " +
-                             "momento vale RadioFinal.")]
-    float radioInicial = 2.6f;
+    [SerializeField, Tooltip("Radio del que parte el aro, en radios del pad. 1.00 es el borde " +
+                             "mismo, donde PadVisual ya dibuja un aro fijo: la cuenta nace " +
+                             "encima de un punto de referencia que el jugador ya conoce.")]
+    float radioInicial = 1.00f;
 
-    [SerializeField, Tooltip("Radio al que se cierra, en radios del pad. 1.07 es el borde del " +
-                             "aro que PadVisual ya dibuja, así que el aro de la nota aterriza " +
-                             "exactamente encima y no a medio pad.")]
-    float radioFinal = 1.07f;
+    [SerializeField, Tooltip("Radio al que se cierra, en radios del pad.")]
+    float radioFinal = 0.18f;
 
-    [SerializeField, Min(0f), Tooltip("Segundos de cuenta atrás. En 0 toma la anticipación " +
-                                      "del spawner, de modo que el aro y la esfera que cae " +
-                                      "cuentan lo mismo y no se contradicen.")]
-    float anticipacionSegundos;
+    [SerializeField, Tooltip("Radio al que se dibuja el veredicto, en radios del pad. En el " +
+                             "borde: el aro se cierra hacia dentro y el veredicto vuelve a " +
+                             "salir al borde, de modo que son un solo gesto con dos extremos " +
+                             "nítidos.")]
+    float radioVeredicto = 1.00f;
+
+    [SerializeField, Min(0.05f),
+     Tooltip("Segundos de cuenta atrás. NO la anticipación del spawner. A 79.98 BPM la tarola " +
+             "cae en los pulsos 2 y 4, o sea cada 1.500 s: con los 1.5 s de la esfera su aro " +
+             "no se apagaría nunca y dejaría de significar algo. Regla: min(0.60, 0.8 x IOI).")]
+    float anticipacionSegundos = 0.60f;
 
     [SerializeField, Tooltip("Color del aro mientras cuenta. Frío a propósito: los tres " +
                              "veredictos son cálidos, así que esperar y haber resuelto no se " +
@@ -43,25 +56,45 @@ public sealed class AroDeNota : MonoBehaviour
     Color colorEspera = new Color(0.62f, 0.80f, 0.95f);
 
     [SerializeField, Range(0f, 1f), Tooltip("Opacidad del aro al empezar la cuenta.")]
-    float alfaInicial = 0.15f;
+    float alfaInicial = 0.35f;
 
     [SerializeField, Range(0f, 1f), Tooltip("Opacidad al llegar el momento del golpe.")]
-    float alfaFinal = 0.95f;
+    float alfaFinal = 1.00f;
 
     [Header("Veredicto")]
     [SerializeField] Color colorPerfect = new Color(0.40f, 0.85f, 0.55f);
     [SerializeField] Color colorGood    = new Color(0.96f, 0.70f, 0.51f);
     [SerializeField] Color colorMiss    = new Color(0.90f, 0.45f, 0.45f);
 
-    [SerializeField, Tooltip("Segundos que dura el borde pintado del veredicto.")]
-    float duracionVeredicto = 0.35f;
+    [SerializeField, Tooltip("Segundos del borde pintado en Perfect y Good. 0.25 no es " +
+                             "redondeo: es más que los 0.18 del destello blanco de DestelloPad, " +
+                             "así que el color sobrevive al lavado del blanco, y es un tercio " +
+                             "del pulso, así que se ha ido antes de que entre el aro siguiente.")]
+    float duracionVeredicto = 0.25f;
+
+    [SerializeField, Tooltip("Segundos del borde en Miss. Más largo y sostenido: un Miss por " +
+                             "omisión no trae destello de piel que lleve la mirada al pad, y " +
+                             "puede que el jugador no estuviera mirando ahí.")]
+    float duracionMiss = 0.45f;
+
+    [SerializeField, Range(0f, 1f),
+     Tooltip("Opacidad de cada veredicto: Perfect, Good, Miss. SON DISTINTAS A PROPOSITO. " +
+             "Verde, ámbar y rojo es la peor terna posible para la deuteranopía y la " +
+             "protanopía, que afectan a cerca del 8 % de los hombres. Con el brillo graduado " +
+             "el veredicto se distingue sin depender del tono.")]
+    float picoPerfect = 1.00f;
+
+    [SerializeField, Range(0f, 1f)] float picoGood = 0.55f;
+    [SerializeField, Range(0f, 1f)] float picoMiss = 0.40f;
 
     [Header("Trazo")]
     [SerializeField, Min(12), Tooltip("Segmentos del círculo. 48 ya no se ve poligonal a 50 cm.")]
     int segmentos = 48;
 
-    [SerializeField, Tooltip("Grosor del trazo, en metros.")]
-    float grosor = 0.012f;
+    [SerializeField, Tooltip("Grosor del trazo, en metros. Fino porque el aro se cierra hasta " +
+                             "2.7 cm de radio: un trazo de 1.2 cm a ese tamaño ya no es un aro, " +
+                             "es un disco.")]
+    float grosor = 0.005f;
 
     [SerializeField, Tooltip("A cuánto flota sobre el plano del pad, en metros. Sin esto el " +
                              "aro y la piel del pad quedan en el mismo plano y compiten por " +
@@ -75,6 +108,9 @@ public sealed class AroDeNota : MonoBehaviour
         public LineRenderer Linea;
         public int Cursor;                  // por dónde va este pad en las notas pendientes
         public float RestanteVeredicto;
+        public float DuracionVeredicto;
+        public float PicoVeredicto;
+        public bool SostenidoVeredicto;
         public Color ColorVeredicto;
     }
 
@@ -159,7 +195,13 @@ public sealed class AroDeNota : MonoBehaviour
         for (int i = 0; i < aros.Length; i++)
         {
             if (aros[i].Pad == null || aros[i].Pad.Pieza != pieza) continue;
-            aros[i].RestanteVeredicto = duracionVeredicto;
+            bool esMiss = v == HitJudge.Veredicto.Miss;
+            aros[i].DuracionVeredicto = esMiss ? duracionMiss : duracionVeredicto;
+            aros[i].RestanteVeredicto = aros[i].DuracionVeredicto;
+            aros[i].SostenidoVeredicto = esMiss;
+            aros[i].PicoVeredicto = v == HitJudge.Veredicto.Perfect ? picoPerfect
+                                  : v == HitJudge.Veredicto.Good    ? picoGood
+                                                                    : picoMiss;
             aros[i].ColorVeredicto = v == HitJudge.Veredicto.Perfect ? colorPerfect
                                    : v == HitJudge.Veredicto.Good    ? colorGood
                                                                      : colorMiss;
@@ -181,9 +223,7 @@ public sealed class AroDeNota : MonoBehaviour
             for (int i = 0; i < aros.Length; i++) aros[i].Cursor = 0;
         }
 
-        float cuenta = anticipacionSegundos > 0f
-            ? anticipacionSegundos
-            : spawner.AnticipacionSegundos;
+        float cuenta = Mathf.Max(0.05f, anticipacionSegundos);
 
         // dspTime se lee UNA vez por frame, como en todo el proyecto.
         double ahora = AudioSettings.dspTime;
@@ -198,10 +238,11 @@ public sealed class AroDeNota : MonoBehaviour
             if (a.RestanteVeredicto > 0f)
             {
                 a.RestanteVeredicto -= dt;
-                float k = Mathf.Clamp01(a.RestanteVeredicto / Mathf.Max(0.01f, duracionVeredicto));
+                float k = Mathf.Clamp01(a.RestanteVeredicto / Mathf.Max(0.01f, a.DuracionVeredicto));
                 var c = a.ColorVeredicto;
-                c.a = k * k;                // se mantiene vivo y se va de golpe al final
-                Dibujar(a, a.Pad.Radius * radioFinal, c);
+                // Sostenido en el Miss y con caída al final; en los otros dos se va solo.
+                c.a = a.PicoVeredicto * (a.SostenidoVeredicto ? Mathf.Clamp01(k / 0.25f) : k * k);
+                Dibujar(a, a.Pad.Radius * radioVeredicto, c);
                 continue;
             }
 
@@ -212,7 +253,7 @@ public sealed class AroDeNota : MonoBehaviour
             // aproximación de osu: un aro con aceleración obliga a aprender la curva antes de
             // poder leer el instante, y lo que se mide aquí es el ritmo, no la curva.
             float t = Mathf.Clamp01((float)((instante - ahora) / cuenta));
-            float radios = Mathf.Lerp(radioFinal, radioInicial, t);
+            float radios = Mathf.Lerp(radioFinal, radioInicial, t);   // t = 1 en el borde
             var color = colorEspera;
             color.a = Mathf.Lerp(alfaFinal, alfaInicial, t);
             Dibujar(a, a.Pad.Radius * radios, color);
