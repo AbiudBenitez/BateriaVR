@@ -65,7 +65,16 @@ public static class ConstruirClaroLowPoly
         var suelo = GameObject.CreatePrimitive(PrimitiveType.Plane);
         suelo.name = "Suelo";
         suelo.transform.SetParent(raiz.transform, false);
-        suelo.transform.localScale = Vector3.one * 6f;
+        // 140 m DE LADO, NO 60. Un Plane mide 10 unidades, asi que la escala 6 daba 60 m de
+        // lado: SETENTA METROS DE RADIO menos, treinta. Los arboles de fondo van de 26 a 48 m
+        // y las montanas de 44 a 61: la mayoria quedaba FUERA del suelo, plantada sobre el
+        // vacio.
+        //
+        // No se notaba como "falta suelo" porque a 1.55 m de altura el borde del plano cae
+        // justo en el horizonte: a 30 m de radio son 3.0 grados por debajo, una franja de
+        // cielo visible entre la hierba y los troncos. A 70 m son 1.27 grados, ya dentro de la
+        // banda donde la niebla esta saturada, asi que el borde deja de existir.
+        suelo.transform.localScale = Vector3.one * 14f;
         Object.DestroyImmediate(suelo.GetComponent<Collider>());
 
         // El suelo lleva el verde apagado de la paleta, no uno saturado. Un verde intenso
@@ -77,7 +86,7 @@ public static class ConstruirClaroLowPoly
         if (matSuelo.HasProperty("_Smoothness")) matSuelo.SetFloat("_Smoothness", 0.03f);
         AssetDatabase.CreateAsset(matSuelo, "Assets/Entorno/Bosque/SueloLowPoly.mat");
         suelo.GetComponent<Renderer>().sharedMaterial = matSuelo;
-        hechos.Add("suelo de 60 m, verde apagado");
+        hechos.Add("suelo de 140 m de lado (70 m de radio), verde apagado");
 
         // --- Árboles ---------------------------------------------------------------------
         var grupo = new GameObject("Arboles");
@@ -273,16 +282,31 @@ public static class ConstruirClaroLowPoly
         }
         else
         {
-            luz.transform.rotation = Quaternion.Euler(16f, 35f, 0f);
+            // 27 GRADOS DE ELEVACION, NO 16. La sombra de un objeto mide su altura por la
+            // cotangente del angulo: a 16 grados es 3.49 veces, a 27 son 1.96. A 16 grados
+            // cada baqueta tiraba una sombra de tres veces y media su largo cruzando el kit,
+            // y el propio kit sombreaba el suelo por delante del jugador.
+            luz.transform.rotation = Quaternion.Euler(27f, 35f, 0f);
             luz.color = new Color(1.00f, 0.90f, 0.76f);
             luz.intensity = 1.10f;
             RenderSettings.ambientSkyColor = new Color(0.44f, 0.49f, 0.57f);
             RenderSettings.ambientEquatorColor = new Color(0.39f, 0.39f, 0.36f);
             RenderSettings.ambientGroundColor = new Color(0.21f, 0.22f, 0.17f);
-            RenderSettings.fogDensity = 0.011f;
+            // 0.016, el mismo valor que la noche. Con niebla exponencial cuadratica el
+            // factor es exp(-(d*z)^2): a 0.011 el borde del suelo, a 70 m, quedaba al 42 por
+            // ciento de niebla y se veia. A 0.016 queda al 71 y las montanas de 44-61 m caen
+            // a medio velar, que es justo la bruma que el comentario de arriba pide.
+            RenderSettings.fogDensity = 0.016f;
         }
+        // LightShadows.Soft NO HACIA NADA EN EL VISOR hasta hoy: Mobile_RPAsset tenia
+        // m_SoftShadowsSupported en 0, que elimina las variantes de shader del filtrado suave,
+        // asi que URP caia a sombra dura sin avisar. En PC_RPAsset estaba en 1, o sea que en el
+        // simulador se veia suave y en el Quest no — la peor forma de un defecto.
         luz.shadows = LightShadows.Soft;
-        luz.shadowStrength = 0.70f;
+        // 0.50 y no 0.70. La sombra tiene que ser un tinte, no un agujero: a 0.70 un pad medio
+        // tapado por la sombra de la baqueta cambia de color, y el color del pad es la pista de
+        // que pieza es. Una sombra no debe competir con eso.
+        luz.shadowStrength = 0.50f;
 
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
