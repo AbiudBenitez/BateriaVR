@@ -315,10 +315,11 @@ public class EscenaCompletaTests
             "los veredictos. Con el factor 36 de TMP da 0.200, el mismo cuerpo que el "
             + "Indicador. Estaba en 0.05, que da 1.8: nueve veces mas grande");
 
-        Comprobar<RotuloTutorial>("tamano", 0.50f,
-            "el rotulo del tutorial. Va algo mayor que el Indicador porque esta mas lejos: "
-            + "vive medio metro por encima del kit, y a igual cuerpo el que esta lejos se ve "
-            + "menor");
+        Comprobar<RotuloTutorial>("tamano", 0.85f,
+            "el rotulo del tutorial. Subio de 0.50 a 0.85 cuando paso de colgar del bombo al "
+            + "sitio del marcador: de 0.50 m de los ojos a 0.87, o sea 1.7 veces mas lejos, y a "
+            + "igual cuerpo el que esta lejos se ve menor. El 0.50 era el valor validado en el "
+            + "visor, asi que el nuevo se escala desde ahi y no desde el default de la clase");
     }
 
     void Comprobar<T>(string campo, float esperado, string porque) where T : Component
@@ -366,5 +367,39 @@ public class EscenaCompletaTests
 
         Assert.IsEmpty(conDisco.ToArray(),
             "Estos pads del kit llevan un Disco de menu colgando.");
+    }
+
+    [Test]
+    public void ElMarcadorSeApagaFueraDeTocando()
+    {
+        // FlujoApp ya tenia la linea escrita y corriendo; el campo estaba en cero, asi que el
+        // marcador seguia visible durante el menu y el tutorial. Una intencion declarada y sin
+        // cablear no se nota en ninguna prueba de codigo, solo en el visor.
+        var flujo = Object.FindAnyObjectByType<FlujoApp>(FindObjectsInactive.Include);
+        Assert.IsNotNull(flujo, "No hay FlujoApp en la escena.");
+
+        var visible = new SerializedObject(flujo).FindProperty("marcadorVisible")
+                                                 .objectReferenceValue as GameObject;
+        Assert.IsNotNull(visible,
+            "FlujoApp.marcadorVisible esta sin cablear: el marcador no se apagara nunca.");
+
+        // Y NO PUEDE SER EL OBJETO DEL SCOREBOARD. Ese lleva AudioSource, MusicalClock,
+        // NoteSpawner y JudgePopup: apagarlo impide que la cancion arranque, y el sintoma
+        // -"TOCAR no hace nada"- no se parece en nada a la causa.
+        Assert.IsNull(visible.GetComponent<NoteSpawner>(),
+            $"'{visible.name}' lleva el NoteSpawner. Apagarlo deja el juego sin arrancar: hay "
+            + "que apagar el panel del texto, no el objeto que lo contiene todo.");
+        Assert.IsNull(visible.GetComponent<MusicalClock>(), $"'{visible.name}' lleva el reloj.");
+    }
+
+    [Test]
+    public void ElRotuloDelTutorialTieneAncla()
+    {
+        // Sin ancla cae en el origen, a ras de suelo, y Colocar() no se queja.
+        var rotulo = Object.FindAnyObjectByType<RotuloTutorial>(FindObjectsInactive.Include);
+        Assert.IsNotNull(rotulo, "No hay RotuloTutorial en la escena.");
+
+        var ancla = new SerializedObject(rotulo).FindProperty("ancla").objectReferenceValue;
+        Assert.IsNotNull(ancla, "El rotulo del tutorial no tiene ancla.");
     }
 }

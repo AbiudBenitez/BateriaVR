@@ -128,6 +128,11 @@ public sealed class TutorialRunner : DrumHitSink
         catch (System.Exception e)
         {
             Traza.Anota($"EXCEPCION en Comenzar: {e.GetType().Name}: {e.Message}");
+            // Y HAY QUE BORRAR EL ROTULO. Desde que comparte sitio con el marcador, dejarlo
+            // puesto significa que el texto muerto del tutorial queda solapado sobre la
+            // puntuacion de la partida siguiente. Cuando el rotulo vivia sobre el bombo, a 56
+            // cm de distancia, el solape no se veia y el descuido no costaba nada.
+            if (rotulo != null) rotulo.Mostrar(null);
             // Soltar el juego es imprescindible: si el tutorial muere y nadie avisa, el flujo
             // se queda esperando un evento que ya no va a llegar.
             SoltarElJuego();
@@ -144,6 +149,7 @@ public sealed class TutorialRunner : DrumHitSink
         if (pads == null || pads.Length == 0 || demostrador == null || padDeEnsayo == null)
         {
             Traza.Anota("tutorial ABORTA: le falta algo");
+            if (rotulo != null) rotulo.Mostrar(null);   // ver el aborto por excepción
             // Ya se avisó en Awake. Arrancar a medias dejaría al usuario esperando ante una
             // escena que no va a hacer nada; y si el juego quedó esperando señal, hay que
             // soltarlo o nadie lo arranca nunca.

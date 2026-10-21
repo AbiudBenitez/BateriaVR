@@ -65,15 +65,39 @@ public static class CablearTutorial
         var fantasma = host.GetComponent<BaquetaFantasma>() ?? host.AddComponent<BaquetaFantasma>();
         var rotulo = host.GetComponent<RotuloTutorial>() ?? host.AddComponent<RotuloTutorial>();
 
+        // EL ROTULO VA DONDE ESTA EL MARCADOR.
+        //
+        // Durante el tutorial el marcador esta apagado -no se puntua nada- y ese hueco es el
+        // sitio que el jugador ya tiene aprendido para leer. Antes el rotulo colgaba del bombo,
+        // que esta descentrado a la derecha: quedaba a 31 cm del eje y 45 cm mas cerca, o sea
+        // fuera del frente.
+        //
+        // Se ancla al panel en vez de copiarle la posicion: si el panel se mueve, el rotulo lo
+        // sigue sin que nadie tenga que acordarse de esto. Colocar() lee ancla.position, que
+        // sigue siendo valida con el panel desactivado, que es justo como estara.
+        var scoreboard = raices.SelectMany(g => g.GetComponentsInChildren<Scoreboard>(true))
+                               .FirstOrDefault();
+        var panelMarcador = scoreboard != null
+            ? new SerializedObject(scoreboard).FindProperty("texto").objectReferenceValue as Component
+            : null;
+
         var srot = new SerializedObject(rotulo);
-        srot.FindProperty("ancla").objectReferenceValue = ensayo.transform;
+        srot.FindProperty("ancla").objectReferenceValue =
+            panelMarcador != null ? panelMarcador.transform : ensayo.transform;
+        // Con el panel por ancla la altura es cero: su posicion YA es la buena. El 0.55 solo
+        // aplica al repliegue sobre el pad de ensayo.
+        srot.FindProperty("altura").floatValue = panelMarcador != null ? 0f : 0.55f;
         // EL TAMANO SE ESCRIBE AQUI, no se deja al valor por defecto de la clase.
         //
         // Cambiar un default en C# NO cambia los componentes ya serializados: la escena
         // conserva el valor de cuando el componente se anadio. Tres correcciones seguidas del
         // tamano del rotulo -0.045 a 0.30 a 0.60- no llegaron nunca a la escena, que seguia
         // en 0.045, y se pidieron tres pruebas en el visor de cambios que no existian.
-        srot.FindProperty("tamano").floatValue = 0.50f;
+        //
+        // Sube de 0.50 a 0.85 porque el rotulo pasa de 0.50 m de los ojos a 0.87: 1.7 veces mas
+        // lejos, y a igual cuerpo el que esta lejos se ve menor. El 0.50 es el unico valor
+        // validado en el visor, asi que se escala desde ahi y no desde el default de la clase.
+        srot.FindProperty("tamano").floatValue = 0.85f;
         srot.ApplyModifiedProperties();
 
         // Los veredictos, al tamano del Indicador de pad, que se valido como comodo de leer.

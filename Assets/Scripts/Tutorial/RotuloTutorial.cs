@@ -34,6 +34,18 @@ public sealed class RotuloTutorial : MonoBehaviour
 
     void Awake()
     {
+        // EL ANCLA SE VALIDA. Sin ella el rotulo cae en (0, altura, 0) —pegado al suelo, en el
+        // origen— y no lo dice nadie: el fallback de Colocar() es silencioso. Mientras el ancla
+        // era un pad del kit el descuido era casi inofensivo; desde que apunta al panel del
+        // marcador, que vive en otra rama de la jerarquia, basta que alguien reconstruya ese
+        // panel para dejar la referencia colgando.
+        //
+        // Es el mismo guardian que llevan DrumHitFanout, StickTracker y DrumVoice, y por la
+        // misma razon: en este proyecto los sintomas nunca se parecen a sus causas.
+        if (ancla == null)
+            Debug.LogError("[RotuloTutorial] Sin ancla. El rotulo va a aparecer en el suelo, en " +
+                           "el origen. Pasa 'Batería/Montar tutorial' para cablearlo.", this);
+
         var go = new GameObject("RotuloTutorial");
         go.transform.SetParent(transform, false);
 

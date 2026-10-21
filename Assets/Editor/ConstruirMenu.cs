@@ -209,6 +209,24 @@ public static class ConstruirMenu
         sf2.FindProperty("padIzquierdo").objectReferenceValue = opciones[0];
         sf2.FindProperty("padCentral").objectReferenceValue = opciones[1];
         sf2.FindProperty("padDerecho").objectReferenceValue = opciones[2];
+
+        // EL PANEL DEL MARCADOR, QUE SE APAGA FUERA DE TOCANDO.
+        //
+        // FlujoApp ya lo hacia: la linea esta escrita y corre en cada transicion. Lo que faltaba
+        // era pasarle el objeto, que estaba en cero. El tooltip del campo incluso decia ya que
+        // en el menu o en el tutorial el marcador es ruido visual. Era intencion declarada sin
+        // cablear.
+        //
+        // TIENE QUE SER EL PANEL, NO EL OBJETO DEL SCOREBOARD. Ese objeto lleva tambien
+        // AudioSource, MusicalClock, NoteSpawner y JudgePopup: apagarlo impediria que la cancion
+        // arrancase nunca, y el sintoma seria "TOCAR no hace nada", que no se parece a la causa.
+        // Es el mismo defecto que ya documenta el comentario del grupo de notas en FlujoApp.
+        var panelMarcador = marcador != null
+            ? new SerializedObject(marcador).FindProperty("texto").objectReferenceValue as Component
+            : null;
+        sf2.FindProperty("marcadorVisible").objectReferenceValue =
+            panelMarcador != null ? panelMarcador.gameObject : null;
+
         sf2.ApplyModifiedProperties();
 
         // El panel se ancla al kit: pegado a la camara estorbaria al mirar a otro lado.
