@@ -335,4 +335,36 @@ public class EscenaCompletaTests
                 + "'Bateria -> Montar tutorial'.");
         }
     }
+
+    [Test]
+    public void CadaPadDelKitTieneGeometriaDeBateria()
+    {
+        // Un pad sin PadVisual es un colisionador invisible: suena al golpearlo y no se ve.
+        // Paso tres veces: ConstruirKit reutilizaba pads que habian sido botones del menu, y
+        // esos traen un hijo Disco con su rotulo en vez de parche, aro y casco. Quitarles el
+        // componente PadDeMenu no lo arregla, porque el texto cuelga del Disco.
+        var sinGeometria = Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
+                                                             FindObjectsSortMode.None)
+            .Where(p => p.GetComponent<PadDeMenu>() == null)
+            .Where(p => p.GetComponent<PadVisual>() == null)
+            .Select(p => p.name);
+
+        Assert.IsEmpty(sinGeometria.ToArray(),
+            "Estos pads del kit no tienen PadVisual, asi que no tienen parche ni aro.");
+    }
+
+    [Test]
+    public void NingunPadDelKitLlevaLaFormaDelMenu()
+    {
+        // El Disco con rotulo es la forma de un boton. En un pad del kit significa que se
+        // reciclo un pad del menu, y el jugador ve la palabra SALIR escrita sobre un platillo.
+        var conDisco = Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
+                                                         FindObjectsSortMode.None)
+            .Where(p => p.GetComponent<PadDeMenu>() == null)
+            .Where(p => p.transform.Find("Disco") != null)
+            .Select(p => p.name);
+
+        Assert.IsEmpty(conDisco.ToArray(),
+            "Estos pads del kit llevan un Disco de menu colgando.");
+    }
 }

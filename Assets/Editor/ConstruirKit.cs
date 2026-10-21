@@ -75,6 +75,17 @@ public static class ConstruirKit
                                                           FindObjectsSortMode.None)
             .FirstOrDefault(p => p.GetComponent<PadVisual>() != null
                               && p.GetComponent<PadDeMenu>() == null);
+
+        if (plantilla == null)
+        {
+            EditorUtility.DisplayDialog("Construir kit",
+                "No encuentro ningun pad con PadVisual del que clonar los demas. Sin plantilla " +
+                "el kit saldria sin parches ni aros: siete colisionadores invisibles que suenan " +
+                "al golpearlos pero no se ven.\n\n" +
+                "Abre Cap04_Pad y comprueba que quede al menos un pad de bateria entero.",
+                "Vale");
+            return;
+        }
         if (plantilla == null)
         {
             EditorUtility.DisplayDialog("Batería",
@@ -102,11 +113,26 @@ public static class ConstruirKit
         //
         // Tambien se incluyen los inactivos: durante el menu el kit esta apagado, y no verlos
         // haria que una reconstruccion creara pads duplicados.
-        var existentes = Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
-                                                           FindObjectsSortMode.None)
+        var noDelMenu = Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
+                                                          FindObjectsSortMode.None)
             .Where(p => p.GetComponent<PadDeMenu>() == null)
             .ToList();
+
+        // UN PAD SIN PadVisual NO SE REUTILIZA: SE TIRA Y SE CLONA OTRO.
+        //
+        // Reutilizar conserva las referencias del pad y el PadVisual ya montado -eso es lo que
+        // lo hace valer la pena-, pero daba por hecho que el pad REUTILIZADO tiene PadVisual. Y
+        // los que venian de haber sido botones del menu no lo tienen: tienen un hijo Disco con
+        // su rotulo. Quitarles el componente PadDeMenu no basta, porque el texto que se ve
+        // cuelga del Disco, no del componente. Tres piezas se quedaron sin parche, sin aro y
+        // con la palabra TUTORIAL escrita encima.
+        //
+        // Los sanos van primero para que se reutilicen ellos; los roturos caen en los sobrantes
+        // y los borra el mismo bucle que ya limpiaba los duplicados.
+        var existentes = noDelMenu.Where(p => p.GetComponent<PadVisual>() != null).ToList();
         existentes.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+
+        var rotos = noDelMenu.Where(p => p.GetComponent<PadVisual>() == null).ToList();
 
         // Raíz común: permite mover el kit entero sin deshacer la disposición.
         var raiz = GameObject.Find("Kit");
@@ -178,7 +204,7 @@ public static class ConstruirKit
 
         // Los pads que sobran de una ejecución anterior. Sin esto la segunda pasada dejaba 11.
         int sobrantes = 0;
-        foreach (var viejo in existentes)
+        foreach (var viejo in existentes.Concat(rotos))
             if (!pads.Contains(viejo))
             {
                 Undo.DestroyObjectImmediate(viejo.gameObject);
