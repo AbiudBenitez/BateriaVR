@@ -179,6 +179,10 @@ public sealed class AvisoPeriferico : MonoBehaviour
 
         var shader = Shader.Find("Sprites/Default");
         if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+        // A la Traza por el mismo motivo que en AroDeNota: un shader que el APK no incluye
+        // funciona en el editor y devuelve null en el visor, y Debug.Log no llega al Quest.
+        if (shader == null)
+            Traza.Anota("[AvisoPeriferico] sin shader transparente en el APK: no se ve nada");
 
         panos = new[]
         {

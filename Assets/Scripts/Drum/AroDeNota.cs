@@ -155,6 +155,11 @@ public sealed class AroDeNota : MonoBehaviour
         // propiedad del componente y no del material, así que siete aros de siete colores
         // distintos no obligan a siete materiales.
         var shader = Shader.Find("Sprites/Default");
+        // A LA TRAZA, NO AL LOG. Shader.Find solo encuentra lo que el APK incluye, y un shader
+        // que falta funciona en el editor y devuelve null en el visor. Sin aviso por el unico
+        // canal que llega al Quest, el sintoma seria "los aros no salen" sin una sola pista.
+        if (shader == null)
+            Traza.Anota("[AroDeNota] Sprites/Default no esta en el APK: los aros no se ven");
         var material = shader != null ? new Material(shader) : null;
 
         aros = new Aro[pads.Length];
