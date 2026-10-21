@@ -152,8 +152,16 @@ public sealed class NoteSpawner : MonoBehaviour
             destino[i] = PadDe(notas[i].pieza);
 
             if (destino[i] == null)
+            {
+                // A la TRAZA, no solo al log: en el visor Debug.Log no llega a logcat, y este
+                // defecto se vivió justo así —tres cuartas partes de las notas sin indicador y
+                // ni una línea que lo dijera. El síntoma fue "el bombo perdió su guía".
+                Traza.Anota($"[NoteSpawner] nota {i} (beat {notas[i].beat}) pide " +
+                            $"'{(notas[i].pieza != null ? notas[i].pieza.name : "null")}' y " +
+                            "ningun pad la declara: no va a aparecer");
                 Debug.LogError($"[NoteSpawner] La nota {i} (beat {notas[i].beat}) pide una " +
                                "pieza que ningún pad declara. Esa nota no va a aparecer.", this);
+            }
         }
 
         siguienteNota = 0;

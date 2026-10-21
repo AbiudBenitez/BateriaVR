@@ -96,7 +96,6 @@ public static class ConstruirKit
         }
 
         var fanout = Object.FindAnyObjectByType<DrumHitFanout>();
-        var trackers = Object.FindObjectsByType<StickTracker>();
 
         Undo.SetCurrentGroupName("Construir kit de 7 piezas");
         int grupo = Undo.GetCurrentGroup();
@@ -190,17 +189,23 @@ public static class ConstruirKit
             pads.Add(pad);
         }
 
-        // Cada tracker tiene que conocer los seis pads o solo sonará el primero.
-        foreach (var t in trackers)
-        {
-            var so = new SerializedObject(t);
-            var arr = so.FindProperty("pads");
-            arr.arraySize = pads.Count;
-            for (int i = 0; i < pads.Count; i++)
-                arr.GetArrayElementAtIndex(i).objectReferenceValue = pads[i];
-            so.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(t);
-        }
+        // TODO el que guarde un DrumPad[] llamado "pads" se recablea aquí, no solo los
+        // trackers.
+        //
+        // POR QUÉ ES UN BARRIDO Y NO UNA LISTA DE COMPONENTES. Esta función movía las piezas
+        // de un objeto a otro en cada pasada —el pad que ayer era el crash hoy es el bombo— y
+        // solo volvía a cablear el StickTracker. Los demás consumidores conservaban
+        // referencias válidas a objetos que ya representaban otra pieza, así que nada aparecía
+        // roto: el NoteSpawner se quedó con cuatro pads y sin el bombo, y como resuelve el
+        // destino de cada nota por su Pieza, las notas de bombo se quedaron sin pad.
+        //
+        // El síntoma no se parecía a la causa, otra vez: no "falta un pad", sino "el bombo
+        // perdió su guía y ya no me marca cuando lo toco". Tres cuartas partes de las notas de
+        // la pista real son bombo o hi-hat, o sea que la canción se quedó casi sin indicador.
+        //
+        // Una lista de componentes a mano reproduce el defecto en cuanto alguien añada el
+        // octavo consumidor. El barrido no se puede olvidar de uno.
+        var recableados = RecablearConsumidores(plantilla.gameObject.scene, pads);
 
         // Los pads que sobran de una ejecución anterior. Sin esto la segunda pasada dejaba 11.
         int sobrantes = 0;
@@ -236,7 +241,8 @@ public static class ConstruirKit
         foreach (var (nombre, grados, radio, altura) in Disposicion)
             if (!faltantes.Contains(nombre))
                 msg.AppendLine($"  {nombre,-9} {grados,4:F0}°  r {radio:F2} m  altura {altura:F2} m");
-        msg.AppendLine($"\n{trackers.Length} StickTracker cableados a los {pads.Count} pads.");
+        msg.AppendLine($"\n{pads.Count} pads cableados en: " +
+                       (recableados.Count > 0 ? string.Join(", ", recableados) : "NADIE"));
         if (sobrantes > 0) msg.AppendLine($"{sobrantes} pad(s) sobrantes eliminados.");
         if (!string.IsNullOrEmpty(solapes))
         {
@@ -252,6 +258,40 @@ public static class ConstruirKit
 
         Debug.Log("[ConstruirKit]\n" + msg);
         EditorUtility.DisplayDialog("Batería", msg.ToString(), "Vale");
+    }
+
+    /// Rellena con los pads del kit todo campo `DrumPad[] pads` de la escena.
+    ///
+    /// Se reconoce por el tipo del elemento, no por el nombre del componente: así vale para
+    /// los que existen hoy y para los que vengan.
+    ///
+    /// El StickTracker queda igualmente con los siete y el menú le añade después sus botones,
+    /// que es el orden que ya tenía.
+    static System.Collections.Generic.List<string> RecablearConsumidores(
+        UnityEngine.SceneManagement.Scene escena,
+        System.Collections.Generic.List<DrumPad> pads)
+    {
+        var hechos = new System.Collections.Generic.List<string>();
+
+        foreach (var comp in escena.GetRootGameObjects()
+                                   .SelectMany(g => g.GetComponentsInChildren<MonoBehaviour>(true)))
+        {
+            if (comp == null) continue;                 // script perdido
+
+            var so = new SerializedObject(comp);
+            var arr = so.FindProperty("pads");
+            if (arr == null || !arr.isArray) continue;
+            if (arr.arrayElementType != "PPtr<$DrumPad>") continue;
+
+            arr.arraySize = pads.Count;
+            for (int i = 0; i < pads.Count; i++)
+                arr.GetArrayElementAtIndex(i).objectReferenceValue = pads[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(comp);
+            hechos.Add(comp.GetType().Name);
+        }
+
+        return hechos;
     }
 
     /// Devuelve los pares cuyos bordes quedan a menos de HolguraMinima, o cadena vacía.

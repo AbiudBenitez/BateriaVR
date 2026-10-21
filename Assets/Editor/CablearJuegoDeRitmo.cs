@@ -187,9 +187,14 @@ public static class CablearJuegoDeRitmo
     /// verdad se está tocando, sin depender de qué objeto se haya movido.
     static Vector3 AnclaDelPanel(Transform kit)
     {
+        // LOS BOTONES DEL MENU NO CUENTAN. Llevan DrumPad para poder golpearse, pero estan
+        // donde se lee un menu, no donde se toca: metidos en el promedio corrian el panel de
+        // sitio, y desde que el rotulo del tutorial se ancla a este panel, correrlo mueve dos
+        // cosas en vez de una.
         var pads = UnityEngine.SceneManagement.SceneManager.GetActiveScene()
             .GetRootGameObjects()
             .SelectMany(g => g.GetComponentsInChildren<DrumPad>(true))
+            .Where(p => p.GetComponent<PadDeMenu>() == null)
             .ToArray();
 
         if (pads.Length > 0)

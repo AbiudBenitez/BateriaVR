@@ -370,6 +370,78 @@ public class EscenaCompletaTests
     }
 
     [Test]
+    public void TodoConsumidorDePadsConoceElKitCompleto()
+    {
+        // ConstruirKit reparte las piezas entre los objetos pad, y en cada pasada el objeto
+        // que era el crash puede quedarse con el bombo. Un consumidor que guarde una lista
+        // vieja no apunta a nada roto —los objetos siguen vivos— pero le faltan piezas y le
+        // sobran otras. Nada se ve mal hasta que una nota pide una pieza que su lista no
+        // tiene.
+        var delKit = PadsDelKit();
+        Assert.IsNotEmpty(delKit, "No hay pads de kit en la escena.");
+
+        var reclamos = new System.Collections.Generic.List<string>();
+
+        foreach (var comp in Buscar<MonoBehaviour>())
+        {
+            if (comp == null) continue;
+
+            var arr = new SerializedObject(comp).FindProperty("pads");
+            if (arr == null || !arr.isArray) continue;
+            if (arr.arrayElementType != "PPtr<$DrumPad>") continue;
+
+            var tiene = Enumerable.Range(0, arr.arraySize)
+                .Select(i => arr.GetArrayElementAtIndex(i).objectReferenceValue as DrumPad)
+                .ToArray();
+
+            if (tiene.Any(p => p == null))
+                reclamos.Add($"{comp.GetType().Name}: tiene ranuras vacias");
+
+            var faltan = delKit.Where(p => !tiene.Contains(p)).Select(p => p.name).ToArray();
+            if (faltan.Length > 0)
+                reclamos.Add($"{comp.GetType().Name}: le faltan {string.Join(", ", faltan)}");
+        }
+
+        Assert.IsEmpty(reclamos.ToArray(),
+            "Estos componentes no conocen el kit entero. Pasa 'Bateria/Construir kit de 7 "
+            + "piezas', que los recablea todos:\n  " + string.Join("\n  ", reclamos));
+    }
+
+    [Test]
+    public void CadaNotaDelBeatmapTieneSuPad()
+    {
+        // La prueba que faltaba el 20-oct. El NoteSpawner resuelve el destino de cada nota
+        // buscando el pad cuya Pieza coincide, y se habia quedado con cuatro pads sin el
+        // bombo ni el hi-hat. En la pista real tres de cada cuatro notas son una de esas dos,
+        // asi que la cancion corria casi sin indicador: ni la nota que cae ni el veredicto
+        // sobre el pad, porque sin destino el veredicto se dibuja en el objeto del spawner.
+        var spawner = Object.FindAnyObjectByType<NoteSpawner>(FindObjectsInactive.Include);
+        Assert.IsNotNull(spawner, "No hay NoteSpawner en la escena.");
+
+        var so = new SerializedObject(spawner);
+        var bm = so.FindProperty("beatmap").objectReferenceValue as Beatmap;
+        Assert.IsNotNull(bm, "El NoteSpawner no tiene beatmap.");
+
+        var arr = so.FindProperty("pads");
+        var piezasConPad = Enumerable.Range(0, arr.arraySize)
+            .Select(i => arr.GetArrayElementAtIndex(i).objectReferenceValue as DrumPad)
+            .Where(p => p != null)
+            .Select(p => p.Pieza)
+            .ToArray();
+
+        var huerfanas = bm.NotasOrdenadas()
+            .Select(n => n.pieza)
+            .Distinct()
+            .Where(pieza => pieza == null || !piezasConPad.Contains(pieza))
+            .Select(pieza => pieza != null ? pieza.name : "(nota sin pieza)")
+            .ToArray();
+
+        Assert.IsEmpty(huerfanas,
+            $"El beatmap '{bm.name}' pide piezas que ningun pad del spawner declara: "
+            + string.Join(", ", huerfanas) + ". Esas notas no aparecen.");
+    }
+
+    [Test]
     public void ElMarcadorSeApagaFueraDeTocando()
     {
         // FlujoApp ya tenia la linea escrita y corriendo; el campo estaba en cero, asi que el
@@ -402,4 +474,12 @@ public class EscenaCompletaTests
         var ancla = new SerializedObject(rotulo).FindProperty("ancla").objectReferenceValue;
         Assert.IsNotNull(ancla, "El rotulo del tutorial no tiene ancla.");
     }
+
+    /// Los pads que son piezas de bateria: con geometria y sin ser botones del menu.
+    static DrumPad[] PadsDelKit()
+        => Object.FindObjectsByType<DrumPad>(FindObjectsInactive.Include,
+                                             FindObjectsSortMode.None)
+            .Where(p => p.GetComponent<PadDeMenu>() == null)
+            .Where(p => p.GetComponent<PadVisual>() != null)
+            .ToArray();
 }
