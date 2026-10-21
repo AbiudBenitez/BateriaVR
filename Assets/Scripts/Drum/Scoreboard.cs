@@ -22,6 +22,12 @@ public sealed class Scoreboard : DrumHitSink
                              "de ver lo que estás tocando.")]
     JudgePopup globos;
 
+    [SerializeField, Tooltip("Pinta el borde del pad con el color del veredicto. Va además " +
+                             "del texto, no en su lugar: el texto dice QUÉ y el borde dice " +
+                             "DÓNDE sin tapar nada, que es lo que el globo del bombo no puede " +
+                             "porque cae justo sobre el pad de encima.")]
+    AroDeNota aros;
+
     [Header("Ventanas, en milisegundos")]
     [SerializeField, Tooltip("Dentro de esto cuenta como Perfect. El valor por defecto es el " +
                              "criterio Go/No-Go del acta, y es seis veces el error medido del " +
@@ -149,6 +155,7 @@ public sealed class Scoreboard : DrumHitSink
 
         // El veredicto aparece donde el jugador ya está mirando: sobre el pad golpeado.
         if (globos != null) globos.Mostrar(v, hit.Pad.Center);
+        if (aros != null) aros.Veredicto(hit.Pad.Pieza, v);
 
         // Si se desborda la capacidad se deja de registrar en lugar de realocar: perder una
         // muestra de diagnóstico es preferible a falsear la medición con un tirón del
@@ -191,6 +198,7 @@ public sealed class Scoreboard : DrumHitSink
                 // NoteMatcher busca dentro de la ventana de Miss y HitJudge solo devuelve Miss
                 // FUERA de ella. El jugador fallaba y no veía nada.
                 if (globos != null) globos.Mostrar(HitJudge.Veredicto.Miss, spawner.PosicionDe(i));
+                if (aros != null) aros.Veredicto(pend[i].pieza, HitJudge.Veredicto.Miss);
             }
         }
 

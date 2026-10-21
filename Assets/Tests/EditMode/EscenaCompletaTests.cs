@@ -442,6 +442,25 @@ public class EscenaCompletaTests
     }
 
     [Test]
+    public void ElAroDeNotaEstaCableadoAlMarcador()
+    {
+        // El aro no se juzga a si mismo: el marcador le pasa el veredicto. Si este campo
+        // queda vacio, el aro cuenta atras perfectamente y JAMAS se pinta de ningun color,
+        // que es medio componente funcionando y ninguna prueba de codigo enterandose.
+        var aros = Object.FindAnyObjectByType<AroDeNota>(FindObjectsInactive.Include);
+        Assert.IsNotNull(aros, "No hay AroDeNota en la escena. Pasa 'Cablear juego de ritmo'.");
+
+        Assert.IsNotNull(new SerializedObject(aros).FindProperty("spawner").objectReferenceValue,
+            "El AroDeNota no tiene NoteSpawner: no sabria cuando empezar ninguna cuenta.");
+
+        var marcador = Object.FindAnyObjectByType<Scoreboard>(FindObjectsInactive.Include);
+        Assert.IsNotNull(marcador, "No hay Scoreboard en la escena.");
+        Assert.AreSame(aros,
+            new SerializedObject(marcador).FindProperty("aros").objectReferenceValue,
+            "El Scoreboard no apunta al AroDeNota, asi que el veredicto no llega al borde.");
+    }
+
+    [Test]
     public void ElMarcadorSeApagaFueraDeTocando()
     {
         // FlujoApp ya tenia la linea escrita y corriendo; el campo estaba en cero, asi que el

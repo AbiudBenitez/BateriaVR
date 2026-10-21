@@ -97,6 +97,30 @@ public static class CablearJuegoDeRitmo
             hechos.Add("JudgePopup añadido: el veredicto aparece sobre el pad golpeado");
         }
         soMarc.FindProperty("globos").objectReferenceValue = popup;
+
+        // El aro de cada pad: la cuenta atrás sobre el blanco y el veredicto en el borde.
+        //
+        // Los pads se copian DE LOS DEL SPAWNER, que es la lista que ConstruirKit mantiene al
+        // día. Volver a buscarlos aquí abriría una segunda fuente de verdad, que es justo el
+        // defecto que dejó al bombo sin pad: dos listas del mismo kit se desincronizan.
+        var aros = Buscar<AroDeNota>();
+        if (aros == null)
+        {
+            aros = marcador.gameObject.AddComponent<AroDeNota>();
+            hechos.Add("AroDeNota añadido: cuenta atrás y veredicto en el borde del pad");
+        }
+        var soAros = new SerializedObject(aros);
+        soAros.FindProperty("spawner").objectReferenceValue = spawner;
+        var padsSpawner = new SerializedObject(spawner).FindProperty("pads");
+        var padsAros = soAros.FindProperty("pads");
+        padsAros.arraySize = padsSpawner.arraySize;
+        for (int i = 0; i < padsSpawner.arraySize; i++)
+            padsAros.GetArrayElementAtIndex(i).objectReferenceValue =
+                padsSpawner.GetArrayElementAtIndex(i).objectReferenceValue;
+        soAros.ApplyModifiedPropertiesWithoutUndo();
+        hechos.Add($"aros: spawner y {padsAros.arraySize} pads");
+
+        soMarc.FindProperty("aros").objectReferenceValue = aros;
         soMarc.ApplyModifiedPropertiesWithoutUndo();
         hechos.Add($"marcador: spawner, reloj, texto propio ({texto.name}), globos");
 
