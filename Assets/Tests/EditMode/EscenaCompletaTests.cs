@@ -499,6 +499,12 @@ public class EscenaCompletaTests
         Igual("picoGood",             AroDeNota.Afinado.PicoGood);
         Igual("picoMiss",             AroDeNota.Afinado.PicoMiss);
         Igual("grosor",               AroDeNota.Afinado.Grosor);
+
+        var capas = so.FindProperty("capasPorPad");
+        Assert.IsNotNull(capas, "El campo 'capasPorPad' ya no existe en AroDeNota.");
+        Assert.AreEqual(AroDeNota.Afinado.Capas, capas.intValue,
+            "Sin capas suficientes la segunda de dos notas seguidas no se dibuja, y el bombo "
+            + "de 04_Rock_120 dobla a 250 ms.");
     }
 
     [Test]

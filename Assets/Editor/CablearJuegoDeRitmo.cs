@@ -139,6 +139,7 @@ public static class CablearJuegoDeRitmo
         Afinar(soAros, "picoGood",             AroDeNota.Afinado.PicoGood);
         Afinar(soAros, "picoMiss",             AroDeNota.Afinado.PicoMiss);
         Afinar(soAros, "grosor",               AroDeNota.Afinado.Grosor);
+        AfinarEntero(soAros, "capasPorPad",    AroDeNota.Afinado.Capas);
 
         soAros.ApplyModifiedPropertiesWithoutUndo();
         hechos.Add($"aros: spawner, {padsAros.arraySize} pads y el afinado " +
@@ -236,6 +237,21 @@ public static class CablearJuegoDeRitmo
         if (!Mathf.Approximately(p.floatValue, valor))
             Debug.Log($"[CablearJuegoDeRitmo] {campo}: {p.floatValue} -> {valor}");
         p.floatValue = valor;
+    }
+
+    /// Igual que Afinar, para un entero.
+    static void AfinarEntero(SerializedObject so, string campo, int valor)
+    {
+        var p = so.FindProperty(campo);
+        if (p == null)
+        {
+            Debug.LogWarning($"[CablearJuegoDeRitmo] el campo '{campo}' ya no existe en el " +
+                             "componente. Si se renombró, hay que renombrarlo también aquí.");
+            return;
+        }
+        if (p.intValue != valor)
+            Debug.Log($"[CablearJuegoDeRitmo] {campo}: {p.intValue} -> {valor}");
+        p.intValue = valor;
     }
 
     /// Crea el panel del marcador a la altura del kit, o devuelve el que ya exista.

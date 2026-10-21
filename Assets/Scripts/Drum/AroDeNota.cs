@@ -19,6 +19,18 @@ using UnityEngine;
 /// pad, y el texto del bombo cae justo donde está el pad de encima. Un color en el aro no
 /// puede taparle nada a nadie, porque ocupa el sitio que el pad ya ocupaba.
 ///
+/// VARIOS AROS A LA VEZ POR PAD, COMO SE ACUMULAN LOS CIRCULOS EN OSU. Un solo aro por pad
+/// deja invisible la segunda de dos notas seguidas, y los patrones de práctica las tienen: el
+/// bombo dobla a 375 ms en 02_Rock_80, a 300 en 03_Rock_100 y a 250 en 04_Rock_120. Con una
+/// cuenta de 0.60 s eso son TRES notas de bombo dentro de la ventana al mismo tiempo, y el
+/// jugador solo veía la primera — la segunda se adivinaba de memoria, no se leía.
+///
+/// Aquí la acumulación sale gratis y además dice más que en osu. Como el aro se cierra hacia
+/// dentro, la nota más próxima es el aro MÁS PEQUEÑO y la siguiente queda por fuera: dos
+/// círculos concéntricos de radio distinto son por sí mismos el orden en que hay que pegar. En
+/// osu los círculos se desplazan en diagonal para no taparse, que es una solución al solape y
+/// no una señal; aquí el radio ya lleva la información.
+///
 /// NO SE LLAMA HitRing: ese nombre ya es el historial circular de golpes, que no tiene nada que
 /// ver con un aro en el espacio.
 public sealed class AroDeNota : MonoBehaviour
@@ -69,6 +81,14 @@ public sealed class AroDeNota : MonoBehaviour
 
         /// Fino porque el aro se cierra hasta 2.7 cm de radio: 1.2 cm a ese tamaño es un disco.
         public const float Grosor = 0.005f;
+
+        /// Aros de cuenta atrás simultáneos por pad.
+        ///
+        /// La cuenta más corta entre dos notas de la misma pieza en todo el material es de 250
+        /// ms, el bombo de 04_Rock_120. Con una ventana de 0.60 s caben tres, así que CUATRO
+        /// deja un margen. Si algún día entra un patrón de semicorcheas a 120 —125 ms— harían
+        /// falta cinco, y el componente lo avisa por la Traza en vez de tragarse notas.
+        public const int Capas = 4;
     }
 
     [SerializeField, Tooltip("De aquí salen las notas pendientes y su instante.")]
@@ -139,6 +159,12 @@ public sealed class AroDeNota : MonoBehaviour
     [SerializeField, Min(12), Tooltip("Segmentos del círculo. 48 ya no se ve poligonal a 50 cm.")]
     int segmentos = 48;
 
+    [SerializeField, Min(1),
+     Tooltip("Cuentas atrás simultáneas por pad. El bombo de 04_Rock_120 dobla a 250 ms, así " +
+             "que en la ventana de 0.60 s caben tres notas suyas a la vez. Con una sola capa " +
+             "la segunda no se ve y hay que adivinarla de memoria.")]
+    int capasPorPad = Afinado.Capas;
+
     [SerializeField, Tooltip("Grosor del trazo, en metros. Fino porque el aro se cierra hasta " +
                              "2.7 cm de radio: un trazo de 1.2 cm a ese tamaño ya no es un aro, " +
                              "es un disco.")]
@@ -153,7 +179,8 @@ public sealed class AroDeNota : MonoBehaviour
     sealed class Aro
     {
         public DrumPad Pad;
-        public LineRenderer Linea;
+        public LineRenderer[] Capas;        // una cuenta atrás por nota próxima
+        public LineRenderer Veredicto;      // trazo propio: no compite con las cuentas
         public int Cursor;                  // por dónde va este pad en las notas pendientes
         public float RestanteVeredicto;
         public float DuracionVeredicto;
@@ -165,6 +192,7 @@ public sealed class AroDeNota : MonoBehaviour
     Aro[] aros;
     Vector2[] circulo;                      // círculo unitario, calculado una vez
     Vector3[] puntos;                       // buffer de escritura, se reutiliza cada frame
+    double[] proximas;                      // instantes de las notas próximas de un pad
     NoteMatcher.Pendiente[] ultimasPendientes;
 
     void Awake()
@@ -211,6 +239,7 @@ public sealed class AroDeNota : MonoBehaviour
             circulo[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
         }
         puntos = new Vector3[segmentos];
+        proximas = new double[Mathf.Max(1, capasPorPad)];
 
         // Un material compartido por todos los aros. El color va en el LineRenderer, que es
         // propiedad del componente y no del material, así que siete aros de siete colores
@@ -226,31 +255,49 @@ public sealed class AroDeNota : MonoBehaviour
         aros = new Aro[pads.Length];
         for (int i = 0; i < pads.Length; i++)
         {
-            var go = new GameObject("AroDeNota");
-            go.transform.SetParent(pads[i].transform, false);
-            go.transform.localPosition = Vector3.zero;
-            go.transform.localRotation = Quaternion.identity;
+            int cuantas = Mathf.Max(1, capasPorPad);
+            var capas = new LineRenderer[cuantas];
+            for (int c = 0; c < cuantas; c++)
+                capas[c] = Trazo(pads[i].transform, $"AroDeNota{c}", material);
 
-            var lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = false;       // sigue al pad si el calibrador mueve el kit
-            lr.loop = true;
-            lr.positionCount = segmentos;
-            lr.widthMultiplier = grosor;
-            lr.numCapVertices = 0;
-            lr.numCornerVertices = 0;
-            // Alineado a la vista, como el circulo de LimiteSeguro: un trazo de 1.2 cm
-            // tumbado en el plano del pad se ve de canto en cuanto bajas la cabeza, y de canto
-            // no se ve. Mirando a la camara se lee desde cualquier angulo.
-            lr.alignment = LineAlignment.View;
-            // El grosor NO cambia mientras el aro se cierra: un aro que adelgaza al acercarse
-            // se leeria como que se esta apagando, justo cuando mas dice.
-            if (material != null) lr.material = material;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            lr.enabled = false;
-
-            aros[i] = new Aro { Pad = pads[i], Linea = lr };
+            aros[i] = new Aro
+            {
+                Pad = pads[i],
+                Capas = capas,
+                // El veredicto lleva trazo PROPIO. Si reutilizara la capa 0, el color se
+                // comería la cuenta atrás de la nota siguiente justo en los patrones donde
+                // las notas van seguidas, que es cuando más falta hace verla.
+                Veredicto = Trazo(pads[i].transform, "AroVeredicto", material),
+            };
         }
+    }
+
+    /// Un trazo circular colgado del pad, apagado.
+    LineRenderer Trazo(Transform padre, string nombre, Material material)
+    {
+        var go = new GameObject(nombre);
+        go.transform.SetParent(padre, false);
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.identity;
+
+        var lr = go.AddComponent<LineRenderer>();
+        lr.useWorldSpace = false;       // sigue al pad si el calibrador mueve el kit
+        lr.loop = true;
+        lr.positionCount = segmentos;
+        // El grosor NO cambia mientras el aro se cierra: un aro que adelgaza al acercarse se
+        // leería como que se está apagando, justo cuando más dice.
+        lr.widthMultiplier = grosor;
+        lr.numCapVertices = 0;
+        lr.numCornerVertices = 0;
+        // Alineado a la vista, como el círculo de LimiteSeguro: un trazo de medio centímetro
+        // tumbado en el plano del pad se ve de canto en cuanto bajas la cabeza, y de canto no
+        // se ve. Mirando a la cámara se lee desde cualquier ángulo.
+        lr.alignment = LineAlignment.View;
+        if (material != null) lr.material = material;
+        lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        lr.receiveShadows = false;
+        lr.enabled = false;
+        return lr;
     }
 
     /// Pinta el borde del pad con el color del veredicto. Lo llama el marcador, que es quien
@@ -300,7 +347,9 @@ public sealed class AroDeNota : MonoBehaviour
             var a = aros[i];
             if (a.Pad == null) continue;
 
-            // El veredicto manda sobre la cuenta atrás: lo último que pasó es lo que importa.
+            // El veredicto va en su PROPIO trazo y no apaga las cuentas atrás. Antes las
+            // tapaba: en un patrón de bombos seguidos, acertar una nota borraba de la vista la
+            // siguiente durante un cuarto de segundo, que es justo cuando hay que verla.
             if (a.RestanteVeredicto > 0f)
             {
                 a.RestanteVeredicto -= dt;
@@ -308,21 +357,32 @@ public sealed class AroDeNota : MonoBehaviour
                 var c = a.ColorVeredicto;
                 // Sostenido en el Miss y con caída al final; en los otros dos se va solo.
                 c.a = a.PicoVeredicto * (a.SostenidoVeredicto ? Mathf.Clamp01(k / 0.25f) : k * k);
-                Dibujar(a, a.Pad.Radius * radioVeredicto, c);
-                continue;
+                Dibujar(a.Veredicto, a.Pad.Radius * radioVeredicto, c);
             }
+            else if (a.Veredicto.enabled) a.Veredicto.enabled = false;
 
-            double instante = ProximaNota(a.Pad.Pieza, ref a.Cursor, pend, ahora, cuenta);
-            if (instante < 0.0) { a.Linea.enabled = false; continue; }
+            // TODAS las notas próximas de este pad, no solo la primera. Como el aro se cierra
+            // hacia dentro, la más inminente es el aro más pequeño y las siguientes quedan por
+            // fuera: el radio es por sí mismo el orden en que hay que pegar.
+            int cuantas = Proximas(a.Pad.Pieza, ref a.Cursor, pend, ahora, cuenta, proximas);
 
-            // t va de 1 cuando aparece a 0 en el momento del golpe. Lineal, como el círculo de
-            // aproximación de osu: un aro con aceleración obliga a aprender la curva antes de
-            // poder leer el instante, y lo que se mide aquí es el ritmo, no la curva.
-            float t = Mathf.Clamp01((float)((instante - ahora) / cuenta));
-            float radios = Mathf.Lerp(radioFinal, radioInicial, t);   // t = 1 en el borde
-            var color = colorEspera;
-            color.a = Mathf.Lerp(alfaFinal, alfaInicial, t);
-            Dibujar(a, a.Pad.Radius * radios, color);
+            for (int c = 0; c < a.Capas.Length; c++)
+            {
+                if (c >= cuantas)
+                {
+                    if (a.Capas[c].enabled) a.Capas[c].enabled = false;
+                    continue;
+                }
+
+                // t va de 1 cuando aparece a 0 en el momento del golpe. Lineal, como el
+                // círculo de aproximación de osu: un aro con aceleración obliga a aprender la
+                // curva antes de poder leer el instante, y aquí se mide el ritmo, no la curva.
+                float t = Mathf.Clamp01((float)((proximas[c] - ahora) / cuenta));
+                float radios = Mathf.Lerp(radioFinal, radioInicial, t);   // t = 1 en el borde
+                var color = colorEspera;
+                color.a = Mathf.Lerp(alfaFinal, alfaInicial, t);
+                Dibujar(a.Capas[c], a.Pad.Radius * radios, color);
+            }
         }
     }
 
@@ -336,11 +396,35 @@ public sealed class AroDeNota : MonoBehaviour
     /// que es el plazo que el marcador se da para resolverla.
     const double ToleranciaSegundos = HitJudge.VentanaGoodMs / 1000.0;
 
+    /// Sólo la próxima, o -1 si no hay ninguna en la ventana.
+    ///
+    /// PARA PRUEBAS Y LECTURA, NO PARA EL CAMINO CALIENTE: reserva su propio arreglo. Update
+    /// usa Proximas con el buffer que ya tiene reservado desde Awake.
     public static double ProximaNota(DrumKitPiece pieza, ref int cursor,
                                      NoteMatcher.Pendiente[] pend, double ahora, float cuenta)
     {
-        if (pend == null || pieza == null) return -1.0;
+        var una = new double[1];
+        return Proximas(pieza, ref cursor, pend, ahora, cuenta, una) > 0 ? una[0] : -1.0;
+    }
 
+    /// Escribe en `destino` los instantes de las próximas notas de `pieza` que caen dentro de
+    /// la cuenta atrás, en orden, y devuelve cuántas. Como mucho `destino.Length`.
+    ///
+    /// EL BUFFER LO PONE QUIEN LLAMA. Devolver una lista asignaría memoria en cada frame, y en
+    /// este proyecto eso está prohibido por una razón medida: el recolector de basura produce
+    /// caídas de fotograma, y una caída de fotograma es latencia.
+    ///
+    /// Si hay MÁS notas de las que caben, el resto se descarta y queda constancia: es
+    /// preferible a tragárselas en silencio, porque el síntoma sería «la tercera nota no se
+    /// ve» y es exactamente el defecto que estas capas vienen a arreglar.
+    public static int Proximas(DrumKitPiece pieza, ref int cursor,
+                               NoteMatcher.Pendiente[] pend, double ahora, float cuenta,
+                               double[] destino)
+    {
+        if (pend == null || pieza == null || destino == null || destino.Length == 0) return 0;
+
+        // El cursor sólo avanza. Las notas vienen ordenadas por tiempo, de modo que una vez
+        // pasada una nota -o descartada por ser de otra pieza- no hay que volver a mirarla.
         while (cursor < pend.Length)
         {
             ref var p = ref pend[cursor];
@@ -350,19 +434,38 @@ public sealed class AroDeNota : MonoBehaviour
             // veredicto hasta 60 ms despues: cuatro fotogramas en blanco justo en el golpe.
             // Se mantiene cerrado hasta que el marcador resuelva la nota o expire la ventana.
             if (p.juzgada || p.tiempo < ahora - ToleranciaSegundos) { cursor++; continue; }
-            return p.tiempo - ahora <= cuenta ? p.tiempo : -1.0;
+            break;
         }
-        return -1.0;
+
+        int cuantas = 0;
+        for (int i = cursor; i < pend.Length; i++)
+        {
+            if (pend[i].pieza != pieza) continue;
+            if (pend[i].juzgada) continue;
+            if (pend[i].tiempo < ahora - ToleranciaSegundos) continue;
+            // Ordenadas por tiempo: la primera que se sale de la ventana cierra la búsqueda.
+            if (pend[i].tiempo - ahora > cuenta) break;
+
+            if (cuantas == destino.Length)
+            {
+                Traza.Anota($"[AroDeNota] mas de {destino.Length} notas de " +
+                            $"'{pieza.name}' en la ventana de {cuenta:F2} s: la siguiente no " +
+                            "se dibuja. Sube capasPorPad.");
+                break;
+            }
+            destino[cuantas++] = pend[i].tiempo;
+        }
+        return cuantas;
     }
 
-    void Dibujar(Aro a, float radio, Color color)
+    void Dibujar(LineRenderer linea, float radio, Color color)
     {
         for (int i = 0; i < segmentos; i++)
             puntos[i] = new Vector3(circulo[i].x * radio, altura, circulo[i].y * radio);
 
-        a.Linea.SetPositions(puntos);
-        a.Linea.startColor = a.Linea.endColor = color;
-        if (!a.Linea.enabled) a.Linea.enabled = true;
+        linea.SetPositions(puntos);
+        linea.startColor = linea.endColor = color;
+        if (!linea.enabled) linea.enabled = true;
     }
 
     /// Para el cableador de editor y para las pruebas.
