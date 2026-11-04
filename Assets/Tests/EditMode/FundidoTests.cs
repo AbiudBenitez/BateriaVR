@@ -133,6 +133,22 @@ public class FundidoTests
     }
 
     [Test]
+    public void AbriendoConFundidoDeCeroAcabaTransparenteYNoNegro()
+    {
+        // LA LAGUNA QUE DEJABA LA PRUEBA DE ARRIBA: solo cubria Cerrando. En Abriendo, un corte
+        // seco es el caso donde el orden de las comprobaciones decide el resultado: si se mira
+        // "u <= 0" antes que "u >= fundido", con los dos a cero gana el primero y la cortinilla
+        // se queda NEGRA para siempre con la escena detras. No hay division entre cero que
+        // delate el error: devuelve 1 tranquilamente.
+        var f = new Fundido(Fundido.Sentido.Abriendo, 0f, T);
+        Assert.AreEqual(T, f.Total, 1e-4f);
+        Assert.AreEqual(1f, f.Alfa(0f), 1e-4f, "Arranca en negro, que es para lo que existe.");
+        Assert.AreEqual(0f, f.Alfa(f.Total), 1e-4f,
+            "Sin fundido la escena aparece de golpe, pero APARECE.");
+        Assert.IsTrue(f.Termino(f.Total));
+    }
+
+    [Test]
     public void UnTextoDeCeroSegundosSigueSiendoValido()
     {
         // La bienvenida podria no querer texto. No tiene que reventar ni dejar el alfa colgado.

@@ -55,13 +55,18 @@ public class LecturaTests
     [Test]
     public void UnaFraseLargaPasaDeCuatroSegundos()
     {
-        // La presentacion del paso 4, que es la mas larga del tutorial: doce palabras.
+        // La presentacion del paso 4, que es la mas larga del tutorial: trece palabras.
+        //
+        // Decian doce, y las conte a mano mal: son trece. La implementacion estaba bien y esta
+        // prueba era la equivocada, que es justo el caso en el que NO se toca la asercion para
+        // que pase. Lo que se corrige es el dato -el conteo-, no lo que la prueba afirma: que
+        // una frase asi pasa de cuatro segundos.
         const string frase = "Puedes golpear con tres fuerzas distintas: suave, medio y fuerte. "
                            + "Prueba cada una.";
-        Assert.AreEqual(12, Lectura.Palabras(frase));
+        Assert.AreEqual(13, Lectura.Palabras(frase));
         Assert.Greater(Lectura.Segundos(frase), 4f,
             "En menos de cuatro segundos no se lee, y el plazo del intento arranca despues.");
-        Assert.AreEqual(12 * Lectura.SegundosPorPalabra, Lectura.Segundos(frase), 1e-4f);
+        Assert.AreEqual(13 * Lectura.SegundosPorPalabra, Lectura.Segundos(frase), 1e-4f);
     }
 
     [Test]

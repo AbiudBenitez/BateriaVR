@@ -88,7 +88,19 @@ public static class DisposicionKit
     /// Elevaciones desde los ojos, a 1.55 m:
     ///     Crash −41.5 · HiHat y Platillo −39.2 · TomBajo −52.8
     ///     TomAlto, Tarola y Bombo −57.7
-    public static Puesto[] Completa() => throw new NotImplementedException();
+    public static Puesto[] Completa()
+    {
+        return new[]
+        {
+            new Puesto { Pieza = "Crash",    Grados = -79f, Radio = 0.60f, Altura = 1.02f },
+            new Puesto { Pieza = "HiHat",    Grados = -47f, Radio = 0.60f, Altura = 1.06f },
+            new Puesto { Pieza = "TomAlto",  Grados = -39f, Radio = 0.50f, Altura = 0.76f },
+            new Puesto { Pieza = "Tarola",   Grados =   0f, Radio = 0.50f, Altura = 0.76f },
+            new Puesto { Pieza = "Bombo",    Grados =  39f, Radio = 0.50f, Altura = 0.76f },
+            new Puesto { Pieza = "Platillo", Grados =  47f, Radio = 0.60f, Altura = 1.06f },
+            new Puesto { Pieza = "TomBajo",  Grados =  79f, Radio = 0.60f, Altura = 0.76f },
+        };
+    }
 
     /// La disposición para las piezas que pida una canción, en el orden del kit.
     ///
@@ -98,16 +110,74 @@ public static class DisposicionKit
     /// Una pieza que no está en `Orden` se queja CON SU NOMBRE: un beatmap que nombra una pieza
     /// desconocida es un defecto, y descartarla en silencio dejaría una nota sin pad al que
     /// viajar. Las repetidas se cuentan una vez.
-    public static Puesto[] Para(IEnumerable<string> piezas) => throw new NotImplementedException();
+    public static Puesto[] Para(IEnumerable<string> piezas)
+    {
+        string[] ordenadas = EnOrdenDelKit(piezas);
+        int n = ordenadas.Length;
+        var puestos = new Puesto[n];
+
+        if (n <= MaximoEnUnaFila)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                puestos[i] = new Puesto
+                {
+                    Pieza = ordenadas[i],
+                    Grados = (i - (n - 1) / 2f) * PasoEnUnaFila,
+                    Radio = RadioEnUnaFila,
+                    Altura = AlturaEnUnaFila,
+                };
+            }
+
+            return puestos;
+        }
+
+        Puesto[] completa = Completa();
+        int siguiente = 0;
+        for (int i = 0; i < completa.Length; i++)
+        {
+            if (completa[i].Pieza != ordenadas[siguiente])
+                continue;
+
+            puestos[siguiente] = completa[i];
+            siguiente++;
+            if (siguiente == n)
+                break;
+        }
+
+        return puestos;
+    }
 
     /// Las piezas ordenadas según `Orden`, sin repetir. Se queja igual ante una desconocida.
     public static string[] EnOrdenDelKit(IEnumerable<string> piezas)
-        => throw new NotImplementedException();
+    {
+        var pedidas = new HashSet<string>();
+        foreach (string pieza in piezas)
+        {
+            if (Array.IndexOf(Orden, pieza) < 0)
+                throw new ArgumentException($"Pieza desconocida: '{pieza}'.", nameof(piezas));
+
+            pedidas.Add(pieza);
+        }
+
+        var ordenadas = new List<string>(pedidas.Count);
+        foreach (string pieza in Orden)
+        {
+            if (pedidas.Contains(pieza))
+                ordenadas.Add(pieza);
+        }
+
+        return ordenadas.ToArray();
+    }
 
     /// Posición en el mundo de un puesto, con el `XR Origin` en (0,0,0).
     ///
     /// Es la misma cuenta que hacía `ConstruirKit`: la distancia que importa es la que separa el
     /// pad del `XR Origin`, no la posición del pad sola. Dejar el origen en cero y colocar los
     /// pads relativos fue lo que resolvió el pad que quedaba a 1.43 m.
-    public static Vector3 Centro(in Puesto p) => throw new NotImplementedException();
+    public static Vector3 Centro(in Puesto p)
+    {
+        float rad = p.Grados * Mathf.Deg2Rad;
+        return new Vector3(Mathf.Sin(rad) * p.Radio, p.Altura, Mathf.Cos(rad) * p.Radio);
+    }
 }
