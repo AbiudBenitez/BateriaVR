@@ -32,6 +32,11 @@ public sealed class FlujoApp : MonoBehaviour
     [SerializeField] Scoreboard marcador;
     [SerializeField] PanelResultados panel;
 
+    [SerializeField, Tooltip("La pantalla en negro de la bienvenida y de la despedida. Si falta, " +
+                             "la aplicación arranca y termina de golpe: funciona, pero no tiene " +
+                             "principio ni final.")]
+    Cortinilla cortinilla;
+
     [Header("Pads que cambian de papel en resultados")]
     [SerializeField, Tooltip("El pad que en el menú dice TUTORIAL y en resultados OTRA VEZ.")]
     PadDeMenu padIzquierdo;
@@ -44,6 +49,14 @@ public sealed class FlujoApp : MonoBehaviour
 
     EstadoApp.Estado estado;
 
+    /// Si el tutorial ya se vio. Se lee UNA VEZ, en Start, porque es la marca en disco y leerla
+    /// otra vez al salir de la bienvenida la daría por buena justo despues de que el tutorial la
+    /// escribiera.
+    bool tutorialVisto;
+
+    /// Si la salida ya volcó. Evita el segundo archivo de traza por sesión: ver OnApplicationQuit.
+    bool volcadoEnLaSalida;
+
     void Awake()
     {
         Exigir(kit, "kit");
@@ -53,6 +66,7 @@ public sealed class FlujoApp : MonoBehaviour
         Exigir(spawner, "spawner");
         Exigir(marcador, "marcador");
         Exigir(panel, "panel");
+        Exigir(cortinilla, "cortinilla");
     }
 
     void Exigir(Object obj, string nombre)
@@ -67,8 +81,11 @@ public sealed class FlujoApp : MonoBehaviour
         if (menuPads != null) menuPads.Pedido += AlPedir;
         if (tutorial != null) tutorial.Terminado += AlTerminarTutorial;
 
-        bool visto = System.IO.File.Exists(ArranqueTutorial.RutaDeLaMarca);
-        Entrar(EstadoApp.Arranque(visto));
+        tutorialVisto = System.IO.File.Exists(ArranqueTutorial.RutaDeLaMarca);
+
+        // SIEMPRE SE ENTRA POR LA BIENVENIDA, se haya visto el tutorial o no. A dónde se va
+        // después lo decide EstadoApp.Arranque cuando la cortinilla acaba de abrirse.
+        Entrar(EstadoApp.Estado.Bienvenida);
     }
 
     void OnDestroy()
@@ -97,7 +114,16 @@ public sealed class FlujoApp : MonoBehaviour
     }
 
     void OnApplicationPause(bool pausada) { if (pausada) Traza.Volcar(); }
-    void OnApplicationQuit() => Traza.Volcar();
+
+    /// SOLO SI LA SALIDA NO VOLCÓ YA. `Traza.Volcar` escribe un archivo con la fecha en el
+    /// nombre, así que llamarlo dos veces en una sesión deja dos trazas y la de antes es un
+    /// subconjunto de la otra: quien las saca con `scripts/quest.sh pull` tiene que adivinar
+    /// cuál mirar. El precio es perder los 2.3 s de anotaciones de la cortinilla, que no dicen
+    /// nada que no se sepa.
+    void OnApplicationQuit()
+    {
+        if (!volcadoEnLaSalida) Traza.Volcar();
+    }
 
     void Disparar(EstadoApp.Evento evento)
     {
@@ -142,8 +168,13 @@ public sealed class FlujoApp : MonoBehaviour
                 MostrarResultados();
                 break;
 
+            case EstadoApp.Estado.Bienvenida:
+                if (cortinilla != null) cortinilla.Abrir(AlAbrirseLaCortinilla);
+                else AlAbrirseLaCortinilla();
+                break;
+
             case EstadoApp.Estado.Saliendo:
-                Salir();
+                Despedirse();
                 break;
         }
     }
@@ -176,6 +207,35 @@ public sealed class FlujoApp : MonoBehaviour
         int acertadas = marcador.Perfect + marcador.Good;
         int totales = acertadas + marcador.Miss;
         panel.Pintar(acertadas, totales, marcador.PrecisionMs, marcador.ConstanciaMs);
+    }
+
+    /// La bienvenida terminó: aquí se decide si se va al tutorial o al menú.
+    ///
+    /// LA ÚNICA REGLA QUE DEPENDE DE ALGO EXTERNO SIGUE VIVIENDO EN `EstadoApp.Arranque`, y la
+    /// tabla de transiciones se queda siendo datos. Por eso `Bienvenida` sale por dos eventos
+    /// distintos y no por uno: un evento «PedirLoQueToque» habría metido el disco duro en la
+    /// tabla, que es justo lo que se puede probar sin escena.
+    void AlAbrirseLaCortinilla()
+    {
+        bool alTutorial = EstadoApp.Arranque(tutorialVisto) == EstadoApp.Estado.Tutorial;
+        Disparar(alTutorial ? EstadoApp.Evento.PedirTutorial : EstadoApp.Evento.PedirMenu);
+    }
+
+    /// La despedida: primero se guarda, después se funde.
+    ///
+    /// EL ORDEN ES EL PUNTO. Entre este fotograma y el `Quit()` hay 2.3 s en los que Android
+    /// puede matar el proceso, y sería en la salida limpia —la que más veces va a ocurrir en
+    /// QT.8— donde se perdería el registro. `TutorialRunner` y `Traza` escribían en
+    /// `OnApplicationQuit`, que con la cortinilla de por medio llega demasiado tarde.
+    void Despedirse()
+    {
+        volcadoEnLaSalida = true;
+        if (tutorial != null) tutorial.VolcarAhora();
+        Traza.Anota("saliendo: vuelco antes de fundir");
+        Traza.Volcar();
+
+        if (cortinilla != null) cortinilla.Cerrar(Salir);
+        else Salir();
     }
 
     static void Salir()

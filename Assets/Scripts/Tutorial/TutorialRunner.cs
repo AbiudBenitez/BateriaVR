@@ -616,6 +616,17 @@ public sealed class TutorialRunner : DrumHitSink
 
     bool volcado;
 
+    /// Vuelca ya, sin esperar a OnApplicationQuit.
+    ///
+    /// LO LLAMA FlujoApp AL ENTRAR EN Saliendo. Con la cortinilla de por medio, entre que el
+    /// usuario pide salir y el Quit() real pasan 2.3 segundos en los que Android puede matar el
+    /// proceso, y OnApplicationQuit no se ejecuta cuando eso ocurre: se perderia el registro del
+    /// tutorial justo en la salida limpia, que es la que mas veces va a ocurrir en QT.8.
+    ///
+    /// El guardia `volcado` hace que la llamada de OnApplicationQuit que viene despues no
+    /// escriba un segundo archivo.
+    public void VolcarAhora() => VolcarSiHayAlgo();
+
     void VolcarSiHayAlgo()
     {
         if (volcado || guion == null) return;
