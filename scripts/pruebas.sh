@@ -87,13 +87,26 @@ if [ "$FALLARON" -gt 0 ]; then
   echo
   echo "Fallaron:"
   # El nombre y el mensaje de cada caso fallido, que es lo unico que hace falta para arreglarlo.
-  awk '/<test-case/ && /result="Failed"/ {
-         if (match($0, /name="[^"]*"/)) {
-           n = substr($0, RSTART + 6, RLENGTH - 7); print "  - " n }
-       }
-       /<message>/ { sub(/.*<message>/, ""); sub(/<\/message>.*/, "");
-                     gsub(/&#xD;|&#xA;/, " "); if (length($0) > 2) print "      " $0 }' \
-      "$RESULTADOS"
+  #
+  # SOLO DE LOS CASOS. Los nodos <test-suite> fallidos traen su propio <message> -"One or more
+  # child tests had errors"- y sin filtrar aparecian tres veces encima del primer fallo real,
+  # que es justo donde se mira primero.
+  awk '
+    /<test-case/ {
+      caso = 0
+      if ($0 ~ /result="Failed"/) {
+        caso = 1; dicho = 0
+        if (match($0, /name="[^"]*"/)) print "  - " substr($0, RSTART + 6, RLENGTH - 7)
+      }
+      next
+    }
+    /<test-suite/ { caso = 0; next }
+    caso && !dicho && /<message>/ {
+      sub(/.*<message>/, ""); sub(/<\/message>.*/, "")
+      gsub(/<!\[CDATA\[|\]\]>/, ""); gsub(/&#xD;|&#xA;/, " ")
+      gsub(/^[ \t]+|[ \t]+$/, "")
+      if (length($0) > 1) { print "      " $0; dicho = 1 }
+    }' "$RESULTADOS"
   echo
   echo "XML completo: $RESULTADOS"
   exit 1
