@@ -533,7 +533,7 @@ public sealed class TutorialRunner : DrumHitSink
             {
                 if (n == 1)
                 {
-                    rotulo.Mostrar(Apertura);
+                    rotulo.Mostrar(Renglones.Partir(Apertura));
                     yield return new WaitForSeconds(Lectura.Segundos(Apertura));
                 }
                 else
@@ -551,8 +551,13 @@ public sealed class TutorialRunner : DrumHitSink
                 // Se cuenta la presentación y no el «4 de 4» de arriba: el número se mira de un
                 // golpe, no se lee, y cobrarle un segundo de lectura alargaría los cuatro pasos
                 // por tres palabras que nadie deletrea.
+                // EN VARIOS RENGLONES, NO EN UNA LINEA. Reportado con el visor puesto: una
+                // frase de trece palabras en una sola linea obliga a barrer la cabeza de lado a
+                // lado, y el rotulo mira a la camara, asi que el texto se mueve con ella. Los
+                // segundos se siguen contando sobre la frase y no sobre el reparto: las palabras
+                // son las mismas.
                 string presentacion = PresentacionDe(paso);
-                rotulo.Mostrar($"{n} de 4\n{presentacion}");
+                rotulo.Mostrar($"{n} de 4\n{Renglones.Partir(presentacion)}");
                 yield return new WaitForSeconds(Lectura.Segundos(presentacion));
             }
             else if (!esPasoNuevo)
@@ -576,7 +581,7 @@ public sealed class TutorialRunner : DrumHitSink
 
         if (rotulo != null)
         {
-            rotulo.Mostrar(Cierre);
+            rotulo.Mostrar(Renglones.Partir(Cierre));
             yield return new WaitForSeconds(Lectura.Segundos(Cierre));
             rotulo.Mostrar(null);
         }
