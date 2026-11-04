@@ -37,15 +37,30 @@ public sealed class FlujoApp : MonoBehaviour
                              "principio ni final.")]
     Cortinilla cortinilla;
 
-    [Header("Pads que cambian de papel en resultados")]
-    [SerializeField, Tooltip("El pad que en el menú dice TUTORIAL y en resultados OTRA VEZ.")]
-    PadDeMenu padIzquierdo;
+    [SerializeField, Tooltip("La pantalla de información. Es la obligación de la licencia.")]
+    PanelInfo panelInfo;
 
-    [SerializeField, Tooltip("El pad que en el menú dice SALIR y en resultados MENÚ.")]
-    PadDeMenu padDerecho;
+    [SerializeField, Tooltip("El pad MENÚ del modo libre. CUELGA DE LA RAÍZ DEL KIT, no de la " +
+                             "del menú: KitLayoutTests agrupa los pads por transform.root, y el " +
+                             "modo libre es el primer estado donde un pad de menú coexiste con " +
+                             "el kit. Colgado del menú se quedaría sin comprobar y el solape " +
+                             "aparecería en el visor.")]
+    GameObject padLibre;
 
-    [SerializeField, Tooltip("El pad central, que solo tiene sentido en el menú.")]
-    PadDeMenu padCentral;
+    [SerializeField, Tooltip("El lector de golpes -HitReadout-. Encendido en el modo libre, " +
+                             "donde decir qué pieza suena es la mitad de lo que el modo ofrece, " +
+                             "y apagado en el menú, donde solo diría qué botón se pulsó. " +
+                             "Dentro del tutorial manda el conductor, que es el único que sabe " +
+                             "en qué paso va.")]
+    GameObject lector;
+
+    [Header("La fila de pads del menú")]
+    [SerializeField, Tooltip("Las cinco plazas, DE IZQUIERDA A DERECHA. Qué dice y qué pide " +
+                             "cada una en cada estado lo decide OpcionesDeMenu, que se prueba " +
+                             "sin escena; aquí solo se aplican. Un pad en el orden equivocado " +
+                             "pone las etiquetas en los pads de al lado, que es el defecto que " +
+                             "ya se reportó como «le di a salir y me salió el de tocar».")]
+    PadDeMenu[] fila;
 
     EstadoApp.Estado estado;
 
@@ -67,6 +82,12 @@ public sealed class FlujoApp : MonoBehaviour
         Exigir(marcador, "marcador");
         Exigir(panel, "panel");
         Exigir(cortinilla, "cortinilla");
+        Exigir(panelInfo, "panelInfo");
+
+        if (fila == null || fila.Length < OpcionesDeMenu.Plazas)
+            Debug.LogError($"[FlujoApp] '{name}' tiene {(fila == null ? 0 : fila.Length)} plazas " +
+                           $"de menu y hacen falta {OpcionesDeMenu.Plazas}: las opciones que " +
+                           "sobren no se podrian ofrecer y el menu quedaria incompleto.", this);
     }
 
     void Exigir(Object obj, string nombre)
@@ -141,22 +162,43 @@ public sealed class FlujoApp : MonoBehaviour
         estado = nuevo;
         Traza.Anota($"estado -> {estado}");
 
-        bool enMenu = estado == EstadoApp.Estado.Menu;
-        bool enResultados = estado == EstadoApp.Estado.Resultados;
+        bool enLibre = estado == EstadoApp.Estado.Libre;
 
+        // EL KIT TAMBIÉN SE ENCIENDE EN EL MODO LIBRE. Es la diferencia entre el modo libre y
+        // la canción: las mismas piezas, sin notas que seguir y sin nada que se mida.
         if (kit != null)   kit.SetActive(estado == EstadoApp.Estado.Tutorial ||
-                                         estado == EstadoApp.Estado.Tocando);
-        if (menu != null)  menu.SetActive(enMenu || enResultados);
+                                         estado == EstadoApp.Estado.Tocando ||
+                                         enLibre);
+
+        // La fila se enciende si el estado ofrece algo en ella. En el modo libre no: su salida
+        // es el pad que cuelga del kit.
+        if (menu != null)  menu.SetActive(OpcionesDeMenu.UsaLaFila(estado));
         if (panel != null) panel.Mostrar(false);
+        if (panelInfo != null) panelInfo.Mostrar(estado == EstadoApp.Estado.Info);
+        if (padLibre != null) padLibre.SetActive(enLibre);
         if (marcadorVisible != null)
             marcadorVisible.SetActive(estado == EstadoApp.Estado.Tocando);
 
-        if (enMenu || enResultados) ReasignarPads(enResultados);
+        // El lector, fuera del tutorial. Dentro, lo gobierna TutorialRunner, que lo enciende
+        // solo en el paso de las intensidades y lo deja como estaba al acabar.
+        if (lector != null && estado != EstadoApp.Estado.Tutorial) lector.SetActive(enLibre);
+
+        AplicarFila(estado);
 
         switch (estado)
         {
             case EstadoApp.Estado.Tutorial:
                 if (tutorial != null) tutorial.Comenzar();
+                break;
+
+            case EstadoApp.Estado.Seleccion:
+                // PROVISIONAL, Y DICHO EN VOZ ALTA. El selector de canciones es trabajo aparte;
+                // hasta que exista, hay una sola pista y este estado se cruza solo para que
+                // TOCAR siga haciendo lo que hacía. La red de la tabla de opciones -un pad MENÚ
+                // en esta pantalla- se queda puesta: si esta línea desaparece antes que el
+                // selector, el jugador no se queda encerrado.
+                Traza.Anota("seleccion: una sola pista, paso de largo");
+                Disparar(EstadoApp.Evento.PedirCancion);
                 break;
 
             case EstadoApp.Estado.Tocando:
@@ -179,25 +221,33 @@ public sealed class FlujoApp : MonoBehaviour
         }
     }
 
-    /// Los pads de resultados son los mismos del menú con otra etiqueta.
+    /// Pone en cada plaza de la fila lo que ese estado ofrece, y apaga las que no usa.
     ///
-    /// Construir tres más para dos opciones sería geometría duplicada que habría que mantener
-    /// cuadrada a mano, y un par de pads extra en el espacio donde el jugador mueve las
-    /// baquetas.
-    void ReasignarPads(bool enResultados)
+    /// LOS MISMOS CINCO PADS SIRVEN PARA TODAS LAS PANTALLAS. Construir una fila por estado
+    /// sería geometría duplicada que habría que mantener cuadrada a mano, y pads de más en el
+    /// espacio donde el jugador mueve las baquetas.
+    ///
+    /// EL ORDEN ES: ENCENDER Y LUEGO REASIGNAR. Al revés no funciona y el compilador no lo
+    /// dice: `PadDeMenu` guarda su rótulo en Awake, y un objeto apagado no ha pasado por Awake
+    /// todavía, así que reasignarlo antes de encenderlo cambia la acción y NO el texto. Es
+    /// exactamente la forma del defecto que ya se reportó: «le di a salir y me salió el de
+    /// tocar».
+    void AplicarFila(EstadoApp.Estado estado)
     {
-        if (padIzquierdo != null)
-            padIzquierdo.Reasignar(
-                enResultados ? EstadoApp.Evento.PedirOtraVez : EstadoApp.Evento.PedirTutorial,
-                enResultados ? "OTRA VEZ" : "TUTORIAL");
+        if (fila == null) return;
 
-        if (padDerecho != null)
-            padDerecho.Reasignar(
-                enResultados ? EstadoApp.Evento.PedirMenu : EstadoApp.Evento.PedirSalir,
-                enResultados ? "MENÚ" : "SALIR");
+        var opciones = OpcionesDeMenu.De(estado);
+        for (int i = 0; i < fila.Length; i++)
+        {
+            if (fila[i] == null) continue;
 
-        // El central no tiene papel en resultados: se apaga para no ofrecer una opción muda.
-        if (padCentral != null) padCentral.gameObject.SetActive(!enResultados);
+            // Una plaza que la tabla no cubre se apaga. Pasa si alguien añade un pad a la fila
+            // y no toca la tabla: apagado se ve, y un pad mudo que responde no.
+            var opcion = i < opciones.Length ? opciones[i] : new OpcionesDeMenu.Opcion();
+
+            fila[i].gameObject.SetActive(opcion.Hay);
+            if (opcion.Hay) fila[i].Reasignar(opcion.Evento, opcion.Etiqueta);
+        }
     }
 
     void MostrarResultados()

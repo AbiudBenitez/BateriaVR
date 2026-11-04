@@ -75,7 +75,7 @@ public class EscenaCompletaTests
         string[] campos =
         {
             "kit", "menu", "tutorial", "menuPads", "spawner", "marcador", "panel",
-            "padIzquierdo", "padCentral", "padDerecho", "cortinilla",
+            "cortinilla", "panelInfo", "padLibre", "lector",
         };
 
         var vacios = campos.Where(c =>
@@ -88,6 +88,46 @@ public class EscenaCompletaTests
             "FlujoApp tiene campos sin asignar: " + string.Join(", ", vacios) + ". El flujo se "
             + "quedaria a medias, y el aviso de Awake solo se ve arrancando en el visor. "
             + "Ejecuta 'Bateria -> Construir menu'.");
+
+        // LA FILA ENTERA, SIN HUECOS. Una plaza en cero deja esa opcion sin ofrecer: en el menu
+        // seria una pantalla con cuatro opciones de cinco, y nadie echa en falta lo que nunca
+        // vio. Es la misma clase de defecto que los huecos del array de pads del tutorial, que
+        // costaron una sesion entera porque el guardian media la longitud y no el contenido.
+        var fila = so.FindProperty("fila");
+        Assert.AreEqual(OpcionesDeMenu.Plazas, fila.arraySize,
+            $"FlujoApp tiene {fila.arraySize} plazas de menu y la tabla ofrece "
+            + $"{OpcionesDeMenu.Plazas}.");
+
+        for (int i = 0; i < fila.arraySize; i++)
+            Assert.IsNotNull(fila.GetArrayElementAtIndex(i).objectReferenceValue,
+                $"La plaza {i} de la fila esta vacia.");
+    }
+
+    [Test]
+    public void LaFilaDelMenuEstaEnOrdenDeIzquierdaADerecha()
+    {
+        var flujo = Buscar<FlujoApp>().FirstOrDefault();
+        if (flujo == null) Assert.Ignore("Todavia no hay FlujoApp en la escena.");
+
+        var fila = new SerializedObject(flujo).FindProperty("fila");
+        if (fila.arraySize == 0) Assert.Ignore("La fila no esta cableada; lo dice otra prueba.");
+
+        // EL ORDEN DEL ARRAY ES EL DE LA TABLA, Y LA TABLA SE LEE DE IZQUIERDA A DERECHA. Si el
+        // array viniera en otro orden, cada pad mostraria la etiqueta del vecino y haria lo del
+        // vecino: exactamente «le di a salir y me salio el de tocar», pero con cinco pads en vez
+        // de tres. Nada en el editor lo delata: los cinco pads se ven bien puestos.
+        float previo = float.NegativeInfinity;
+        for (int i = 0; i < fila.arraySize; i++)
+        {
+            var pad = fila.GetArrayElementAtIndex(i).objectReferenceValue as PadDeMenu;
+            if (pad == null) continue;
+
+            float x = pad.transform.position.x;
+            Assert.Greater(x, previo,
+                $"La plaza {i} ('{pad.name}', x={x:F3}) no esta a la derecha de la anterior "
+                + $"(x={previo:F3}). Ejecuta 'Bateria -> Construir menu'.");
+            previo = x;
+        }
     }
 
     [Test]
@@ -148,17 +188,124 @@ public class EscenaCompletaTests
 
     // ---------------------------------------------------------------- menu
 
-    [Test]
-    public void ElMenuTieneTresOpcionesDistintas()
+    /// Los pads de la fila: los que cuelgan de la raiz que FlujoApp conoce como 'menu'.
+    PadDeMenu[] FilaDelMenu()
     {
-        var opciones = Buscar<PadDeMenu>();
+        var flujo = Buscar<FlujoApp>().FirstOrDefault();
+        var raiz = flujo != null
+            ? new SerializedObject(flujo).FindProperty("menu").objectReferenceValue as GameObject
+            : null;
+        if (raiz == null) return new PadDeMenu[0];
+
+        return Buscar<PadDeMenu>()
+            .Where(p => p.transform.root == raiz.transform)
+            .OrderBy(p => p.transform.position.x)
+            .ToArray();
+    }
+
+    [Test]
+    public void LaFilaTieneCincoOpcionesDistintas()
+    {
+        var opciones = FilaDelMenu();
         if (opciones.Length == 0) Assert.Ignore("Todavia no hay menu en la escena.");
 
-        Assert.AreEqual(3, opciones.Length, "El menu tiene que tener exactamente tres opciones.");
+        Assert.AreEqual(OpcionesDeMenu.Plazas, opciones.Length,
+            $"La fila del menu tiene {opciones.Length} pads y la tabla ofrece "
+            + $"{OpcionesDeMenu.Plazas} plazas. Ejecuta 'Bateria -> Construir menu'.");
 
         var acciones = opciones.Select(o => o.Accion).ToArray();
         Assert.AreEqual(acciones.Length, acciones.Distinct().Count(),
-            "Dos opciones del menu piden lo mismo: " + string.Join(", ", acciones));
+            "Dos opciones de la fila piden lo mismo: " + string.Join(", ", acciones));
+    }
+
+    [Test]
+    public void ElPadDeSalidaDelModoLibreCuelgaDelKitYSeLlamaMENU()
+    {
+        var todos = Buscar<PadDeMenu>();
+        if (todos.Length == 0) Assert.Ignore("Todavia no hay menu en la escena.");
+
+        var fila = FilaDelMenu();
+        var fuera = todos.Where(p => !fila.Contains(p)).ToArray();
+
+        Assert.AreEqual(1, fuera.Length,
+            "Esperaba exactamente un pad de menu fuera de la fila: el del modo libre. Hay "
+            + string.Join(", ", fuera.Select(p => p.name)));
+
+        var libre = fuera[0];
+
+        // LA DECISION QUE NINGUN COMPILADOR DEFIENDE. KitLayoutTests agrupa los pads por
+        // transform.root y compara solo dentro de cada grupo, porque hasta el modo libre el menu
+        // y el kit nunca estaban encendidos a la vez. Colgado de la raiz del menu, este pad se
+        // quedaria SIN comprobar contra las siete piezas y el solape apareceria en el visor.
+        var piezas = PadsDelKit();
+        if (piezas.Length > 0)
+            Assert.AreEqual(piezas[0].transform.root, libre.transform.root,
+                $"'{libre.name}' no cuelga de la raiz del kit, asi que ninguna prueba comprueba "
+                + "que no se solape con las piezas.");
+
+        // SE LLAMA MENU Y NO SALIR. Dos pads con la misma palabra y distinto efecto -uno cierra
+        // la aplicacion, el otro vuelve al menu- es el defecto que ya se pago: «le di a salir y
+        // me salio el de tocar».
+        Assert.AreEqual("MENÚ", libre.Etiqueta);
+        Assert.AreEqual(EstadoApp.Evento.PedirMenu, libre.Accion);
+
+        Assert.IsFalse(libre.gameObject.activeSelf,
+            "El pad del modo libre esta encendido en la escena guardada: saldria en el tutorial "
+            + "y en la cancion, ofreciendo salir a mitad de pista.");
+    }
+
+    [Test]
+    public void ElPadDelMenuEsMasPequenoQueElDelKitYElDelKitNoSeToco()
+    {
+        var fila = FilaDelMenu();
+        if (fila.Length == 0) Assert.Ignore("Todavia no hay menu en la escena.");
+
+        foreach (var o in fila)
+        {
+            var pad = o.GetComponent<DrumPad>();
+            Assert.AreEqual(0.12f, pad.Radius, 1e-4f,
+                $"'{o.name}' tiene radio {pad.Radius:F3}. Con cinco pads a 28 grados la cuerda "
+                + "es 0.266 m, y con radio 0.15 harian falta 0.320: un golpe entre dos "
+                + "disparara los dos.");
+        }
+
+        // Y EL DEL KIT SIGUE EN 0.15. PadVisual lo sincroniza con ArmDistance: cambiarlo mueve el
+        // plano armado y obliga a remedir la latencia, que es la medida de exito 4 y la unica
+        // ganada con margen. Esta prueba esta aqui porque el cambio del menu invita a tocar el
+        // otro «para que vayan iguales».
+        foreach (var p in PadsDelKit())
+            Assert.AreEqual(0.15f, p.Radius, 1e-4f,
+                $"'{p.name}' tiene radio {p.Radius:F3} y el del kit no se toca.");
+    }
+
+    [Test]
+    public void LaPantallaDeInfoReferenciaTODOSLosArchivosDeAtribucion()
+    {
+        var panel = Buscar<PanelInfo>().FirstOrDefault();
+        if (panel == null) Assert.Ignore("Todavia no hay PanelInfo en la escena.");
+
+        var puestos = new SerializedObject(panel).FindProperty("atribuciones");
+        var referenciados = Enumerable.Range(0, puestos.arraySize)
+            .Select(i => puestos.GetArrayElementAtIndex(i).objectReferenceValue)
+            .Where(o => o != null)
+            .Select(o => AssetDatabase.GetAssetPath(o))
+            .ToArray();
+
+        // SE BARRE EL PROYECTO, no se compara contra una lista escrita aqui. El dia que entre un
+        // paquete nuevo con su ATRIBUCION.txt, esta prueba lo pide; con una lista a mano, la
+        // pantalla se quedaria incompleta y la prueba seguiria verde. Las licencias son
+        // obligacion legal: una atribucion que falta es una infraccion, no una errata.
+        var enElProyecto = AssetDatabase.FindAssets("ATRIBUCION", new[] { "Assets" })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .Where(p => p.EndsWith("ATRIBUCION.txt"))
+            .ToArray();
+
+        var faltan = enElProyecto.Where(p => !referenciados.Contains(p)).ToArray();
+        Assert.IsEmpty(faltan,
+            "La pantalla de informacion no referencia: " + string.Join(", ", faltan)
+            + ". Ejecuta 'Bateria -> Construir menu'.");
+
+        Assert.IsNotEmpty(panel.Componer(), "La pantalla de informacion saldria vacia.");
     }
 
     [Test]
