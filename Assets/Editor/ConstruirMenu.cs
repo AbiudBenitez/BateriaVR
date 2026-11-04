@@ -305,6 +305,33 @@ public static class ConstruirMenu
         sf2.FindProperty("marcador").objectReferenceValue = marcador;
         sf2.FindProperty("panel").objectReferenceValue = panel;
         sf2.FindProperty("panelInfo").objectReferenceValue = panelInfo;
+
+        // EL CATALOGO, SI EXISTE. Lo crea 'Importar pistas de practica'; sin el, TOCAR sigue
+        // funcionando con la pista de reserva que el spawner lleva en el inspector, que es como
+        // funcionaba antes de que hubiera selector.
+        var catalogo = AssetDatabase.FindAssets("t:Catalogo")
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .OrderBy(p => p)
+            .Select(AssetDatabase.LoadAssetAtPath<Catalogo>)
+            .FirstOrDefault(c => c != null);
+        sf2.FindProperty("catalogo").objectReferenceValue = catalogo;
+
+        // --- Quien arma el kit de cada cancion -----------------------------------------
+        //
+        // SE MONTA AQUI Y CON LOS PADS YA PUESTOS. El barrido de ConstruirKit rellena todo campo
+        // DrumPad[] llamado 'pads', asi que una reconstruccion del kit lo mantiene al dia; pero
+        // ese barrido solo ve componentes que YA EXISTEN. Montarlo sin pads y esperar a que
+        // alguien reconstruya el kit dejaria la cancion saliendo con las siete piezas puestas
+        // hasta entonces, sin que nada lo dijera.
+        var porCancion = host.GetComponent<KitPorCancion>() ?? host.AddComponent<KitPorCancion>();
+        var spc = new SerializedObject(porCancion);
+        var arrPads = spc.FindProperty("pads");
+        arrPads.arraySize = kitPads.Length;
+        for (int i = 0; i < kitPads.Length; i++)
+            arrPads.GetArrayElementAtIndex(i).objectReferenceValue = kitPads[i];
+        spc.ApplyModifiedProperties();
+
+        sf2.FindProperty("kitPorCancion").objectReferenceValue = porCancion;
         sf2.FindProperty("padLibre").objectReferenceValue = padLibre;
 
         // La fila, EN EL MISMO ORDEN QUE Opciones, que es el de OpcionesDeMenu. Un orden distinto
@@ -437,6 +464,10 @@ public static class ConstruirMenu
                 ? $"  pad MENÚ del modo libre a {GradosDelLibre:F0}°, bajo la raíz del kit\n"
                 : "  SIN pad de modo libre: no encontré el kit\n") +
             $"  pantalla de información con {atribuciones.Length} archivo(s) de atribución\n" +
+            (catalogo != null
+                ? $"  catálogo con {catalogo.Cuantas} pista(s) en el selector\n"
+                : "  SIN catálogo: TOCAR usará la pista de reserva del spawner\n") +
+            $"  kit por canción con {kitPads.Length} pads\n" +
             (lector == null ? "  AVISO: no hay HitReadout; el modo libre no dirá qué suena\n" : "") +
             $"  MenuPads añadido al fanout\n" +
             $"  {creados.Count} pads añadidos a los StickTracker\n" +

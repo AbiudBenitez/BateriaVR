@@ -12,7 +12,13 @@ public sealed class MenuPads : DrumHitSink
 
     float proximoAceptado;
 
-    public event System.Action<EstadoApp.Evento> Pedido;
+    /// El evento, Y A QUÉ SE REFIERE.
+    ///
+    /// EL DATO VIAJA CON EL EVENTO porque `PedirCancion` sin él no dice nada: cuatro pads piden
+    /// lo mismo y lo que los distingue es cuál pista. Resolverlo mirando el pad desde FlujoApp
+    /// obligaría al flujo a conocer los pads uno a uno, que es justo lo que esta clase existe
+    /// para evitar.
+    public event System.Action<EstadoApp.Evento, int> Pedido;
 
     public override void Handle(in DrumHit hit)
     {
@@ -29,7 +35,7 @@ public sealed class MenuPads : DrumHitSink
         if (Time.unscaledTime < proximoAceptado) return;
         proximoAceptado = Time.unscaledTime + antirrebote;
 
-        Debug.Log($"[MenuPads] {opcion.Etiqueta} -> {opcion.Accion}", this);
-        Pedido?.Invoke(opcion.Accion);
+        Debug.Log($"[MenuPads] {opcion.Etiqueta} -> {opcion.Accion} ({opcion.Dato})", this);
+        Pedido?.Invoke(opcion.Accion, opcion.Dato);
     }
 }

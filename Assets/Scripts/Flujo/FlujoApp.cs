@@ -40,6 +40,15 @@ public sealed class FlujoApp : MonoBehaviour
     [SerializeField, Tooltip("La pantalla de información. Es la obligación de la licencia.")]
     PanelInfo panelInfo;
 
+    [SerializeField, Tooltip("Las pistas que se pueden tocar. Lo rellena el importador: ver " +
+                             "Catalogo. Sin él, TOCAR sigue funcionando con la pista de reserva " +
+                             "que el spawner lleve en el inspector.")]
+    Catalogo catalogo;
+
+    [SerializeField, Tooltip("Quien deja en el kit solo las piezas de la canción. Sin él la " +
+                             "canción sale con las siete puestas, que es como funcionaba antes.")]
+    KitPorCancion kitPorCancion;
+
     [SerializeField, Tooltip("El pad MENÚ del modo libre. CUELGA DE LA RAÍZ DEL KIT, no de la " +
                              "del menú: KitLayoutTests agrupa los pads por transform.root, y el " +
                              "modo libre es el primer estado donde un pad de menú coexiste con " +
@@ -72,6 +81,13 @@ public sealed class FlujoApp : MonoBehaviour
     /// Si la salida ya volcó. Evita el segundo archivo de traza por sesión: ver OnApplicationQuit.
     bool volcadoEnLaSalida;
 
+    /// Qué pista se eligió en el selector.
+    ///
+    /// SE RECUERDA PORQUE `PedirOtraVez` NO LLEVA DATO. Desde la pantalla de resultados se pide
+    /// «otra vez» y nadie dice otra vez QUÉ: sin esta memoria, repetir tocaría la primera pista
+    /// del catálogo y el jugador vería cambiarse la canción al pedir repetirla.
+    int pistaElegida;
+
     void Awake()
     {
         Exigir(kit, "kit");
@@ -100,6 +116,9 @@ public sealed class FlujoApp : MonoBehaviour
     void Start()
     {
         if (menuPads != null) menuPads.Pedido += AlPedir;
+        if (catalogo != null && catalogo.Cuantas > OpcionesDeMenu.PistasQueCaben)
+            Traza.Anota($"[FlujoApp] el catalogo tiene {catalogo.Cuantas} pistas y en el " +
+                        $"selector caben {OpcionesDeMenu.PistasQueCaben}: sobran las ultimas");
         if (tutorial != null) tutorial.Terminado += AlTerminarTutorial;
 
         tutorialVisto = System.IO.File.Exists(ArranqueTutorial.RutaDeLaMarca);
@@ -122,9 +141,16 @@ public sealed class FlujoApp : MonoBehaviour
             Disparar(EstadoApp.Evento.CancionTerminada);
     }
 
-    void AlPedir(EstadoApp.Evento evento)
+    void AlPedir(EstadoApp.Evento evento, int dato)
     {
-        Traza.Anota($"menu pide {evento}");
+        Traza.Anota($"menu pide {evento}" +
+                    (evento == EstadoApp.Evento.PedirCancion ? $" ({dato})" : ""));
+
+        // LA ELECCIÓN SE GUARDA ANTES DE CAMBIAR DE ESTADO. Al entrar en Tocando ya hace falta
+        // saber qué pista es, y `PedirOtraVez` no trae dato: lo que se guarda aquí es lo que
+        // repetirá la pantalla de resultados.
+        if (evento == EstadoApp.Evento.PedirCancion) pistaElegida = dato;
+
         Disparar(evento);
     }
 
@@ -188,21 +214,43 @@ public sealed class FlujoApp : MonoBehaviour
         switch (estado)
         {
             case EstadoApp.Estado.Tutorial:
+                // EL KIT COMPLETO. El paso 2 pide recorrer todas las piezas: con el kit de la
+                // canción anterior, ese paso no se podría completar nunca.
+                if (kitPorCancion != null) kitPorCancion.Completo();
                 if (tutorial != null) tutorial.Comenzar();
                 break;
 
+            case EstadoApp.Estado.Libre:
+                // «La batería entera», que es lo que el modo libre ofrece.
+                if (kitPorCancion != null) kitPorCancion.Completo();
+                break;
+
             case EstadoApp.Estado.Seleccion:
-                // PROVISIONAL, Y DICHO EN VOZ ALTA. El selector de canciones es trabajo aparte;
-                // hasta que exista, hay una sola pista y este estado se cruza solo para que
-                // TOCAR siga haciendo lo que hacía. La red de la tabla de opciones -un pad MENÚ
-                // en esta pantalla- se queda puesta: si esta línea desaparece antes que el
-                // selector, el jugador no se queda encerrado.
-                Traza.Anota("seleccion: una sola pista, paso de largo");
-                Disparar(EstadoApp.Evento.PedirCancion);
+                // CON UNA SOLA PISTA NO SE PREGUNTA. Enseñar un selector de una opción es pedir
+                // un golpe para no decidir nada. Se cruza solo, igual que antes de que el
+                // selector existiera, y el pad MENÚ de la tabla queda como red.
+                if (catalogo == null || catalogo.Cuantas <= 1)
+                {
+                    Traza.Anota("seleccion: una sola pista, paso de largo");
+                    pistaElegida = 0;
+                    Disparar(EstadoApp.Evento.PedirCancion);
+                }
                 break;
 
             case EstadoApp.Estado.Tocando:
                 if (marcador != null) marcador.Reiniciar();
+
+                // LA PISTA SE PASA ANTES DE Comenzar. El spawner resuelve ahí el destino de cada
+                // nota, así que decírselo después sería decírselo para la canción siguiente.
+                if (spawner != null && catalogo != null)
+                    spawner.Usar(catalogo.Pista(pistaElegida));
+
+                // Y EL KIT SE ARMA ANTES QUE EL SPAWNER, por lo mismo: el destino de cada nota
+                // es la POSICIÓN de su pad, y recolocar los pads después de resolverlos dejaría
+                // las notas viajando a donde los pads estaban.
+                if (kitPorCancion != null && spawner != null && spawner.Pista != null)
+                    kitPorCancion.Aplicar(spawner.Pista.PiezasUsadas());
+
                 if (spawner != null) spawner.Comenzar();
                 break;
 
@@ -236,7 +284,12 @@ public sealed class FlujoApp : MonoBehaviour
     {
         if (fila == null) return;
 
-        var opciones = OpcionesDeMenu.De(estado);
+        // El selector es el único estado cuya fila depende de datos y no de la tabla: las
+        // etiquetas son las pistas que haya en el catálogo.
+        var opciones = estado == EstadoApp.Estado.Seleccion && catalogo != null
+                                 && catalogo.Cuantas > 1
+            ? OpcionesDeMenu.DeSeleccion(Etiquetas())
+            : OpcionesDeMenu.De(estado);
         for (int i = 0; i < fila.Length; i++)
         {
             if (fila[i] == null) continue;
@@ -246,8 +299,17 @@ public sealed class FlujoApp : MonoBehaviour
             var opcion = i < opciones.Length ? opciones[i] : new OpcionesDeMenu.Opcion();
 
             fila[i].gameObject.SetActive(opcion.Hay);
-            if (opcion.Hay) fila[i].Reasignar(opcion.Evento, opcion.Etiqueta);
+            if (opcion.Hay) fila[i].Reasignar(opcion.Evento, opcion.Etiqueta, opcion.Dato);
         }
+    }
+
+    /// Los rótulos de las pistas del catálogo, en orden.
+    string[] Etiquetas()
+    {
+        int cuantas = catalogo.Cuantas;
+        var etiquetas = new string[cuantas];
+        for (int i = 0; i < cuantas; i++) etiquetas[i] = catalogo.Etiqueta(i);
+        return etiquetas;
     }
 
     void MostrarResultados()

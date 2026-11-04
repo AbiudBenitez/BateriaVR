@@ -142,6 +142,28 @@ public sealed class NoteSpawner : MonoBehaviour
         }
     }
 
+    /// Dice qué pista se va a tocar. Se llama ANTES de Comenzar.
+    ///
+    /// EL CAMPO DEL INSPECTOR SE QUEDA como pista de reserva, y no por pereza: Awake se queja si
+    /// no hay beatmap, y ese aviso es el que delata un spawner sin cablear. Si el campo fuera
+    /// null por diseño, el aviso tendría que desaparecer y con él la única señal de ese defecto.
+    /// Con reserva, la aplicación arranca tocable aunque el catálogo venga vacío.
+    ///
+    /// Un null aquí NO borra la reserva: quien llama se ha equivocado, y dejar al jugador en una
+    /// canción muda es peor que tocar la de siempre.
+    public void Usar(Beatmap cual)
+    {
+        if (cual == null)
+        {
+            Traza.Anota("[NoteSpawner] me pidieron tocar una pista nula; sigo con la de reserva");
+            return;
+        }
+        beatmap = cual;
+    }
+
+    /// Qué pista se va a tocar. Para que la escena se pueda comprobar sin arrancarla.
+    public Beatmap Pista => beatmap;
+
     /// Prepara el beatmap y arranca el reloj. Se llama una vez, al empezar la canción.
     public void Comenzar()
     {

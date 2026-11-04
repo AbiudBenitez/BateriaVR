@@ -21,6 +21,11 @@ public sealed class Beatmap : ScriptableObject
     }
 
     [Header("Pista")]
+    [Tooltip("Cómo se llama esta pista para el jugador. Lo rellena el importador desde el JSON, " +
+             "que es donde lo escribe gen_practica.py: el nombre del asset es para el disco y " +
+             "este es para leerse.")]
+    public string titulo;
+
     public AudioClip pista;
 
     [Tooltip("Tempo de la pista. Debe coincidir EXACTAMENTE con el real: un BPM aproximado " +
@@ -33,6 +38,29 @@ public sealed class Beatmap : ScriptableObject
     [Header("Notas")]
     [Tooltip("No hace falta que estén ordenadas: se ordenan al cargar.")]
     public Nota[] notas = Array.Empty<Nota>();
+
+    /// Las piezas que esta pista pide, en el orden del kit y sin repetir.
+    ///
+    /// ES LO QUE PERMITE ARMAR EL KIT POR CANCIÓN. Las cuatro pistas que existen piden dos
+    /// piezas —bombo y tarola—, así que cinco de los siete pads están en escena sin que ninguna
+    /// pista los pida nunca. Con esto, el kit activo pasa a ser lo que la canción necesita.
+    ///
+    /// Y ELIMINA UN DEFECTO POR CONSTRUCCIÓN: hoy una nota cuya pieza no tiene pad no tiene
+    /// destino al que viajar. Si los pads activos son exactamente las piezas que la pista pide,
+    /// ese caso no puede existir.
+    ///
+    /// EL ORDEN LO DECIDE EL KIT, NO LA CANCIÓN. `DisposicionKit.EnOrdenDelKit` ordena de
+    /// izquierda a derecha y se queja con el nombre si una pieza no es del kit: una pista que
+    /// nombra algo desconocido es un defecto, y descartarlo en silencio dejaría una nota sin pad.
+    public string[] PiezasUsadas()
+    {
+        var nombres = new System.Collections.Generic.List<string>();
+        foreach (var n in notas)
+            if (n.pieza != null && !string.IsNullOrEmpty(n.pieza.nombrePieza))
+                nombres.Add(n.pieza.nombrePieza);
+
+        return DisposicionKit.EnOrdenDelKit(nombres);
+    }
 
     /// Devuelve las notas ordenadas por beat, sin tocar el asset.
     ///

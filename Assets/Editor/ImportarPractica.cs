@@ -12,6 +12,7 @@ using UnityEngine;
 public static class ImportarPractica
 {
     const string Carpeta = "Assets/Audio/Practica";
+    const string RutaCatalogo = "Assets/Audio/Practica/Catalogo.asset";
 
     [Serializable] class NotaJson { public double beat; public string pieza; }
 
@@ -77,6 +78,10 @@ public static class ImportarPractica
             if (nuevo) bm = ScriptableObject.CreateInstance<Beatmap>();
 
             bm.pista = clip;
+            // El titulo del JSON, que es donde lo escribe gen_practica.py. El pad del selector
+            // no lo usa -no cabe en 12 cm- pero es lo que hay que ensenar el dia que haya una
+            // pantalla donde quepa, y copiarlo cuesta una linea.
+            bm.titulo = string.IsNullOrEmpty(d.titulo) ? d.nombre : d.titulo;
             bm.bpm = d.bpm;
             bm.pulsosPorCompas = d.pulsosPorCompas;
             bm.notas = notas.ToArray();
@@ -86,12 +91,43 @@ public static class ImportarPractica
             hechas.Add($"{d.nombre}  {d.bpm} BPM  {notas.Count} notas");
         }
 
+        // --- EL CATALOGO ----------------------------------------------------------------
+        //
+        // SE RELLENA AQUI Y NO A MANO. El selector necesita saber que pistas hay, y un barrido en
+        // tiempo de ejecucion no sirve: AssetDatabase no existe en el APK y Resources.LoadAll
+        // metria los 28 MB de WAV en la carga inicial para ensenar cuatro rotulos. Rellenado por
+        // el importador, la escena lo referencia y Unity mete en la build lo que esta aqui.
+        //
+        // ORDENADO POR NOMBRE DE ARCHIVO: 01, 02, 03, 04, que es el orden de dificultad con el
+        // que gen_practica.py las numera y el unico que no depende de en que orden le devolvio
+        // los archivos el sistema.
+        var pistas = AssetDatabase.FindAssets("t:Beatmap", new[] { Carpeta })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .OrderBy(p => p)
+            .Select(AssetDatabase.LoadAssetAtPath<Beatmap>)
+            .Where(b => b != null)
+            .ToArray();
+
+        var catalogo = AssetDatabase.LoadAssetAtPath<Catalogo>(RutaCatalogo);
+        bool catalogoNuevo = catalogo == null;
+        if (catalogoNuevo) catalogo = ScriptableObject.CreateInstance<Catalogo>();
+
+        catalogo.pistas = pistas;
+        if (catalogoNuevo) AssetDatabase.CreateAsset(catalogo, RutaCatalogo);
+        EditorUtility.SetDirty(catalogo);
+
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
+
+        string catalogoDice = $"Catalogo con {pistas.Length} pista(s): " +
+            string.Join(", ", pistas.Select(p => Catalogo.EtiquetaDe(p.name)));
+        if (pistas.Length > 4)
+            catalogoDice += $"\n  OJO: en el selector caben 4; las ultimas no se van a ver.";
 
         string msg = hechas.Count > 0
             ? "Beatmaps importados:\n\n  " + string.Join("\n  ", hechas)
             : "No se importó ninguno.";
+        msg += "\n\n  " + catalogoDice;
         if (avisos.Count > 0) msg += "\n\nAvisos:\n  " + string.Join("\n  ", avisos);
 
         Debug.Log("[ImportarPractica] " + msg.Replace("\n", " "));

@@ -26,10 +26,11 @@ public static class OpcionesDeMenu
         public EstadoApp.Evento Evento;
         public string Etiqueta;
 
+        /// A qué se refiere el evento. Solo lo usa el selector: qué pista pide este pad.
+        public int Dato;
+
         public bool Hay => !string.IsNullOrEmpty(Etiqueta);
     }
-
-    static Opcion Nada => new Opcion();
 
     static Opcion Da(EstadoApp.Evento evento, string etiqueta)
         => new Opcion { Evento = evento, Etiqueta = etiqueta };
@@ -61,10 +62,9 @@ public static class OpcionesDeMenu
                 break;
 
             case EstadoApp.Estado.Seleccion:
-                // PROVISIONAL: el selector de canciones es trabajo aparte. Hasta que exista, el
-                // estado se cruza solo —ver FlujoApp— y esta salida es la red por si alguien
-                // llega aquí y se queda: un estado sin salida visible es la forma del encierro
-                // que de verdad ocurre.
+                // La fila de verdad la arma `DeSeleccion`, que necesita saber qué pistas hay.
+                // Esta es la que queda si el catálogo está vacío: un estado sin salida visible
+                // es la forma del encierro que de verdad ocurre.
                 fila[2] = Da(EstadoApp.Evento.PedirMenu, "MENÚ");
                 break;
 
@@ -76,6 +76,44 @@ public static class OpcionesDeMenu
 
         return fila;
     }
+
+    /// La fila del selector: una plaza por pista y la salida al final.
+    ///
+    /// LAS PISTAS A LA IZQUIERDA Y «MENÚ» EN EL EXTREMO DERECHO. Aquí se usan las cinco plazas,
+    /// así que la salida no puede ir junto al centro como en la pantalla de resultados: va al
+    /// borde, que es donde el menú pone SALIR y donde la mano busca «me voy de aquí».
+    ///
+    /// SI HAY MÁS PISTAS QUE PLAZAS, SOBRAN LAS ÚLTIMAS Y SE DICE. Enseñar cuatro de seis sin
+    /// avisar es cómo una pista entra en el catálogo y nadie la ve nunca; paginar es trabajo de
+    /// otro día, pero callarlo no es una opción.
+    public static Opcion[] DeSeleccion(System.Collections.Generic.IList<string> etiquetas)
+    {
+        var fila = new Opcion[Plazas];
+        fila[Plazas - 1] = Da(EstadoApp.Evento.PedirMenu, "MENÚ");
+
+        if (etiquetas == null) return fila;
+
+        int cuantas = etiquetas.Count;
+        if (cuantas > Plazas - 1) cuantas = Plazas - 1;
+
+        for (int i = 0; i < cuantas; i++)
+        {
+            string etiqueta = etiquetas[i];
+            if (string.IsNullOrEmpty(etiqueta)) continue;
+
+            fila[i] = new Opcion
+            {
+                Evento = EstadoApp.Evento.PedirCancion,
+                Etiqueta = etiqueta,
+                Dato = i,
+            };
+        }
+
+        return fila;
+    }
+
+    /// Cuántas pistas caben en el selector.
+    public const int PistasQueCaben = Plazas - 1;
 
     /// Si ese estado usa la fila de pads.
     public static bool UsaLaFila(EstadoApp.Estado estado)
