@@ -137,3 +137,6 @@ InitTestScene*.unity*
 # restriccion que el de bosque: usar si, redistribuir no.
 # Para reponerlo: Asset Store -> paquete 265300 -> importar -> borrar la carpeta Demo.
 "/Assets/HQP STUDIOS/"
+
+# Candado de las corridas de prueba: serializa el batchmode entre varios agentes
+.pruebas.lock/

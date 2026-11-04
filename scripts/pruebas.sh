@@ -21,22 +21,10 @@ set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 UNITY="/Applications/Unity/Hub/Editor/6000.5.10f1/Unity.app/Contents/MacOS/Unity"
 AJUSTES="ProjectSettings/ProjectSettings.asset"
-RESULTADOS="${TMPDIR:-/tmp}/bateria_pruebas.xml"
-BITACORA="${TMPDIR:-/tmp}/bateria_pruebas.log"
+CANDADO="$RAIZ/.pruebas.lock"
+ESPERA_MAXIMA=1800        # segundos esperando turno antes de rendirse
 
 [ -x "$UNITY" ] || { echo "No encuentro Unity en $UNITY" >&2; exit 1; }
-
-# El editor abierto sobre ESTA carpeta. Se mira la linea de comandos del proceso, no solo que
-# Unity exista: tener otro proyecto abierto no estorba.
-# La salida se guarda ANTES de filtrar. Con `pgrep | grep -q`, grep sale al primer acierto y
-# pgrep muere de SIGPIPE: pipefail deja el pipeline en 141, la condicion da falso y el script
-# diria que Unity esta cerrado JUSTO cuando esta abierto, que es el unico caso que importa.
-ABIERTOS=$(pgrep -lf "Unity.app/Contents/MacOS/Unity" || true)
-if printf '%s' "$ABIERTOS" | grep -q -F -- "$RAIZ"; then
-  echo "Unity tiene abierto este proyecto. Cierralo: dos procesos sobre la misma Library se" >&2
-  echo "pisan, y el sintoma es una corrida colgada o errores de compilacion inventados." >&2
-  exit 1
-fi
 
 # El bash de macOS es el 3.2, donde expandir un array VACIO con set -u aborta con
 # "FILTRO[@]: unbound variable". La forma ${a[@]+"${a[@]}"} expande solo si el array existe, y
@@ -45,6 +33,60 @@ fi
 NOMBRE="${1:-}"
 FILTRO=()
 [ -n "$NOMBRE" ] && FILTRO=(-testFilter "$NOMBRE")
+
+# Un XML y una bitacora por filtro. Con varios agentes en paralelo, un solo par de archivos
+# haria que el segundo leyera el veredicto del primero.
+SUFIJO=$(printf '%s' "${NOMBRE:-todas}" | tr -c 'A-Za-z0-9_.-' '_')
+RESULTADOS="${TMPDIR:-/tmp}/bateria_pruebas_${SUFIJO}.xml"
+BITACORA="${TMPDIR:-/tmp}/bateria_pruebas_${SUFIJO}.log"
+
+# EL EDITOR ABIERTO SOBRE ESTA CARPETA ES UN NO ROTUNDO, pero otra corrida en batchmode solo
+# hay que esperarla. Son dos situaciones distintas y antes se trataban igual: con tres agentes
+# en paralelo, dos se llevaban "cierra Unity" cuando no habia ningun editor abierto, y el
+# mensaje mandaba a hacer algo que no arreglaba nada.
+#
+# La salida se guarda ANTES de filtrar. Con `pgrep | grep -q`, grep sale al primer acierto y
+# pgrep muere de SIGPIPE: pipefail deja el pipeline en 141, la condicion da falso y el script
+# diria que Unity esta cerrado JUSTO cuando esta abierto, que es el unico caso que importa.
+ABIERTOS=$(pgrep -lf "Unity.app/Contents/MacOS/Unity" || true)
+INTERACTIVO=$(printf '%s\n' "$ABIERTOS" | grep -F -- "$RAIZ" | grep -v -- "-batchmode" || true)
+if [ -n "$INTERACTIVO" ]; then
+  echo "Unity tiene abierto este proyecto en el editor. Cierralo: dos procesos sobre la misma" >&2
+  echo "Library se pisan, y el sintoma es una corrida colgada o errores de compilacion" >&2
+  echo "inventados." >&2
+  exit 1
+fi
+
+# TURNO. Unity en batchmode no puede correr dos veces sobre la misma Library, asi que las
+# corridas se serializan aunque los agentes trabajen en paralelo. mkdir es atomico: o lo crea
+# este proceso o ya existe.
+liberar_candado() { [ -n "${MIO:-}" ] && rm -rf "$CANDADO"; }
+MIO=""
+esperado=0
+while ! mkdir "$CANDADO" 2>/dev/null; do
+  duenyo=$(cat "$CANDADO/pid" 2>/dev/null || true)
+  # Candado huerfano: el proceso que lo tomo ya no existe -se mato la corrida a media, o el
+  # agente se rindio-. Sin esto, una corrida interrumpida bloquea el proyecto hasta que
+  # alguien borre el directorio a mano, y nadie sabe que hay que hacerlo.
+  if [ -n "$duenyo" ] && ! kill -0 "$duenyo" 2>/dev/null; then
+    echo "Candado huerfano del proceso $duenyo; lo quito."
+    rm -rf "$CANDADO"
+    continue
+  fi
+  if [ "$esperado" -ge "$ESPERA_MAXIMA" ]; then
+    echo "Llevo $ESPERA_MAXIMA s esperando turno (corrida del proceso ${duenyo:-?})." >&2
+    echo "Si estas seguro de que no corre nada: rm -rf $CANDADO" >&2
+    exit 1
+  fi
+  [ "$((esperado % 60))" -eq 0 ] && \
+    echo "Otra corrida tiene el turno (proceso ${duenyo:-?}); espero. ${esperado}s"
+  sleep 5
+  esperado=$((esperado + 5))
+done
+MIO=1
+echo $$ > "$CANDADO/pid"
+[ -n "$NOMBRE" ] && echo "$NOMBRE" > "$CANDADO/filtro"
+trap liberar_candado EXIT
 
 # Guardar el estado del archivo ANTES, para saber despues si el batchmode lo toco.
 cd "$RAIZ"
@@ -62,7 +104,10 @@ restaurar() {
     echo "Restaurado $AJUSTES (el batchmode se llevo las referencias de OpenXR)."
   fi
 }
-trap restaurar EXIT
+# UN SOLO trap PARA LAS DOS COSAS. `trap` no acumula: declarar un segundo manejador para EXIT
+# sustituye al primero, asi que `trap restaurar EXIT` a secas se habria llevado por delante la
+# liberacion del candado y el proyecto habria quedado bloqueado tras la primera corrida.
+trap 'restaurar; liberar_candado' EXIT
 
 echo "Corriendo pruebas EditMode${NOMBRE:+ (filtro: $NOMBRE)}..."
 set +e
