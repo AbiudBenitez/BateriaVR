@@ -65,12 +65,13 @@ public sealed class TutorialRunner : DrumHitSink
     readonly List<RegistroTutorial.GolpeVolcado> golpesCrudos =
         new List<RegistroTutorial.GolpeVolcado>(MaximoGolpesRegistrados);
 
-    readonly List<float> hastaPrimerGolpe = new List<float>();
+    /// El tiempo hasta el primer golpe de cada paso. Ver PrimerGolpe: llevaba tres defectos
+    /// cuando eran una lista y una bandera aqui dentro.
+    readonly PrimerGolpe primerGolpe = new PrimerGolpe();
 
     /// Cuándo terminó de sonar la demostración del paso en curso. Es el origen contra el que
     /// se mide si el usuario entendió: lo que tardó desde que dejó de ver la demostración.
     float finDeLaDemostracion = -1f;
-    bool golpeadoEnEstePaso;
     float inicioDelPaso;
     PasoTutorial pasoCronometrandose;
     int pasosCronometrados;
@@ -193,9 +194,8 @@ public sealed class TutorialRunner : DrumHitSink
 
         segundosPorPaso.Clear();
         golpesCrudos.Clear();
-        hastaPrimerGolpe.Clear();
+        primerGolpe.Reiniciar();
         finDeLaDemostracion = -1f;
-        golpeadoEnEstePaso = false;
         pasosCronometrados = 0;
         pasoCronometrandose = null;
         felicitacion = 0;
@@ -364,7 +364,6 @@ public sealed class TutorialRunner : DrumHitSink
             // demostración del paso nuevo todavía no ha terminado, así que no hay origen válido
             // hasta que termine: dejarlo con el del paso anterior daría tiempos negativos o
             // absurdamente largos.
-            golpeadoEnEstePaso = false;
             finDeLaDemostracion = -1f;
 
             Conducir(paso);
@@ -471,12 +470,10 @@ public sealed class TutorialRunner : DrumHitSink
             ? Time.unscaledTime - finDeLaDemostracion
             : -1f;
 
-        if (!golpeadoEnEstePaso)
-        {
-            golpeadoEnEstePaso = true;
-            while (hastaPrimerGolpe.Count < segundosPorPaso.Count) hastaPrimerGolpe.Add(-1f);
-            hastaPrimerGolpe.Add(desdeLaDemostracion);
-        }
+        // POR INDICE DE PASO, no anadiendo al final. `pasosCronometrados` es el paso que se
+        // esta jugando: los cerrados ya se contaron. Anadiendo, un paso con tres intentos dejaba
+        // tres entradas donde habia un paso y el tiempo de uno acababa atribuido al siguiente.
+        primerGolpe.Anotar(pasosCronometrados, desdeLaDemostracion);
 
         if (golpesCrudos.Count >= MaximoGolpesRegistrados) return;
 
@@ -500,8 +497,8 @@ public sealed class TutorialRunner : DrumHitSink
         while (pasosCronometrados < cerrados)
         {
             segundosPorPaso.Add(Time.unscaledTime - inicioDelPaso);
-            // Un paso sin un solo golpe deja -1: no es cero, es que no hubo golpe.
-            while (hastaPrimerGolpe.Count < segundosPorPaso.Count) hastaPrimerGolpe.Add(-1f);
+            // Un paso sin un solo golpe valido deja -1: no es cero, es que no hubo golpe.
+            primerGolpe.CerrarHasta(segundosPorPaso.Count);
             pasosCronometrados++;
         }
     }
@@ -600,7 +597,12 @@ public sealed class TutorialRunner : DrumHitSink
     IEnumerator DemostrarYEsperar(PasoTutorial paso)
     {
         yield return Demostrar(paso);
-        finDeLaDemostracion = Time.unscaledTime;
+
+        // SOLO SI EL PASO NO LO FIJO YA. El paso del pulso lo fija cuando empieza el turno del
+        // usuario, que es a mitad de su corrutina: ahi el metronomo sigue sonando y la corrutina
+        // no vuelve hasta que el turno ha acabado. Sobreescribirlo aqui ponia el origen DESPUES
+        // de los golpes que pretendia medir, y por eso ese paso daba -1 en las seis corridas.
+        if (finDeLaDemostracion < 0f) finDeLaDemostracion = Time.unscaledTime;
 
         // El plazo corre pase lo que pase. Que no se reinicie al golpear es deliberado: si se
         // reiniciara, alguien que no ha entendido y va machacando pads equivocados no agotaría
@@ -696,6 +698,13 @@ public sealed class TutorialRunner : DrumHitSink
                 {
                     yield return EsperarHasta(dsp0 + i * Segundo);
 
+                    // AQUI ACABA LA DEMOSTRACION DE ESTE PASO, y no cuando vuelve la corrutina.
+                    // Los cuatro primeros clics son la demostracion; del quinto en adelante el
+                    // metronomo acompana al usuario, que ya esta en su turno. Es el instante
+                    // contra el que se mide si entendio, y fijarlo al volver -con el turno ya
+                    // terminado- es lo que daba -1 en las seis corridas medidas.
+                    if (i == Demostrados) finDeLaDemostracion = Time.unscaledTime;
+
                     // Si ya lo logro, el clic deja de sonar: seguir marcando el pulso de un
                     // paso que el usuario ya aprobo retrasa el tutorial sin ensenar nada.
                     if (!Activo || guion.PasoActual != paso) yield break;
@@ -760,7 +769,7 @@ public sealed class TutorialRunner : DrumHitSink
         volcado = true;
         CerrarTiempoDelPaso();
         var v = RegistroTutorial.Construir(guion.Resultados, segundosPorPaso.ToArray(),
-                                           completado, hastaPrimerGolpe.ToArray(),
+                                           completado, primerGolpe.Valores(),
                                            golpesCrudos.ToArray());
         string ruta = RegistroTutorial.Escribir(v);
         Debug.Log($"[Tutorial] {(completado ? "Terminado" : "Interrumpido")} tras " +
