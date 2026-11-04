@@ -21,16 +21,19 @@ using UnityEngine;
 /// por 8 cm—: un golpe en la zona compartida disparaba los dos pads, o sea dos piezas de un
 /// solo golpe, que rompe justo el criterio de «cada golpe se registra con su pieza». Los
 /// platillos arriba, como en una batería real, separan en la tercera dimensión lo que en planta
-/// está cerca.
+/// está cerca. Con eso el arco se cerró a ±60°, el alcance bajó a 0.40–0.62 m y los pads
+/// quedaron MÁS grandes que antes: el radio de 0.15 m nunca fue el problema.
 ///
 /// LO QUE IMPORTA NO ES LA ALTURA DE CADA PIEZA, SINO EL RECORRIDO VERTICAL DEL CONJUNTO. La
 /// disposición anterior abarcaba 43° de elevación: con la mirada en la tarola, el crash quedaba
 /// 37° por encima y en la práctica no se veía. No era que el crash estuviera alto, era que el
-/// kit estaba demasiado estirado en vertical. Esta baja a 18.4°, y el precio es un arco de ±79°
-/// con los extremos casi de lado. Se acepta porque girar la cabeza es natural y levantarla con
+/// kit estaba demasiado estirado en vertical. Esta baja a 18.4° —el crash queda a 16° de la
+/// tarola, dentro del mismo campo de visión—, y el precio es un arco de ±79° con los extremos
+/// casi de lado. Se acepta porque girar la cabeza es natural y levantarla con
 /// un visor puesto no lo es.
 ///
-/// NO SE PUDO HACER MÁS COMPACTO CON SIETE. Se barrieron ángulos, radios y alturas con pads de
+/// NO SE PUDO HACER MÁS COMPACTO CON SIETE. Siete pads de 30 cm de diámetro en 70 cm de alcance
+/// no caben sin usar la altura para separarlos. Se barrieron ángulos, radios y alturas con pads de
 /// 0.15, 0.13 y 0.11 m, y también con radios distintos por pieza. Con los pads actuales, 18.4°
 /// es el mínimo que existe. Bajarlos a 0.11 m daría 9.6°, pero serían blancos un 46 % más
 /// pequeños en área y eso contaminaría la precisión que mide la medida de éxito 9.
@@ -95,6 +98,7 @@ public static class DisposicionKit
             new Puesto { Pieza = "Crash",    Grados = -79f, Radio = 0.60f, Altura = 1.02f },
             new Puesto { Pieza = "HiHat",    Grados = -47f, Radio = 0.60f, Altura = 1.06f },
             new Puesto { Pieza = "TomAlto",  Grados = -39f, Radio = 0.50f, Altura = 0.76f },
+            // La tarola es la más tocada y va al frente: es el centro del kit, no una pieza más.
             new Puesto { Pieza = "Tarola",   Grados =   0f, Radio = 0.50f, Altura = 0.76f },
             new Puesto { Pieza = "Bombo",    Grados =  39f, Radio = 0.50f, Altura = 0.76f },
             new Puesto { Pieza = "Platillo", Grados =  47f, Radio = 0.60f, Altura = 1.06f },

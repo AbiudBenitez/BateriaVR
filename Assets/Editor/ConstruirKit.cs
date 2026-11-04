@@ -3,61 +3,24 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-/// Coloca las seis piezas en arco con alcance graduado.
+/// Coloca las siete piezas del kit en la escena y recablea a quien las consuma.
 ///
-/// La disposición no es estética. El acta mide coordinación óculo-manual y RANGO DE ALCANCE, y
-/// un arco de distancia constante no ejercita el rango. Aquí las piezas más tocadas quedan
-/// cerca y los acentos lejos, con tres radios distintos: el terapeuta gradúa la dificultad
-/// acercando o alejando piezas, que es la ventaja sobre una batería real que declara el §2.5
-/// del diseño técnico.
+/// LA TABLA DE LA DISPOSICIÓN NO VIVE AQUÍ: VIVE EN `DisposicionKit`, en el ensamblado de
+/// runtime. La tenía, y era exactamente la que está allí ahora. Se mudó entera —con los
+/// comentarios que explican por qué cada ángulo es el que es, los 18.4° de recorrido vertical y
+/// el barrido que descartó los pads de 0.11 m— porque la recolocación por canción ocurre en el
+/// visor y necesita la misma tabla, y dos copias de las mismas coordenadas se desincronizan. Ese
+/// defecto ya se pagó en este proyecto: la misma cifra escrita en dos sitios.
+///
+/// `DisposicionKitTests` conserva una copia de la tabla A PROPÓSITO: es la constancia de que la
+/// mudanza llegó sin cambiar un solo ángulo.
+///
+/// LO QUE SÍ ES DE AQUÍ es todo lo demás: de dónde se clona un pad, cuáles se reutilizan, quién
+/// se recablea y qué pasa si dos acaban solapados. Eso es trabajo de escena y no se puede probar
+/// sin abrirla, que es justo por lo que la aritmética se fue a un sitio donde sí se prueba.
 public static class ConstruirKit
 {
     const string CarpetaPiezas = "Assets/Audio/Piezas";
-
-    /// Ángulo respecto al frente, radio en metros, altura en metros, nombre del asset.
-    ///
-    /// LA ALTURA ES LO QUE HACE QUE QUEPAN. La primera versión puso las seis piezas a la misma
-    /// altura en un arco de ±65°, y las cinco parejas adyacentes SE SOLAPABAN — Tarola y Bombo
-    /// por 8 cm. Un golpe en la zona compartida disparaba los dos pads: dos piezas de un solo
-    /// golpe, que rompe justo el criterio de "cada golpe se registra con su pieza".
-    ///
-    /// Los platillos arriba, como en una batería real, separan en la tercera dimensión lo que
-    /// en planta está cerca. Con eso el arco se cierra a ±60°, el alcance baja a 0.40–0.62 m y
-    /// los pads quedan MÁS grandes que antes. El radio de 0.15 nunca fue el problema.
-    /// LO QUE IMPORTA NO ES LA ALTURA DE CADA PIEZA, SINO EL RECORRIDO VERTICAL DEL CONJUNTO.
-    ///
-    /// La disposicion anterior abarcaba 43 grados de elevacion: con la mirada en la tarola, el
-    /// crash quedaba 37 grados por encima y en la practica no se veia. No era que el crash
-    /// estuviera alto, era que el kit estaba demasiado estirado en vertical.
-    ///
-    /// Esta baja a 18.4 grados y el crash queda a 16 de la tarola: dentro del mismo campo de
-    /// vision. El precio es un arco de mas menos 79 grados, con los extremos casi de lado. Se
-    /// acepta porque girar la cabeza es natural y levantarla con un visor puesto no lo es.
-    ///
-    /// NO SE PUDO HACER MAS COMPACTO. Siete pads de 30 cm de diametro en 70 cm de alcance no
-    /// caben sin usar la altura para separarlos: se barrieron angulos, radios y alturas con
-    /// pads de 0.15, 0.13 y 0.11 m, y tambien con radios distintos por pieza como en una
-    /// bateria real. Con los pads actuales, 18.4 grados es el minimo que existe. Bajarlos a
-    /// 0.11 m daria 9.6, pero serian blancos un 46 por ciento mas pequenos en area y eso
-    /// contaminaria la precision que mide la medida de exito 9.
-    ///
-    /// Elevaciones desde los ojos, a 1.55 m:
-    ///     Crash -41.5 · HiHat y Platillo -39.2 · TomBajo -52.8
-    ///     TomAlto, Tarola y Bombo -57.7
-    static readonly (string pieza, float grados, float radio, float altura)[] Disposicion =
-    {
-        ("Crash",    -79f, 0.60f, 1.02f),
-        ("HiHat",    -47f, 0.60f, 1.06f),
-        ("TomAlto",  -39f, 0.50f, 0.76f),
-        ("Tarola",     0f, 0.50f, 0.76f),   // la mas tocada, al frente
-        ("Bombo",     39f, 0.50f, 0.76f),
-        ("Platillo",  47f, 0.60f, 1.06f),
-        ("TomBajo",   79f, 0.60f, 0.76f),
-    };
-
-    /// Holgura mínima exigida entre los BORDES de dos pads. Por debajo de esto un golpe puede
-    /// caer dentro de dos a la vez.
-    const float HolguraMinima = 0.02f;
 
     [MenuItem("Batería/Construir kit de 7 piezas")]
     public static void Construir()
@@ -143,12 +106,17 @@ public static class ConstruirKit
         raiz.transform.position = Vector3.zero;
         raiz.transform.rotation = Quaternion.identity;
 
+        // La misma instancia para colocar y para el informe: si se pidiera dos veces, un
+        // cambio en la tabla entre una llamada y otra daria un informe que no describe la escena.
+        var disposicion = DisposicionKit.Completa();
+
         string msg_cal = "";
         var pads = new System.Collections.Generic.List<DrumPad>();
         var faltantes = new System.Collections.Generic.List<string>();
 
-        foreach (var (nombre, grados, radio, altura) in Disposicion)
+        foreach (var puesto in disposicion)
         {
+            string nombre = puesto.Pieza;
             var pieza = AssetDatabase.LoadAssetAtPath<DrumKitPiece>($"{CarpetaPiezas}/{nombre}.asset");
             if (pieza == null) { faltantes.Add(nombre); continue; }
 
@@ -174,8 +142,12 @@ public static class ConstruirKit
             Undo.SetTransformParent(pad.transform, raiz.transform, "Meter pad en el kit");
 
             pad.gameObject.name = $"Pad_{nombre}";
-            float rad = grados * Mathf.Deg2Rad;
-            pad.transform.position = new Vector3(Mathf.Sin(rad) * radio, altura, Mathf.Cos(rad) * radio);
+
+            // LA CUENTA TAMPOCO SE DUPLICA. `DisposicionKit.Centro` es la que estaba aqui, y es
+            // la que usan las pruebas para comprobar que ningun par de pads se solapa en ninguna
+            // disposicion: si cada uno hiciera su propia trigonometria, esas pruebas pasarian
+            // mientras la escena colocaria los pads en otro sitio.
+            pad.transform.position = DisposicionKit.Centro(puesto);
             pad.transform.rotation = Quaternion.identity;   // normal hacia arriba
 
             var so = new SerializedObject(pad);
@@ -238,9 +210,10 @@ public static class ConstruirKit
 
         var msg = new System.Text.StringBuilder();
         msg.AppendLine($"{pads.Count} piezas colocadas en arco:\n");
-        foreach (var (nombre, grados, radio, altura) in Disposicion)
-            if (!faltantes.Contains(nombre))
-                msg.AppendLine($"  {nombre,-9} {grados,4:F0}°  r {radio:F2} m  altura {altura:F2} m");
+        foreach (var puesto in disposicion)
+            if (!faltantes.Contains(puesto.Pieza))
+                msg.AppendLine($"  {puesto.Pieza,-9} {puesto.Grados,4:F0}°  r {puesto.Radio:F2} m  "
+                               + $"altura {puesto.Altura:F2} m");
         msg.AppendLine($"\n{pads.Count} pads cableados en: " +
                        (recableados.Count > 0 ? string.Join(", ", recableados) : "NADIE"));
         if (sobrantes > 0) msg.AppendLine($"{sobrantes} pad(s) sobrantes eliminados.");
@@ -305,7 +278,7 @@ public static class ConstruirKit
             for (int j = i + 1; j < pads.Count; j++)
             {
                 float d = Vector3.Distance(pads[i].Center, pads[j].Center);
-                float necesita = pads[i].Radius + pads[j].Radius + HolguraMinima;
+                float necesita = pads[i].Radius + pads[j].Radius + DisposicionKit.HolguraMinima;
                 if (d < necesita)
                     sb.AppendLine($"  {pads[i].name} / {pads[j].name}: " +
                                   $"{d:F3} m, hacen falta {necesita:F3} m");
