@@ -28,14 +28,23 @@ BITACORA="${TMPDIR:-/tmp}/bateria_pruebas.log"
 
 # El editor abierto sobre ESTA carpeta. Se mira la linea de comandos del proceso, no solo que
 # Unity exista: tener otro proyecto abierto no estorba.
-if pgrep -lf "Unity.app/Contents/MacOS/Unity" | grep -q -- "$RAIZ"; then
+# La salida se guarda ANTES de filtrar. Con `pgrep | grep -q`, grep sale al primer acierto y
+# pgrep muere de SIGPIPE: pipefail deja el pipeline en 141, la condicion da falso y el script
+# diria que Unity esta cerrado JUSTO cuando esta abierto, que es el unico caso que importa.
+ABIERTOS=$(pgrep -lf "Unity.app/Contents/MacOS/Unity" || true)
+if printf '%s' "$ABIERTOS" | grep -q -F -- "$RAIZ"; then
   echo "Unity tiene abierto este proyecto. Cierralo: dos procesos sobre la misma Library se" >&2
   echo "pisan, y el sintoma es una corrida colgada o errores de compilacion inventados." >&2
   exit 1
 fi
 
+# El bash de macOS es el 3.2, donde expandir un array VACIO con set -u aborta con
+# "FILTRO[@]: unbound variable". La forma ${a[@]+"${a[@]}"} expande solo si el array existe, y
+# es la unica que funciona en 3.2 y en 5 a la vez. Sin eso, el camino CON filtro funcionaba y
+# el de la suite completa -que es el que importa- se caia antes de arrancar Unity.
+NOMBRE="${1:-}"
 FILTRO=()
-[ $# -gt 0 ] && FILTRO=(-testFilter "$1")
+[ -n "$NOMBRE" ] && FILTRO=(-testFilter "$NOMBRE")
 
 # Guardar el estado del archivo ANTES, para saber despues si el batchmode lo toco.
 cd "$RAIZ"
@@ -55,13 +64,13 @@ restaurar() {
 }
 trap restaurar EXIT
 
-echo "Corriendo pruebas EditMode${1:+ (filtro: $1)}..."
+echo "Corriendo pruebas EditMode${NOMBRE:+ (filtro: $NOMBRE)}..."
 set +e
 "$UNITY" -batchmode -runTests -testPlatform EditMode \
          -projectPath "$RAIZ" \
          -testResults "$RESULTADOS" \
          -logFile "$BITACORA" \
-         "${FILTRO[@]}"
+         ${FILTRO[@]+"${FILTRO[@]}"}
 CODIGO=$?
 set -e
 
@@ -74,8 +83,16 @@ if [ ! -f "$RESULTADOS" ]; then
   exit 1
 fi
 
-leer() { sed -n '1,/<\/test-run>/p' "$RESULTADOS" | awk -v k="$1" '
-  match($0, k"=\"[0-9]+\"") { s=substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", s); print s; exit }'; }
+# UN SOLO awk, SIN TUBERIA. Con `sed ... | awk '...exit'`, awk cierra la tuberia al salir y
+# sed muere de SIGPIPE: con pipefail el pipeline devuelve 141 y set -e aborta el script sin
+# imprimir nada. Con un filtro no se veia -el XML de quince pruebas cabe antes de que awk
+# salga-, y con la suite completa fallaba siempre. Era una carrera, no una condicion.
+leer() {
+  awk -v k="$1" '/<test-run/ {
+    if (match($0, k"=\"[0-9]+\"")) { s = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", s); print s }
+    exit
+  }' "$RESULTADOS"
+}
 
 TOTAL=$(leer total); PASARON=$(leer passed); FALLARON=$(leer failed)
 OMITIDAS=$(leer skipped)
