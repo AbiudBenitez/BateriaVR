@@ -112,21 +112,22 @@ case "${1:-}" in
     reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
     mkdir -p "$RAIZ/mediciones"; cd "$RAIZ"
     adb pull "/sdcard/Android/data/$PAQUETE/files/" mediciones/ >/dev/null 2>&1
-    ULTIMA=$(ls -t mediciones/**/traza_*.txt 2>/dev/null | head -1)
+    # LA ULTIMA SE ELIGE POR NOMBRE, NO POR FECHA DEL ARCHIVO.
+    #
+    # `ls -t` ordena por mtime, y `adb pull` le pone a TODO lo que baja la hora de la descarga:
+    # los archivos quedan con la misma fecha y el desempate cae en el orden alfabetico, que con
+    # `head -1` da el MAS VIEJO. Asi es como este verbo ensenaba una traza de dos semanas antes
+    # mientras la del dia estaba en la misma carpeta, ya descargada.
+    #
+    # El nombre lo escribe la aplicacion -traza_AAAAMMDD_HHMMSS.txt- y ordena cronologicamente
+    # como texto. Es el unico dato de la fecha que el pull no puede estropear.
+    ULTIMA=$(ls mediciones/**/traza_*.txt 2>/dev/null | sort | tail -1)
     if [ -n "$ULTIMA" ]; then
-      # LA EDAD DEL ARCHIVO, SIEMPRE. Si el pull no trajo nada -porque el visor se durmio, o
-      # porque la app no se ha corrido desde que se instalo- esto ensena el archivo de la vez
-      # anterior, y una traza vieja leida como nueva manda a buscar un defecto que ya no existe
-      # o a celebrar un arreglo que no se ha probado. Paso: se analizo durante varios minutos
-      # una traza de dos semanas antes creyendola de la build recien instalada.
-      EDAD=$(( ($(date +%s) - $(stat -f %m "$ULTIMA")) / 60 ))
+      # Y SE DICE DE CUANDO ES, leyendo la fecha del propio nombre. Una traza vieja tomada por
+      # nueva manda a buscar un defecto que ya no existe, o a celebrar un arreglo sin probar.
+      SELLO=$(basename "$ULTIMA" | sed 's/traza_//; s/\.txt//')
       echo "  $ULTIMA"
-      if [ "$EDAD" -gt 10 ]; then
-        echo "  ESCRITA HACE $EDAD MINUTOS: no es de esta corrida."
-        echo "  La traza se escribe al salir por el pad SALIR o con el boton de Meta."
-      else
-        echo "  hace $EDAD min"
-      fi
+      echo "  escrita el ${SELLO:0:4}-${SELLO:4:2}-${SELLO:6:2} a las ${SELLO:9:2}:${SELLO:11:2}"
       echo; cat "$ULTIMA" | sed 's/^/  /'
     else echo "  No hay traza. Corre la app y cierrala con el boton de Meta."; fi
     ;;
