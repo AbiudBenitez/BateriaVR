@@ -32,7 +32,18 @@ uso() {
 FIN
 }
 
-conectado() { adb devices | grep -q ":5555.*device"; }
+# LA SALIDA SE CAPTURA ANTES DE FILTRARLA, no se pasa por una tuberia.
+#
+# `adb devices | grep -q` es una carrera con pipefail puesto: grep -q cierra la tuberia en
+# cuanto encuentra la linea, adb recibe SIGPIPE y la tuberia devuelve 141. Entonces esta
+# funcion dice "no conectado" EXACTAMENTE cuando si lo esta. Con dos lineas de salida casi
+# siempre gana adb, que es lo que hace que el defecto aparezca un dia de cada veinte y no se
+# reproduzca al intentarlo. Es la misma carrera que ya se pago en pruebas.sh.
+conectado() {
+  local lista
+  lista=$(adb devices 2>/dev/null || true)
+  printf '%s\n' "$lista" | grep -q ":5555.*device"
+}
 
 reconectar() {
   conectado && return 0
@@ -102,7 +113,21 @@ case "${1:-}" in
     mkdir -p "$RAIZ/mediciones"; cd "$RAIZ"
     adb pull "/sdcard/Android/data/$PAQUETE/files/" mediciones/ >/dev/null 2>&1
     ULTIMA=$(ls -t mediciones/**/traza_*.txt 2>/dev/null | head -1)
-    if [ -n "$ULTIMA" ]; then echo "  $ULTIMA"; echo; cat "$ULTIMA" | sed 's/^/  /'
+    if [ -n "$ULTIMA" ]; then
+      # LA EDAD DEL ARCHIVO, SIEMPRE. Si el pull no trajo nada -porque el visor se durmio, o
+      # porque la app no se ha corrido desde que se instalo- esto ensena el archivo de la vez
+      # anterior, y una traza vieja leida como nueva manda a buscar un defecto que ya no existe
+      # o a celebrar un arreglo que no se ha probado. Paso: se analizo durante varios minutos
+      # una traza de dos semanas antes creyendola de la build recien instalada.
+      EDAD=$(( ($(date +%s) - $(stat -f %m "$ULTIMA")) / 60 ))
+      echo "  $ULTIMA"
+      if [ "$EDAD" -gt 10 ]; then
+        echo "  ESCRITA HACE $EDAD MINUTOS: no es de esta corrida."
+        echo "  La traza se escribe al salir por el pad SALIR o con el boton de Meta."
+      else
+        echo "  hace $EDAD min"
+      fi
+      echo; cat "$ULTIMA" | sed 's/^/  /'
     else echo "  No hay traza. Corre la app y cierrala con el boton de Meta."; fi
     ;;
 
