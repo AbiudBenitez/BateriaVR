@@ -126,9 +126,12 @@ que cada una describe ya ocurrió.
 son del dominio en inglés y se quedan, pero lo nuevo sigue a `FlujoApp`, `PadDeMenu`,
 `PlazoDeIntento`, `RotuloTutorial`. Los comentarios, en español.
 
-**Acentos.** El código y los comentarios van **sin acentos** —es la convención del repositorio—
-pero **todo texto que lea un usuario lleva acentos**: rótulos, etiquetas de pads, pantallas. Un
-rótulo que dice «movil» o «arbol» se ve en el visor.
+**Acentos.** Los comentarios del código **llevan acentos**, como el código que ya está: 587
+líneas de comentario en `Assets/Scripts` los usan contra 470 que no. Lo que va **sin acentos** son
+los **mensajes de commit**. Y **todo texto que lea un usuario lleva acentos**: rótulos, etiquetas
+de pads, pantallas. Un rótulo que dice «movil» o «arbol» se ve en el visor.
+
+En caso de duda, manda el estilo del archivo que se está editando, no esta tabla.
 
 **Mensajes de commit.** Tipo en minúscula (`feat`, `fix`, `docs`, `chore`), ámbito entre
 paréntesis cuando ayuda, asunto en español sin acentos. El cuerpo explica **por qué**, y cuando
