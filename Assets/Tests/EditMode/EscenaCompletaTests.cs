@@ -75,7 +75,7 @@ public class EscenaCompletaTests
         string[] campos =
         {
             "kit", "menu", "tutorial", "menuPads", "spawner", "marcador", "panel",
-            "padIzquierdo", "padCentral", "padDerecho",
+            "padIzquierdo", "padCentral", "padDerecho", "cortinilla",
         };
 
         var vacios = campos.Where(c =>
@@ -602,6 +602,70 @@ public class EscenaCompletaTests
 
         var ancla = new SerializedObject(rotulo).FindProperty("ancla").objectReferenceValue;
         Assert.IsNotNull(ancla, "El rotulo del tutorial no tiene ancla.");
+    }
+
+    // ---------------------------------------------------------------- cortinilla
+    [Test]
+    public void LaCortinillaEstaCableada()
+    {
+        var c = Object.FindAnyObjectByType<Cortinilla>(FindObjectsInactive.Include);
+        Assert.IsNotNull(c, "No hay Cortinilla en la escena. Pasa 'Bateria -> Cablear cortinilla'.");
+
+        var so = new SerializedObject(c);
+        Assert.IsNotNull(so.FindProperty("camara").objectReferenceValue,
+            "La cortinilla no tiene camara. Cuelga de ella: sin camara no se construye y la "
+            + "aplicacion arranca sin bienvenida, pero tambien sin aviso que llegue al visor.");
+
+        Assert.IsNotNull(so.FindProperty("material").objectReferenceValue,
+            "La cortinilla no tiene material. Sin el cae en Shader.Find, que encuentra el shader "
+            + "en el editor y devuelve null en el APK: funcionaria aqui y no alla.");
+    }
+
+    [Test]
+    public void LaCortinillaUsaElShaderQueSABETapar()
+    {
+        // ESTA PRUEBA EXISTE POR UN DEFECTO QUE YA OCURRIO. El material se montaba sobre
+        // "Universal Render Pipeline/Unlit" y se le ponia _ZTest = Always por codigo. Ese shader
+        // NO TIENE _ZTest: la asignacion se perdio sin una queja y el material salio sometido a
+        // la prueba de profundidad. Tapaba el bosque y el kit, que estan lejos, y NO habria
+        // tapado la baqueta ni el rotulo, que caen mas cerca que la esfera.
+        //
+        // El sintoma solo se veria con el visor puesto, y seria "la despedida tiene cosas
+        // flotando encima del negro". Mirar el material no lo delata: la propiedad simplemente
+        // no esta en la lista, y una lista a la que le falta algo se lee igual de bien.
+        var c = Object.FindAnyObjectByType<Cortinilla>(FindObjectsInactive.Include);
+        if (c == null) Assert.Ignore("Todavia no hay Cortinilla en la escena.");
+
+        var mat = new SerializedObject(c).FindProperty("material").objectReferenceValue as Material;
+        if (mat == null) Assert.Ignore("La cortinilla no tiene material; lo dice otra prueba.");
+
+        Assert.AreEqual("Bateria/Cortinilla", mat.shader.name,
+            $"El material de la cortinilla usa '{mat.shader.name}'. Los tres ajustes que la hacen "
+            + "tapar -ZTest Always, ZWrite Off, Cull Off- van ESCRITOS en Bateria/Cortinilla "
+            + "porque en un material se pueden perder: el de URP ni siquiera tiene _ZTest. "
+            + "Vuelve a pasar 'Bateria -> Cablear cortinilla'.");
+    }
+
+    [Test]
+    public void ElTextoDeLaCortinillaCaeDentroDeLaEsfera()
+    {
+        var c = Object.FindAnyObjectByType<Cortinilla>(FindObjectsInactive.Include);
+        if (c == null) Assert.Ignore("Todavia no hay Cortinilla en la escena.");
+
+        var so = new SerializedObject(c);
+        float radio = so.FindProperty("radio").floatValue;
+        float texto = so.FindProperty("distanciaDelTexto").floatValue;
+
+        Assert.Less(texto, radio,
+            $"El texto esta a {texto:F2} m y la esfera tiene radio {radio:F2}. Fuera de la "
+            + "esfera queda expuesto a la prueba de profundidad de TextMeshPro, y la despedida "
+            + "se recortaria contra cualquier cosa que cayera entre los dos. Awake lo corrige "
+            + "con aviso a la traza, pero la escena no deberia guardarse asi.");
+
+        // El plano cercano de la camara del visor: lo que caiga por delante no se dibuja.
+        Assert.Greater(texto, 0.15f,
+            $"El texto a {texto:F2} m queda demasiado pegado a los ojos: a esa distancia una "
+            + "frase de dos palabras no entra en el campo de vision.");
     }
 
     /// Los pads que son piezas de bateria: con geometria y sin ser botones del menu.

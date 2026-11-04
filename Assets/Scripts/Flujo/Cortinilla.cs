@@ -39,9 +39,9 @@ public sealed class Cortinilla : MonoBehaviour
                              "del texto.")]
     float radio = 0.35f;
 
-    [SerializeField, Tooltip("Distancia del texto a los ojos, en metros. MENOR que el radio: " +
-                             "la cola transparente se ordena de lejos a cerca, así que lo que " +
-                             "está más cerca se dibuja después y queda encima.")]
+    [SerializeField, Tooltip("Distancia del texto a los ojos, en metros. Que esté encima del " +
+                             "negro lo decide la cola de dibujado, no esta distancia; lo que " +
+                             "esta distancia decide es el tamaño aparente de la letra.")]
     float distanciaDelTexto = 0.25f;
 
     [SerializeField, Tooltip("Cuerpo de la letra. El rótulo del tutorial usa 0.60 a algo más " +
@@ -120,10 +120,11 @@ public sealed class Cortinilla : MonoBehaviour
             pintura.sharedMaterial = instancia;
         }
 
-        // EL TEXTO DENTRO DE LA ESFERA, SIEMPRE. Si alguien sube la distancia por encima del
-        // radio en el inspector, el texto queda detrás del negro: la despedida sería una pantalla
-        // muda y nada lo avisaría, porque el texto estaría ahí, bien escrito y tapado. Se corrige
-        // en vez de quejarse, porque una despedida muda es peor que una letra 5 cm más cerca.
+        // EL TEXTO DENTRO DE LA ESFERA. Encima del negro queda por la cola de dibujado, no por
+        // estar más cerca; lo que se evita manteniéndolo dentro es la prueba de profundidad: el
+        // texto usa la del propio TextMeshPro, y la esfera, que no escribe profundidad, no lo
+        // protege de nada que caiga entre los dos. Se corrige en vez de quejarse, porque una
+        // despedida con la letra 5 cm más cerca es mejor que una despedida recortada.
         float cerca = Mathf.Min(distanciaDelTexto, radio * 0.8f);
         if (!Mathf.Approximately(cerca, distanciaDelTexto))
             Traza.Anota($"[Cortinilla] texto a {distanciaDelTexto:F2} m con radio {radio:F2}: " +
@@ -139,22 +140,27 @@ public sealed class Cortinilla : MonoBehaviour
         texto.color = new Color(0.93f, 0.96f, 1.00f);
         texto.textWrappingMode = TextWrappingModes.NoWrap;
 
-        // El texto tiene que ganarle a la esfera SIEMPRE, no por quedar más cerca. La ordenación
-        // por distancia ya lo pone encima, pero depende de dos números que alguien puede cambiar
-        // en el inspector; esto no.
+        // EL TEXTO VA DESPUÉS DE LA ESFERA, Y ESO LO DECIDE LA COLA. No la distancia: depender
+        // de dos números que cualquiera puede cambiar en el inspector para que la despedida tenga
+        // letra o no la tenga es pedir que algún día no la tenga.
         var suyo = texto.fontMaterial;
-        if (suyo != null)
-        {
-            if (suyo.HasProperty("_ZTestMode"))
-                suyo.SetFloat("_ZTestMode", (float)CompareFunction.Always);
-            if (instancia != null) suyo.renderQueue = instancia.renderQueue + 1;
-        }
+        if (suyo != null && instancia != null)
+            suyo.renderQueue = instancia.renderQueue + 1;
+
+        // Y SE INTENTA QUITARLE LA PRUEBA DE PROFUNDIDAD, sin contar con que funcione. El shader
+        // de TextMeshPro la toma de `unity_GUIZTestMode`, que es una variable GLOBAL: ponerla
+        // global se la cambiaría también al rótulo del tutorial y al marcador. Puesta sobre este
+        // material puede que la lea y puede que no —la documentación no lo promete—, y si no la
+        // lee, lo único que queda es un float sin usar. Lo que no se hace es tocar la global.
+        if (suyo != null) suyo.SetFloat("unity_GUIZTestMode", (float)CompareFunction.Always);
     }
 
     /// Último recurso si nadie cableó el material. Deja aviso: en el visor puede no existir.
     Material DeEmergencia()
     {
-        var sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+        var sh = Shader.Find("Bateria/Cortinilla")
+                 ?? Shader.Find("Universal Render Pipeline/Unlit")
+                 ?? Shader.Find("Unlit/Color");
         if (sh == null)
         {
             Traza.Anota("[Cortinilla] sin material y sin shader: no hay fundido");

@@ -16,6 +16,12 @@ using UnityEngine.Rendering;
 /// escribiera profundidad, el texto que va dentro de la esfera quedaría recortado—, `ZTest
 /// Always` —para tapar también el rótulo del tutorial, que está anclado al mundo— y `Cull Off`,
 /// porque la esfera se mira desde dentro.
+///
+/// POR ESO EL SHADER ES PROPIO. La primera versión usó «Universal Render Pipeline/Unlit» y le
+/// puso esos tres ajustes por código. Dos se aplicaron y el tercero no: ese shader NO TIENE
+/// `_ZTest`, así que la asignación se perdió sin una queja y el material salió sometido a la
+/// prueba de profundidad. `Bateria/Cortinilla` los lleva escritos dentro, donde no se pueden
+/// perder al configurar un material.
 public static class CablearCortinilla
 {
     const string RutaMaterial = "Assets/Materials/Cortinilla.mat";
@@ -106,11 +112,15 @@ public static class CablearCortinilla
     /// —solo se notan en el visor, tapando o dejando de tapar cosas.
     static Material MaterialNegro(System.Collections.Generic.List<string> hechos)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+        var shader = Shader.Find("Bateria/Cortinilla");
+        bool propio = shader != null;
+        if (!propio)
+            shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+
         if (shader == null)
         {
             EditorUtility.DisplayDialog("Batería",
-                "No encuentro el shader Unlit de URP. Sin material la cortinilla no pinta nada.",
+                "No encuentro ningún shader para la cortinilla. Sin material no pinta nada.",
                 "Vale");
             return null;
         }
@@ -125,17 +135,33 @@ public static class CablearCortinilla
         }
 
         mat.shader = shader;
-        Poner(mat, "_Surface", 1f);                                  // transparente
-        Poner(mat, "_Blend", 0f);                                    // alfa
-        Poner(mat, "_ZWrite", 0f);
-        Poner(mat, "_ZTest", (float)CompareFunction.Always);
-        Poner(mat, "_Cull", (float)CullMode.Off);
-        Poner(mat, "_AlphaClip", 0f);
-        Poner(mat, "_SrcBlend", (float)BlendMode.SrcAlpha);
-        Poner(mat, "_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        mat.DisableKeyword("_ALPHATEST_ON");
-        mat.SetOverrideTag("RenderType", "Transparent");
+
+        // Con el shader propio no hay nada que configurar: los tres ajustes van dentro de él.
+        // Con el de URP hay que ponerlos a mano, y uno de ellos NO SE PUEDE.
+        if (!propio)
+        {
+            var perdidas = new System.Collections.Generic.List<string>();
+            Poner(mat, "_Surface", 1f, perdidas);                     // transparente
+            Poner(mat, "_Blend", 0f, perdidas);                       // alfa
+            Poner(mat, "_ZWrite", 0f, perdidas);
+            Poner(mat, "_ZTest", (float)CompareFunction.Always, perdidas);
+            Poner(mat, "_Cull", (float)CullMode.Off, perdidas);
+            Poner(mat, "_AlphaClip", 0f, perdidas);
+            Poner(mat, "_SrcBlend", (float)BlendMode.SrcAlpha, perdidas);
+            Poner(mat, "_DstBlend", (float)BlendMode.OneMinusSrcAlpha, perdidas);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.SetOverrideTag("RenderType", "Transparent");
+
+            // LO QUE NO SE PUDO PONER SE DICE. Saltarse en silencio una propiedad que el shader
+            // no tiene es como se escapó la primera vez: el material parecía bien configurado y
+            // le faltaba justo el ajuste que hace que la cortinilla tape.
+            if (perdidas.Count > 0)
+                hechos.Add($"Sin shader propio, estas no existen en {shader.name} y se quedan "
+                           + $"sin poner: {string.Join(", ", perdidas)}. Con _ZTest entre ellas, "
+                           + "la cortinilla no tapa lo que esté más cerca que la esfera.");
+        }
+        else hechos.Add("Shader Bateria/Cortinilla: ZTest, ZWrite y Cull van dentro del shader");
 
         // Justo por debajo de Overlay: la cortinilla va después de todo lo transparente de la
         // escena y antes de lo que se dibuje encima de todo a propósito.
@@ -154,8 +180,11 @@ public static class CablearCortinilla
         return mat;
     }
 
-    static void Poner(Material mat, string propiedad, float valor)
+    /// Pone la propiedad, y si el shader no la tiene lo APUNTA en vez de callarse.
+    static void Poner(Material mat, string propiedad, float valor,
+                      System.Collections.Generic.List<string> perdidas)
     {
         if (mat.HasProperty(propiedad)) mat.SetFloat(propiedad, valor);
+        else perdidas.Add(propiedad);
     }
 }
