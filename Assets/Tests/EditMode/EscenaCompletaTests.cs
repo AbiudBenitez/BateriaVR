@@ -99,7 +99,8 @@ public class EscenaCompletaTests
         var so = new SerializedObject(runner);
         // 'juego' queda fuera a proposito: apuntaba a ArranqueDePrueba, que ya no existe, y
         // SoltarElJuego lo comprueba antes de usarlo.
-        string[] campos = { "demostrador", "padDeEnsayo", "destello", "fantasma", "rotulo" };
+        string[] campos =
+            { "demostrador", "padDeEnsayo", "destello", "fantasma", "rotulo", "lector" };
 
         var vacios = campos.Where(c =>
         {
@@ -116,6 +117,33 @@ public class EscenaCompletaTests
         Assert.Greater(pads.arraySize, 0,
             "TutorialRunner no tiene pads: el paso de recorrer el kit no podria completarse "
             + "nunca y el tutorial se quedaria atascado en el.");
+    }
+
+    [Test]
+    public void ElLectorDelTutorialEsElHitReadoutQueYaExistia()
+    {
+        var runner = Buscar<TutorialRunner>().FirstOrDefault();
+        if (runner == null) Assert.Ignore("Todavia no hay TutorialRunner en la escena.");
+
+        var lector = new SerializedObject(runner).FindProperty("lector").objectReferenceValue
+                     as GameObject;
+        if (lector == null) Assert.Ignore("El lector no esta cableado; lo dice la otra prueba.");
+
+        // EL OBJETO, NO UN TEXTO CUALQUIERA. El paso 4 enciende esto para ensenar que el sistema
+        // distingue los tres niveles, y eso lo demuestra el HitReadout -pieza, intensidad y
+        // velocidad-, no un TMP_Text suelto. Apuntar aqui al panel del marcador, que tambien es
+        // texto y tambien esta cerca, dejaria el paso ensenando la puntuacion de la partida
+        // anterior.
+        Assert.IsNotNull(lector.GetComponent<HitReadout>(),
+            $"El lector del tutorial apunta a '{lector.name}', que no lleva HitReadout. "
+            + "Ejecuta 'Bateria -> Montar tutorial'.");
+
+        // Y TIENE QUE QUEDAR ENCENDIDO EN LA ESCENA GUARDADA. El tutorial lo apaga al arrancar y
+        // lo restaura al terminar: si se guardara apagado, restaurarlo seria apagarlo, y el
+        // indicador que la demostracion del 21-sep usa no volveria a aparecer nunca.
+        Assert.IsTrue(lector.activeSelf,
+            $"'{lector.name}' esta apagado en la escena guardada. El tutorial restaura el estado "
+            + "que encuentra, asi que apagado se queda apagado para siempre.");
     }
 
     // ---------------------------------------------------------------- menu

@@ -3447,6 +3447,7 @@ MonoBehaviour:
   fantasma: {fileID: 428932243}
   rotulo: {fileID: 428932242}
   padDeEnsayo: {fileID: 401263915}
+  lector: {fileID: 1101289292}
   ventanaPerfectMs: 25
   ventanaGoodMs: 60
   plazoDeIntento: 8
