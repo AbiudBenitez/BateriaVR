@@ -32,6 +32,28 @@ public sealed class PasoIntensidades : PasoTutorial
 
     public override int Progreso => logrados.Count;
 
+    /// Si ese nivel ya se consiguio en este intento.
+    public bool Logrado(int nivel) => logrados.Contains(nivel);
+
+    /// Los tres niveles con una marca en los conseguidos: «suave ✓ · medio ✓ · fuerte —».
+    ///
+    /// VIVE AQUI Y NO EN EL CONDUCTOR porque el orden -suave, medio, fuerte- es del paso: es el
+    /// eje que el paso ensena, el mismo que usa SiguienteQueFalta para decidir que demostrar. Si
+    /// el rotulo lo pintara en otro orden, el usuario veria una lista y la demostracion
+    /// insistiria en otra. Y aqui se puede probar sin montar una escena.
+    ///
+    /// ESTE TEXTO ES LA MITAD DEL PASO. «Puedes golpear con tres fuerzas distintas» es una
+    /// afirmacion hasta que el usuario ve cual acaba de conseguir: sin la marca, quien golpea
+    /// tres veces fuerte no tiene forma de saber por que el paso no avanza.
+    public string Marcador()
+    {
+        return $"suave {Marca(HitIntensity.Suave)} · "
+             + $"medio {Marca(HitIntensity.Medio)} · "
+             + $"fuerte {Marca(HitIntensity.Fuerte)}";
+    }
+
+    string Marca(int nivel) => logrados.Contains(nivel) ? "✓" : "—";
+
     public override void Registrar(in GolpeTutorial golpe)
     {
         if (System.Array.IndexOf(Niveles, golpe.Intensidad) >= 0)

@@ -31,6 +31,13 @@ public sealed class TutorialRunner : DrumHitSink
                              "es el más grande y el más fácil de acertar sin práctica.")]
     DrumPad padDeEnsayo;
 
+    [SerializeField, Tooltip("El lector de golpes -HitReadout-, que dice qué pieza se registró " +
+                             "y con qué potencia. Se enciende SOLO en el paso de las " +
+                             "intensidades: ahí es la prueba de que el sistema distingue los " +
+                             "tres niveles, y en los otros pasos es texto que compite con la " +
+                             "consigna. Al acabar el tutorial se deja como estaba.")]
+    GameObject lector;
+
     [SerializeField, Tooltip("Ventanas de juicio para el paso del pulso, en milisegundos. " +
                              "Son las mismas que usa el juego: si el tutorial aprobara con " +
                              "una ventana más ancha, alguien pasaría aquí y fallaría allí.")]
@@ -67,6 +74,11 @@ public sealed class TutorialRunner : DrumHitSink
     float inicioDelPaso;
     PasoTutorial pasoCronometrandose;
     int pasosCronometrados;
+
+    /// Como estaba el lector antes del tutorial. SE RESTAURA Y NO SE APAGA: el lector es de la
+    /// escena, no del tutorial, y dejarlo apagado le quitaria al juego un indicador que la
+    /// demostracion del 21-sep usa para ensenar que el sistema identifica la pieza.
+    bool lectorEstabaEncendido;
     Coroutine enCurso;
 
     public bool Activo => guion != null && !guion.Terminado;
@@ -133,6 +145,7 @@ public sealed class TutorialRunner : DrumHitSink
             // puntuacion de la partida siguiente. Cuando el rotulo vivia sobre el bombo, a 56
             // cm de distancia, el solape no se veia y el descuido no costaba nada.
             if (rotulo != null) rotulo.Mostrar(null);
+            RestaurarLector();
             // Soltar el juego es imprescindible: si el tutorial muere y nadie avisa, el flujo
             // se queda esperando un evento que ya no va a llegar.
             SoltarElJuego();
@@ -150,6 +163,7 @@ public sealed class TutorialRunner : DrumHitSink
         {
             Traza.Anota("tutorial ABORTA: le falta algo");
             if (rotulo != null) rotulo.Mostrar(null);   // ver el aborto por excepción
+            RestaurarLector();
             // Ya se avisó en Awake. Arrancar a medias dejaría al usuario esperando ante una
             // escena que no va a hacer nada; y si el juego quedó esperando señal, hay que
             // soltarlo o nadie lo arranca nunca.
@@ -169,6 +183,13 @@ public sealed class TutorialRunner : DrumHitSink
                                 pieza: padDeEnsayo != null ? padDeEnsayo.NombrePieza : null),
             new PasoIntensidades(),
         });
+
+        // Se recuerda ANTES de tocarlo, y se apaga: los tres primeros pasos no lo quieren.
+        if (lector != null)
+        {
+            lectorEstabaEncendido = lector.activeSelf;
+            lector.SetActive(false);
+        }
 
         segundosPorPaso.Clear();
         golpesCrudos.Clear();
@@ -229,20 +250,79 @@ public sealed class TutorialRunner : DrumHitSink
         // plazo le sigue corriendo y agota los tres intentos como debe.
         if (plazoActual != null && paso != null && paso.Progreso > antes)
             plazoActual.Avance();
+
+        // EL MARCADOR DE NIVELES SE REPINTA AL CONSEGUIR UNO, y solo entonces: son tres veces
+        // por paso como maximo, no una por golpe. Repintarlo en cada golpe compondria una cadena
+        // en el camino del golpe para decir lo mismo que ya decia.
+        if (rotulo != null && paso is PasoIntensidades && paso.Progreso > antes)
+            rotulo.Mostrar(ConsignaDe(paso));
     }
 
-    /// Qué dice el rótulo en cada paso. Tres o cuatro palabras: no explican el juego,
-    /// enmarcan qué hacer con lo que se acaba de ver.
-    static string FraseDe(PasoTutorial paso)
+    /// LA CONSIGNA. Lo que se queda en pantalla MIENTRAS el usuario intenta.
+    ///
+    /// Tres o cuatro palabras, y es a propósito: el plazo del intento son 8 s contados desde que
+    /// acaba la demostración, así que una frase larga aquí se come el plazo leyendo. Lo que
+    /// explica el paso es la presentación, y esa va en la pausa, cuando el reloj no corre.
+    ///
+    /// LA PALABRA «PULSO» NO APARECE. Se queda en PasoSeguirPulso, en IT.2 y en los documentos,
+    /// que es donde es término técnico; a alguien que acaba de ponerse un visor «sigue el pulso»
+    /// le dice menos que «sigue el ritmo».
+    public static string FraseDe(PasoTutorial paso)
     {
         switch (paso)
         {
-            case PasoPrimerGolpe _:  return "Imita lo que veas";
-            case PasoRecorrerKit _:  return "Golpea todas las piezas";
-            case PasoSeguirPulso _:  return "Sigue el pulso";
+            case PasoPrimerGolpe _:  return "Toca la pieza";
+            case PasoRecorrerKit _:  return "Toca todas las piezas";
+            case PasoSeguirPulso _:  return "Sigue el ritmo";
             case PasoIntensidades _: return "Suave, medio y fuerte";
             default:                 return null;
         }
+    }
+
+    /// LA PRESENTACIÓN. La frase que explica el paso ANTES de demostrarlo.
+    ///
+    /// Se muestra en la pausa que ya existía entre pasos, cuando el reloj del intento todavía no
+    /// corre. Es la mitad nueva de la copia: antes el rótulo tenía un solo nivel y tenía que
+    /// servir para explicar y para recordar, y como el plazo lo obligaba a ser corto, explicaba
+    /// poco. Separarlo en dos deja cada frase hacer una cosa.
+    public static string PresentacionDe(PasoTutorial paso)
+    {
+        switch (paso)
+        {
+            case PasoPrimerGolpe _:
+                return "La punta de la baqueta es lo que cuenta. Mira y repite.";
+            case PasoRecorrerKit _:
+                return "Ahora conoce el kit: toca todas las piezas, en el orden que quieras.";
+            case PasoSeguirPulso _:
+                return "Suena un ritmo constante. Intenta seguirlo con la baqueta.";
+            case PasoIntensidades _:
+                return "Puedes golpear con tres fuerzas distintas: suave, medio y fuerte. "
+                     + "Prueba cada una.";
+            default:
+                return null;
+        }
+    }
+
+    /// Lo primero que se lee en toda la aplicación después de la bienvenida.
+    ///
+    /// AQUÍ SÍ DICE «BIENVENIDO», y la cortinilla no: si lo dijeran las dos, la primera
+    /// impresión sería que la aplicación se repite. La cortinilla dice el nombre; esto saluda.
+    public const string Apertura =
+        "Bienvenido a nuestra batería virtual. Vamos con los primeros pasos.";
+
+    /// El cierre. Es donde se acaba el tutorial y empieza lo demás.
+    public const string Cierre = "¡Bien hecho! Bueno, comencemos.";
+
+    /// La consigna del paso, con el marcador de niveles si el paso lo tiene.
+    ///
+    /// El marcador es lo que convierte «puedes golpear con tres fuerzas» en algo observable:
+    /// sin él, quien golpea tres veces fuerte no tiene forma de saber por qué no avanza.
+    public static string ConsignaDe(PasoTutorial paso)
+    {
+        string frase = FraseDe(paso);
+        if (frase != null && paso is PasoIntensidades niveles)
+            return $"{frase}\n{niveles.Marcador()}";
+        return frase;
     }
 
     /// El número del paso, para que el rótulo diga por dónde va.
@@ -437,22 +517,46 @@ public sealed class TutorialRunner : DrumHitSink
     IEnumerator PresentarYDemostrar(PasoTutorial paso, bool esPasoNuevo)
     {
         Traza.Anota($"presentando {paso.Id}");
+
+        // EL LECTOR, SOLO EN ESTE PASO. Se enciende antes de la demostración para que el usuario
+        // lo vea reaccionar a los golpes del fantasma: así, cuando llegue su turno, ya sabe qué
+        // es ese texto y no tiene que aprender dos cosas a la vez.
+        //
+        // FUERA DEL `if (rotulo != null)`: el lector no depende del rótulo, y meterlo dentro
+        // habría dejado el paso 4 sin su prueba justo en el caso en que el rótulo falta, que es
+        // cuando más falta hace algo que se vea.
+        MostrarLector(paso is PasoIntensidades);
+
         if (rotulo != null)
         {
             int n = NumeroDe(paso);
-            string frase = FraseDe(paso);
+            string frase = ConsignaDe(paso);
 
             if (esPasoNuevo && n > 0)
             {
-                // El cierre del paso ANTERIOR. Se dice aquí y no al cerrarlo porque aquí es
-                // donde hay una pausa en la que cabe.
-                if (n > 1)
+                if (n == 1)
                 {
+                    rotulo.Mostrar(Apertura);
+                    yield return new WaitForSeconds(Lectura.Segundos(Apertura));
+                }
+                else
+                {
+                    // El cierre del paso ANTERIOR. Se dice aquí y no al cerrarlo porque aquí es
+                    // donde hay una pausa en la que cabe.
                     rotulo.Mostrar(Felicitaciones[felicitacion++ % Felicitaciones.Length]);
                     yield return new WaitForSeconds(1.2f);
                 }
-                rotulo.Mostrar($"{n} de 4\n{frase}");
-                yield return new WaitForSeconds(1.5f);
+
+                // LA PAUSA SE CALCULA CON LA FRASE. Estaba fija en 1.5 s, que es lo que tarda en
+                // leerse la consigna de tres palabras y no lo que tarda la presentación: la del
+                // paso 4 son trece palabras y en 1.5 s no se lee.
+                //
+                // Se cuenta la presentación y no el «4 de 4» de arriba: el número se mira de un
+                // golpe, no se lee, y cobrarle un segundo de lectura alargaría los cuatro pasos
+                // por tres palabras que nadie deletrea.
+                string presentacion = PresentacionDe(paso);
+                rotulo.Mostrar($"{n} de 4\n{presentacion}");
+                yield return new WaitForSeconds(Lectura.Segundos(presentacion));
             }
             else if (!esPasoNuevo)
             {
@@ -461,7 +565,7 @@ public sealed class TutorialRunner : DrumHitSink
                 yield return new WaitForSeconds(1.0f);
             }
 
-            rotulo.Mostrar(frase);
+            rotulo.Mostrar(ConsignaDe(paso));
         }
 
         Traza.Anota($"demostrando {paso.Id}");
@@ -471,15 +575,26 @@ public sealed class TutorialRunner : DrumHitSink
     /// El cierre del tutorial.
     IEnumerator Despedir()
     {
+        RestaurarLector();
+
         if (rotulo != null)
         {
-            rotulo.Mostrar("¡Listo!");
-            yield return new WaitForSeconds(1.2f);
-            rotulo.Mostrar("Vamos a tocar");
-            yield return new WaitForSeconds(1.2f);
+            rotulo.Mostrar(Cierre);
+            yield return new WaitForSeconds(Lectura.Segundos(Cierre));
             rotulo.Mostrar(null);
         }
         Cerrar();
+    }
+
+    void MostrarLector(bool encendido)
+    {
+        if (lector != null) lector.SetActive(encendido);
+    }
+
+    /// Lo deja como estaba antes del tutorial. Ver `lectorEstabaEncendido`.
+    void RestaurarLector()
+    {
+        if (lector != null) lector.SetActive(lectorEstabaEncendido);
     }
 
     IEnumerator DemostrarYEsperar(PasoTutorial paso)

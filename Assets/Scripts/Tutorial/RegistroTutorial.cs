@@ -56,9 +56,27 @@ public static class RegistroTutorial
         public float segundoDelPaso;
     }
 
+    /// Qué copia del tutorial se jugó.
+    ///
+    /// SIN ESTO LA MEDIDA 6 NO SE PUEDE DEFENDER DESPUES. El tutorial paso de ensenar con una
+    /// consigna de tres palabras a explicar cada paso con una frase antes de demostrarlo, y el
+    /// criterio escrito de antemano es: si el tiempo hasta el primer golpe sube respecto de las
+    /// corridas del 18 al 20 de octubre, la copia larga de ese paso se revierte.
+    ///
+    /// Esa comparacion se hace sobre archivos de la misma carpeta. Sin un campo que diga cual es
+    /// cual, las corridas nuevas y las viejas se mezclan y no hay forma de separarlas despues:
+    /// los JSON no llevan nada mas que el reloj del sistema, y el reloj del visor se ha
+    /// reiniciado mas de una vez.
+    ///
+    /// Las corridas SIN este campo son la copia corta, la de octubre.
+    public const string CopiaActual = "presentacion-larga";
+
     [System.Serializable]
     public class Volcado
     {
+        /// Ver CopiaActual. Un volcado sin esto es de antes de que existiera.
+        public string copia;
+
         public bool completado;
         public float segundosTotales;
         public PasoVolcado[] pasos;
@@ -100,6 +118,7 @@ public static class RegistroTutorial
 
         return new Volcado
         {
+            copia = CopiaActual,
             completado = completado,
             // El total sale de la suma, no de un reloj aparte que podría discrepar.
             segundosTotales = total,

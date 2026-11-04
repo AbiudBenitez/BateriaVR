@@ -113,6 +113,21 @@ public static class CablearTutorial
         sr.FindProperty("destello").objectReferenceValue = destello;
         sr.FindProperty("fantasma").objectReferenceValue = fantasma;
         sr.FindProperty("rotulo").objectReferenceValue = rotulo;
+
+        // EL LECTOR DE GOLPES, PARA EL PASO DE LAS INTENSIDADES. Es el HitReadout que ya existe
+        // -el del 21-sep, que dice que pieza se registro y con que potencia-, no uno nuevo: ese
+        // texto es justo la prueba de que el sistema distingue los tres niveles, y construir un
+        // segundo seria tener dos cosas que dicen lo mismo y pueden discrepar.
+        //
+        // Se guarda el OBJETO y no el componente: lo que hace el tutorial es encenderlo y
+        // apagarlo, y un componente desactivado seguiria dibujando su texto.
+        var lector = Object.FindAnyObjectByType<HitReadout>(FindObjectsInactive.Include);
+        string notaLector = lector != null
+            ? "lector de golpes conectado (se enciende solo en el paso 4)"
+            : "AVISO: no hay HitReadout en la escena; el paso 4 no podra ensenar la potencia";
+        sr.FindProperty("lector").objectReferenceValue =
+            lector != null ? lector.gameObject : null;
+
         sr.ApplyModifiedProperties();
 
         // ARRANQUE TUTORIAL YA NO SE MONTA. FlujoApp decide si el tutorial se ve, consultando
@@ -169,6 +184,7 @@ public static class CablearTutorial
             $"Tutorial montado:\n\n  {pads.Length} pads conectados\n  " +
             $"pad de ensayo: {ensayo.NombrePieza}\n  runner anadido al fanout\n  " +
             $"{notaArranque}\n  destello, baqueta fantasma y rotulo conectados\n  " +
+            $"{notaLector}\n  " +
             $"disco de medicion apagado en los pads\n\n" +
             "Para volver a verlo despues de la primera vez, manten el gatillo tres segundos " +
             "al arrancar.", "Vale");
