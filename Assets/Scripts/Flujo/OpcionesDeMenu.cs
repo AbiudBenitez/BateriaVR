@@ -62,9 +62,10 @@ public static class OpcionesDeMenu
                 break;
 
             case EstadoApp.Estado.Seleccion:
-                // La fila de verdad la arma `DeSeleccion`, que necesita saber qué pistas hay.
-                // Esta es la que queda si el catálogo está vacío: un estado sin salida visible
-                // es la forma del encierro que de verdad ocurre.
+            case EstadoApp.Estado.Velocidad:
+                // Las filas de verdad las arman `DeSeleccion` y `DeVelocidad`, que necesitan
+                // saber qué hay en el catálogo. Esta es la que queda si está vacío: un estado
+                // sin salida visible es la forma del encierro que de verdad ocurre.
                 fila[2] = Da(EstadoApp.Evento.PedirMenu, "MENÚ");
                 break;
 
@@ -77,16 +78,35 @@ public static class OpcionesDeMenu
         return fila;
     }
 
-    /// La fila del selector: una plaza por pista y la salida al final.
+    /// La primera pantalla del selector: qué ritmo.
     ///
-    /// LAS PISTAS A LA IZQUIERDA Y «MENÚ» EN EL EXTREMO DERECHO. Aquí se usan las cinco plazas,
-    /// así que la salida no puede ir junto al centro como en la pantalla de resultados: va al
-    /// borde, que es donde el menú pone SALIR y donde la mano busca «me voy de aquí».
+    /// EL DATO ES EL ÍNDICE DEL RITMO, no el de la pista: de aquí no se sale tocando, se sale a
+    /// elegir velocidad. Es la razón por la que `PedirRitmo` es un evento aparte y no
+    /// `PedirCancion` con otro número.
+    public static Opcion[] DeSeleccion(System.Collections.Generic.IList<string> ritmos)
+        => Fila(EstadoApp.Evento.PedirRitmo, ritmos, null);
+
+    /// La segunda pantalla: qué tan rápido.
     ///
-    /// SI HAY MÁS PISTAS QUE PLAZAS, SOBRAN LAS ÚLTIMAS Y SE DICE. Enseñar cuatro de seis sin
-    /// avisar es cómo una pista entra en el catálogo y nadie la ve nunca; paginar es trabajo de
-    /// otro día, pero callarlo no es una opción.
-    public static Opcion[] DeSeleccion(System.Collections.Generic.IList<string> etiquetas)
+    /// EL DATO ES EL ÍNDICE DE LA PISTA EN EL CATÁLOGO, no la posición en la fila. Esta fila son
+    /// las velocidades DE UN RITMO, así que su tercera plaza puede ser la novena pista del
+    /// catálogo: guardar la posición obligaría a quien recibe el golpe a recordar qué ritmo se
+    /// eligió para traducirla, y ese es un estado de más que se desincroniza.
+    public static Opcion[] DeVelocidad(System.Collections.Generic.IList<string> etiquetas,
+                                       System.Collections.Generic.IList<int> pistas)
+        => Fila(EstadoApp.Evento.PedirCancion, etiquetas, pistas);
+
+    /// LAS OPCIONES A LA IZQUIERDA Y «MENÚ» EN EL EXTREMO DERECHO. En estas pantallas se usan las
+    /// cinco plazas, así que la salida no puede ir junto al centro como en la pantalla de
+    /// resultados: va al borde, que es donde el menú pone SALIR y donde la mano busca «me voy de
+    /// aquí».
+    ///
+    /// SI HAY MÁS OPCIONES QUE PLAZAS, SOBRAN LAS ÚLTIMAS. Lo que NO se pierde nunca es el MENÚ:
+    /// una opción de más que empujara la salida fuera de la fila abriría una pantalla sin
+    /// retorno. Quien llama avisa de las que no caben; callarlo no es una opción.
+    static Opcion[] Fila(EstadoApp.Evento evento,
+                         System.Collections.Generic.IList<string> etiquetas,
+                         System.Collections.Generic.IList<int> datos)
     {
         var fila = new Opcion[Plazas];
         fila[Plazas - 1] = Da(EstadoApp.Evento.PedirMenu, "MENÚ");
@@ -94,7 +114,7 @@ public static class OpcionesDeMenu
         if (etiquetas == null) return fila;
 
         int cuantas = etiquetas.Count;
-        if (cuantas > Plazas - 1) cuantas = Plazas - 1;
+        if (cuantas > OpcionesQueCaben) cuantas = OpcionesQueCaben;
 
         for (int i = 0; i < cuantas; i++)
         {
@@ -103,17 +123,17 @@ public static class OpcionesDeMenu
 
             fila[i] = new Opcion
             {
-                Evento = EstadoApp.Evento.PedirCancion,
+                Evento = evento,
                 Etiqueta = etiqueta,
-                Dato = i,
+                Dato = datos != null && i < datos.Count ? datos[i] : i,
             };
         }
 
         return fila;
     }
 
-    /// Cuántas pistas caben en el selector.
-    public const int PistasQueCaben = Plazas - 1;
+    /// Cuántas opciones caben en una pantalla del selector, sin contar el MENÚ.
+    public const int OpcionesQueCaben = Plazas - 1;
 
     /// Si ese estado usa la fila de pads.
     public static bool UsaLaFila(EstadoApp.Estado estado)

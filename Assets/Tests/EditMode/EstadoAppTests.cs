@@ -138,4 +138,93 @@ public class EstadoAppTests
                                 + "ahi se queda encerrado.");
         }
     }
+
+    [Test]
+    public void LosNUMEROSDeLosEventosNoCambianNUNCA()
+    {
+        // ESTA PRUEBA EXISTE PORQUE EL DEFECTO YA OCURRIO, en el commit que anadio PedirRitmo.
+        //
+        // PadDeMenu guarda su accion como el NUMERO del miembro del enum, y la escena lleva doce
+        // pads con un numero dentro. Al insertar PedirRitmo entre PedirLibre y PedirCancion, los
+        // de despues se corrieron: el pad que decia SALIR -guardado como 6- paso a significar
+        // PedirCancion, y el MENU del modo libre -guardado como 9- paso a PedirOtraVez.
+        //
+        // Nada cambia de aspecto: los pads se ven iguales, dicen lo mismo y hacen otra cosa. Es
+        // el defecto que este proyecto ya pago con otra causa: "le di a salir y me salio el de
+        // tocar". Lo atrapo una prueba de escena, que es tarde y poco claro; esto lo atrapa aqui
+        // y dice exactamente que paso.
+        //
+        // SI ESTA PRUEBA SE PONE ROJA, la respuesta casi nunca es cambiar el numero: es mover el
+        // miembro nuevo AL FINAL del enum. Cambiar el numero significa reasignar a mano la accion
+        // de cada pad de la escena.
+        Assert.AreEqual(0, (int)EstadoApp.Evento.TutorialTerminado);
+        Assert.AreEqual(1, (int)EstadoApp.Evento.PedirTutorial);
+        Assert.AreEqual(2, (int)EstadoApp.Evento.PedirTocar);
+        Assert.AreEqual(3, (int)EstadoApp.Evento.PedirInfo);
+        Assert.AreEqual(4, (int)EstadoApp.Evento.PedirLibre);
+        Assert.AreEqual(5, (int)EstadoApp.Evento.PedirCancion);
+        Assert.AreEqual(6, (int)EstadoApp.Evento.PedirSalir);
+        Assert.AreEqual(7, (int)EstadoApp.Evento.CancionTerminada);
+        Assert.AreEqual(8, (int)EstadoApp.Evento.PedirOtraVez);
+        Assert.AreEqual(9, (int)EstadoApp.Evento.PedirMenu);
+        Assert.AreEqual(10, (int)EstadoApp.Evento.PedirRitmo);
+    }
+
+    // ------------------------------------------------- el selector, que son dos pantallas
+    [Test]
+    public void DelSelectorSeVaAElegirVelocidad()
+    {
+        Assert.AreEqual(EstadoApp.Estado.Velocidad,
+            EstadoApp.Siguiente(EstadoApp.Estado.Seleccion, EstadoApp.Evento.PedirRitmo));
+    }
+
+    [Test]
+    public void DeLaVelocidadSeVaATocar()
+    {
+        Assert.AreEqual(EstadoApp.Estado.Tocando,
+            EstadoApp.Siguiente(EstadoApp.Estado.Velocidad, EstadoApp.Evento.PedirCancion));
+    }
+
+    [Test]
+    public void ElSelectorSIGUEAceptandoIrDirectoATocar()
+    {
+        // Un ritmo con una sola velocidad no abre la segunda pantalla: preguntar entre una
+        // opcion es pedir un golpe para no decidir nada. Ese caso salta directo a tocar, y es
+        // tambien el camino de cuando el catalogo esta vacio.
+        Assert.AreEqual(EstadoApp.Estado.Tocando,
+            EstadoApp.Siguiente(EstadoApp.Estado.Seleccion, EstadoApp.Evento.PedirCancion));
+    }
+
+    [Test]
+    public void DeLasDosPantallasDelSelectorSeVuelveAlMenu()
+    {
+        foreach (var pantalla in new[] { EstadoApp.Estado.Seleccion, EstadoApp.Estado.Velocidad })
+            Assert.AreEqual(EstadoApp.Estado.Menu,
+                EstadoApp.Siguiente(pantalla, EstadoApp.Evento.PedirMenu),
+                $"De {pantalla} no se vuelve al menu.");
+    }
+
+    [Test]
+    public void LaVelocidadNoVuelveUnPasoATRAS()
+    {
+        // DECISION, NO OLVIDO. MENU significa lo mismo en todas las pantallas de la aplicacion
+        // -lo sujeta OpcionesDeMenuTests-, asi que un pad que aqui volviera a la pantalla
+        // anterior seria la misma palabra haciendo dos cosas. Quien se equivoco de ritmo vuelve
+        // al menu y entra otra vez: dos golpes, ninguna palabra ambigua.
+        Assert.AreNotEqual(EstadoApp.Estado.Seleccion,
+            EstadoApp.Siguiente(EstadoApp.Estado.Velocidad, EstadoApp.Evento.PedirMenu));
+    }
+
+    [Test]
+    public void NoSeEntraAlSelectorDesdeLaCancionNiDesdeElModoLibre()
+    {
+        // Lo mismo que ya valia para Tocando: una sesion a medias ensucia los datos de QT.8.
+        foreach (var evento in new[] { EstadoApp.Evento.PedirRitmo, EstadoApp.Evento.PedirCancion })
+        {
+            Assert.AreEqual(EstadoApp.Estado.Tocando,
+                EstadoApp.Siguiente(EstadoApp.Estado.Tocando, evento));
+            Assert.AreEqual(EstadoApp.Estado.Libre,
+                EstadoApp.Siguiente(EstadoApp.Estado.Libre, evento));
+        }
+    }
 }

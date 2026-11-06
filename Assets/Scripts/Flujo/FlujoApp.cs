@@ -105,6 +105,13 @@ public sealed class FlujoApp : MonoBehaviour
 
     Coroutine avisoEnCurso;
 
+    /// Qué ritmo se eligió en la primera pantalla del selector.
+    ///
+    /// SE GUARDA EL NOMBRE Y NO EL ÍNDICE. El índice solo significa algo junto a la lista de
+    /// ritmos del momento; el nombre se explica solo en la traza, que es donde se lee cuando algo
+    /// salió raro y no hay forma de preguntar.
+    string ritmoElegido = "";
+
     /// Qué pista se eligió en el selector.
     ///
     /// SE RECUERDA PORQUE `PedirOtraVez` NO LLEVA DATO. Desde la pantalla de resultados se pide
@@ -140,9 +147,24 @@ public sealed class FlujoApp : MonoBehaviour
     void Start()
     {
         if (menuPads != null) menuPads.Pedido += AlPedir;
-        if (catalogo != null && catalogo.Cuantas > OpcionesDeMenu.PistasQueCaben)
-            Traza.Anota($"[FlujoApp] el catalogo tiene {catalogo.Cuantas} pistas y en el " +
-                        $"selector caben {OpcionesDeMenu.PistasQueCaben}: sobran las ultimas");
+        // EL AVISO ES SOBRE LOS RITMOS, NO SOBRE LAS PISTAS. Con el selector en dos pasos, doce
+        // pistas caben de sobra: lo que no cabe son mas de cuatro RITMOS en la primera pantalla,
+        // ni mas de cuatro velocidades dentro de uno.
+        if (catalogo != null)
+        {
+            var ritmos = catalogo.Ritmos();
+            if (ritmos.Length > OpcionesDeMenu.OpcionesQueCaben)
+                Traza.Anota($"[FlujoApp] hay {ritmos.Length} ritmos y en la pantalla caben " +
+                            $"{OpcionesDeMenu.OpcionesQueCaben}: sobran los ultimos");
+
+            foreach (var ritmo in ritmos)
+            {
+                int cuantas = catalogo.PistasDelRitmo(ritmo).Length;
+                if (cuantas > OpcionesDeMenu.OpcionesQueCaben)
+                    Traza.Anota($"[FlujoApp] el ritmo {ritmo} tiene {cuantas} velocidades y " +
+                                $"caben {OpcionesDeMenu.OpcionesQueCaben}");
+            }
+        }
         if (tutorial != null) tutorial.Terminado += AlTerminarTutorial;
 
         tutorialVisto = System.IO.File.Exists(ArranqueTutorial.RutaDeLaMarca);
@@ -174,6 +196,13 @@ public sealed class FlujoApp : MonoBehaviour
         // saber qué pista es, y `PedirOtraVez` no trae dato: lo que se guarda aquí es lo que
         // repetirá la pantalla de resultados.
         if (evento == EstadoApp.Evento.PedirCancion) pistaElegida = dato;
+
+        if (evento == EstadoApp.Evento.PedirRitmo)
+        {
+            var ritmos = catalogo != null ? catalogo.Ritmos() : new string[0];
+            ritmoElegido = dato >= 0 && dato < ritmos.Length ? ritmos[dato] : "";
+            Traza.Anota($"ritmo elegido: {ritmoElegido}");
+        }
 
         Disparar(evento);
     }
@@ -260,17 +289,48 @@ public sealed class FlujoApp : MonoBehaviour
                 if (kitPorCancion != null) kitPorCancion.Completo();
                 break;
 
+            // CADA PANTALLA DEL SELECTOR SE SALTA A SÍ MISMA CUANDO NO TIENE NADA QUE
+            // PREGUNTAR. Enseñar una pantalla con una sola opción es pedir un golpe para no
+            // decidir nada, y con el catálogo vacío sería pedirlo para nada.
             case EstadoApp.Estado.Seleccion:
-                // CON UNA SOLA PISTA NO SE PREGUNTA. Enseñar un selector de una opción es pedir
-                // un golpe para no decidir nada. Se cruza solo, igual que antes de que el
-                // selector existiera, y el pad MENÚ de la tabla queda como red.
-                if (catalogo == null || catalogo.Cuantas <= 1)
+            {
+                var ritmos = catalogo != null ? catalogo.Ritmos() : new string[0];
+
+                if (ritmos.Length == 0)
                 {
-                    Traza.Anota("seleccion: una sola pista, paso de largo");
+                    Traza.Anota("seleccion: catalogo vacio, a la pista de reserva");
                     pistaElegida = 0;
                     Disparar(EstadoApp.Evento.PedirCancion);
                 }
+                else if (ritmos.Length == 1)
+                {
+                    Traza.Anota($"seleccion: un solo ritmo ({ritmos[0]}), paso de largo");
+                    ritmoElegido = ritmos[0];
+                    Disparar(EstadoApp.Evento.PedirRitmo);
+                }
                 break;
+            }
+
+            case EstadoApp.Estado.Velocidad:
+            {
+                var pistas = PistasDelRitmoElegido();
+
+                if (pistas.Length == 0)
+                {
+                    // No debería pasar: se llega aquí eligiendo un ritmo que existe. Si pasa, se
+                    // vuelve al menú en vez de dejar una pantalla con un solo pad de salida que
+                    // el jugador no entendería.
+                    Traza.Anota($"velocidad: el ritmo '{ritmoElegido}' no tiene pistas; al menu");
+                    Disparar(EstadoApp.Evento.PedirMenu);
+                }
+                else if (pistas.Length == 1)
+                {
+                    Traza.Anota($"velocidad: {ritmoElegido} tiene una sola, paso de largo");
+                    pistaElegida = pistas[0];
+                    Disparar(EstadoApp.Evento.PedirCancion);
+                }
+                break;
+            }
 
             case EstadoApp.Estado.Tocando:
                 if (marcador != null) marcador.Reiniciar();
@@ -319,12 +379,22 @@ public sealed class FlujoApp : MonoBehaviour
     {
         if (fila == null) return;
 
-        // El selector es el único estado cuya fila depende de datos y no de la tabla: las
-        // etiquetas son las pistas que haya en el catálogo.
-        var opciones = estado == EstadoApp.Estado.Seleccion && catalogo != null
-                                 && catalogo.Cuantas > 1
-            ? OpcionesDeMenu.DeSeleccion(Etiquetas())
-            : OpcionesDeMenu.De(estado);
+        // LAS DOS PANTALLAS DEL SELECTOR SON LAS ÚNICAS CUYA FILA DEPENDE DE DATOS y no de la
+        // tabla: las etiquetas salen del catálogo.
+        var opciones = OpcionesDeMenu.De(estado);
+
+        if (catalogo != null)
+        {
+            if (estado == EstadoApp.Estado.Seleccion && catalogo.Ritmos().Length > 1)
+                opciones = OpcionesDeMenu.DeSeleccion(catalogo.Ritmos());
+
+            else if (estado == EstadoApp.Estado.Velocidad)
+            {
+                var pistas = PistasDelRitmoElegido();
+                if (pistas.Length > 1)
+                    opciones = OpcionesDeMenu.DeVelocidad(EtiquetasDeVelocidad(pistas), pistas);
+            }
+        }
         for (int i = 0; i < fila.Length; i++)
         {
             if (fila[i] == null) continue;
@@ -372,12 +442,22 @@ public sealed class FlujoApp : MonoBehaviour
         if (destello != null) destello.DesmarcarTodos();
     }
 
-    /// Los rótulos de las pistas del catálogo, en orden.
-    string[] Etiquetas()
+    /// Las pistas del ritmo que se eligió, de más lenta a más rápida.
+    int[] PistasDelRitmoElegido()
+        => catalogo != null && !string.IsNullOrEmpty(ritmoElegido)
+            ? catalogo.PistasDelRitmo(ritmoElegido)
+            : new int[0];
+
+    /// Los rótulos de la segunda pantalla: LENTO, MEDIO, RÁPIDO.
+    string[] EtiquetasDeVelocidad(int[] pistas)
     {
-        int cuantas = catalogo.Cuantas;
-        var etiquetas = new string[cuantas];
-        for (int i = 0; i < cuantas; i++) etiquetas[i] = catalogo.Etiqueta(i);
+        var etiquetas = new string[pistas.Length];
+        for (int i = 0; i < pistas.Length; i++)
+        {
+            var pista = catalogo.Pista(pistas[i]);
+            etiquetas[i] = Catalogo.EtiquetaDeVelocidad(pistas.Length, i,
+                                                        pista != null ? pista.bpm : 0.0);
+        }
         return etiquetas;
     }
 
