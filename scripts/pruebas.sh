@@ -93,16 +93,32 @@ cd "$RAIZ"
 SUCIO_ANTES=0
 git diff --quiet -- "$AJUSTES" 2>/dev/null || SUCIO_ANTES=1
 
+# SE RESTAURA DESDE UNA COPIA, NO DESDE GIT.
+#
+# Antes esto hacia `git checkout -- ProjectSettings.asset`, o sea confiaba en que lo que hay en
+# HEAD esta bien. Y el dia que un commit guarda el archivo YA pelado -paso: d0f00ac perdio dos de
+# las tres referencias de OpenXR en un `git add -A` hecho despues de una corrida-, el guardian
+# empieza a "restaurar" la version mala en cada corrida. De proteger pasa a propagar, y en
+# silencio: el proyecto compila, las pruebas pasan y el APK arranca en negro.
+#
+# Con una copia tomada antes de arrancar Unity, el archivo vuelve a lo que habia, este bien o mal
+# en git. Y lo que hay en git lo comprueba BuildAPK antes de compilar, que es donde el defecto
+# muerde de verdad.
+COPIA_AJUSTES="${TMPDIR:-/tmp}/bateria_ajustes_$$.asset"
+cp "$AJUSTES" "$COPIA_AJUSTES" 2>/dev/null || true
+
+# Lo que se diga aqui se imprime AL FINAL, despues del veredicto de las pruebas: un aviso que
+# sale antes de 300 lineas de salida de Unity no lo lee nadie. Este se perdio asi una vez.
+NOTA_AJUSTES=""
+
 restaurar() {
-  # Si ya estaba modificado antes de correr, no se toca: seria borrar trabajo de alguien.
-  if [ "$SUCIO_ANTES" -eq 1 ]; then
-    echo "Aviso: $AJUSTES ya estaba modificado antes de la corrida; no lo restauro."
-    return
+  if [ -f "$COPIA_AJUSTES" ] && ! cmp -s "$COPIA_AJUSTES" "$AJUSTES"; then
+    cp "$COPIA_AJUSTES" "$AJUSTES"
+    NOTA_AJUSTES="Restaurado $AJUSTES: el batchmode se llevo las referencias de OpenXR."
   fi
-  if ! git diff --quiet -- "$AJUSTES" 2>/dev/null; then
-    git checkout -- "$AJUSTES"
-    echo "Restaurado $AJUSTES (el batchmode se llevo las referencias de OpenXR)."
-  fi
+  rm -f "$COPIA_AJUSTES"
+  [ -n "$NOTA_AJUSTES" ] && echo "$NOTA_AJUSTES"
+  return 0
 }
 # UN SOLO trap PARA LAS DOS COSAS. `trap` no acumula: declarar un segundo manejador para EXIT
 # sustituye al primero, asi que `trap restaurar EXIT` a secas se habria llevado por delante la

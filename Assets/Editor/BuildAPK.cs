@@ -167,6 +167,27 @@ public static class BuildAPK
                                  "(256) el presupuesto de latencia baja unos 6 ms.");
         }
 
+        // LOS ASSETS PRECARGADOS DE XR. Es el defecto que ya se pago y el unico de esta lista
+        // que no se ve en ningun interruptor: Unity mete aqui los ajustes de XR y de OpenXR, y
+        // una corrida de batchmode SIN XR se los lleva de ProjectSettings.asset. El proyecto
+        // sigue compilando y las pruebas siguen pasando; lo que se rompe es el APK, que arranca
+        // en negro con el seguimiento de cabeza funcionando.
+        //
+        // Se comprueba aqui porque aqui es donde muerde, y porque una prueba de EditMode no
+        // puede verlo: corre EN batchmode, o sea con los ajustes ya pelados, y daria rojo
+        // siempre. El build corre en el editor abierto, donde los ajustes estan intactos.
+        var precargados = PlayerSettings.GetPreloadedAssets();
+        int conXR = 0;
+        if (precargados != null)
+            foreach (var a in precargados)
+                if (a != null && a.GetType().Name.Contains("XR")) conXR++;
+
+        Exigir(conXR > 0,
+               "ProjectSettings no precarga ningun asset de XR. El APK arrancaria en negro con "
+               + "el seguimiento de cabeza respondiendo, que es lo que parece un cuelgue. Abre "
+               + "el proyecto en el editor, deja que lo reescriba y comprueba el diff de "
+               + "ProjectSettings.asset antes de commitear.");
+
         Exigir(!PlayerSettings.applicationIdentifier.Contains("UnityTechnologies")
                && !PlayerSettings.applicationIdentifier.Contains("template"),
                $"El package id sigue siendo el de la plantilla: " +

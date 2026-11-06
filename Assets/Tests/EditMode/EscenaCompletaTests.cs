@@ -76,6 +76,7 @@ public class EscenaCompletaTests
         {
             "kit", "menu", "tutorial", "menuPads", "spawner", "marcador", "panel",
             "cortinilla", "panelInfo", "padLibre", "lector",
+            "catalogo", "kitPorCancion", "rotulo", "destello",
         };
 
         var vacios = campos.Where(c =>
@@ -777,6 +778,43 @@ public class EscenaCompletaTests
 
         var ancla = new SerializedObject(rotulo).FindProperty("ancla").objectReferenceValue;
         Assert.IsNotNull(ancla, "El rotulo del tutorial no tiene ancla.");
+    }
+
+    [Test]
+    public void ElCatalogoDeLaEscenaTienePistas()
+    {
+        var flujo = Buscar<FlujoApp>().FirstOrDefault();
+        if (flujo == null) Assert.Ignore("Todavia no hay FlujoApp en la escena.");
+
+        var catalogo = new SerializedObject(flujo).FindProperty("catalogo").objectReferenceValue
+                       as Catalogo;
+        if (catalogo == null) Assert.Ignore("El catalogo no esta cableado; lo dice otra prueba.");
+
+        Assert.Greater(catalogo.Cuantas, 0,
+            "El catalogo esta vacio: el selector no ofreceria ninguna pista y TOCAR caeria en la "
+            + "de reserva del spawner. Ejecuta 'Bateria -> Importar pistas de practica'.");
+
+        // LOS ROTULOS TIENEN QUE SER DISTINTOS. Salen del nombre del asset, asi que dos pistas
+        // mal nombradas darian dos pads identicos con canciones distintas: «le di a salir y me
+        // salio el de tocar» en el selector.
+        var etiquetas = Enumerable.Range(0, catalogo.Cuantas)
+            .Select(i => catalogo.Etiqueta(i)).ToArray();
+        Assert.AreEqual(etiquetas.Length, etiquetas.Distinct().Count(),
+            "Dos pistas dan el mismo rotulo: " + string.Join(", ", etiquetas));
+
+        foreach (var etiqueta in etiquetas)
+            Assert.IsNotEmpty(etiqueta, "Una pista no tiene rotulo y su pad saldria en blanco.");
+
+        // Y CADA PISTA TIENE QUE PEDIR PIEZAS QUE EXISTAN EN EL KIT. PiezasUsadas se queja con el
+        // nombre si no, asi que esto convierte un beatmap roto en rojo aqui en vez de en una nota
+        // sin pad al que viajar en el visor.
+        for (int i = 0; i < catalogo.Cuantas; i++)
+        {
+            var pista = catalogo.Pista(i);
+            Assert.IsNotNull(pista, $"La pista {i} del catalogo es nula.");
+            Assert.DoesNotThrow(() => pista.PiezasUsadas(),
+                $"La pista '{pista.name}' nombra una pieza que no es del kit.");
+        }
     }
 
     // ---------------------------------------------------------------- cortinilla
