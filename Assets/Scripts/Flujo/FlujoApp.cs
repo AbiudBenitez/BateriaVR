@@ -244,9 +244,14 @@ public sealed class FlujoApp : MonoBehaviour
         switch (estado)
         {
             case EstadoApp.Estado.Tutorial:
-                // EL KIT COMPLETO. El paso 2 pide recorrer todas las piezas: con el kit de la
-                // canción anterior, ese paso no se podría completar nunca.
-                if (kitPorCancion != null) kitPorCancion.Completo();
+                // CUATRO PIEZAS, NO LAS SIETE. Caben en una fila con cero recorrido vertical: el
+                // kit entero a la vista, que es lo que se pidió tras probarlo. Ver
+                // TutorialRunner.PiezasDelTutorial, que explica qué se paga.
+                //
+                // Y SE ARMA ANTES DE Comenzar, porque el conductor construye el paso de recorrer
+                // el kit con los pads ENCENDIDOS: al revés pediría golpear pads apagados.
+                if (kitPorCancion != null)
+                    kitPorCancion.Aplicar(TutorialRunner.PiezasDelTutorial);
                 if (tutorial != null) tutorial.Comenzar();
                 break;
 

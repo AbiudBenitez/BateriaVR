@@ -180,6 +180,69 @@ public class KitPorCancionTests
         Assert.IsTrue(e.Message.Contains("Cencerro"), e.Message);
     }
 
+    // ------------------------------------------------------- las piezas del tutorial
+    [Test]
+    public void ElKitDelTutorialCabeEnUnaFilaSinRecorridoVertical()
+    {
+        // ES LA RAZON DE SER DE ESA LISTA. Con mas de cuatro piezas vuelve la disposicion de
+        // siete, con 18.4 grados de elevacion, y el tutorial volveria a obligar a buscar pads
+        // girando la cabeza: justo lo que se reporto.
+        Assert.LessOrEqual(TutorialRunner.PiezasDelTutorial.Length,
+                           DisposicionKit.MaximoEnUnaFila,
+            "Con mas piezas que las que caben en una fila, el tutorial recupera el recorrido "
+            + "vertical que esta lista existe para quitar.");
+
+        var puestos = DisposicionKit.Para(TutorialRunner.PiezasDelTutorial);
+        foreach (var p in puestos)
+        {
+            Assert.AreEqual(DisposicionKit.AlturaEnUnaFila, p.Altura, 1e-3f, p.Pieza);
+            Assert.AreEqual(DisposicionKit.RadioEnUnaFila, p.Radio, 1e-3f, p.Pieza);
+        }
+    }
+
+    [Test]
+    public void ElKitDelTutorialLLEVAElPadDeEnsayo()
+    {
+        // El bombo es el pad sobre el que se demuestran el pulso y las intensidades -los pasos 3
+        // y 4-. Sin el en la lista, esos dos pasos se demostrarian sobre una pieza APAGADA: la
+        // baqueta fantasma bajaria a un sitio donde no hay nada y el paso no se completaria.
+        CollectionAssert.Contains(TutorialRunner.PiezasDelTutorial, "Bombo",
+            "El pad de ensayo tiene que estar encendido durante el tutorial.");
+
+        // Y la tarola, que es la otra pieza que piden todas las pistas de practica: el tutorial
+        // no deberia dejar sin presentar una pieza que la primera cancion va a exigir.
+        CollectionAssert.Contains(TutorialRunner.PiezasDelTutorial, "Tarola");
+    }
+
+    [Test]
+    public void TodasLasPiezasDelTutorialSonDelKit()
+    {
+        // Un nombre mal escrito aqui no se ve: DisposicionKit se queja, pero solo al arrancar el
+        // tutorial en el visor, y el sintoma seria "el tutorial no arranca".
+        Assert.DoesNotThrow(
+            () => DisposicionKit.EnOrdenDelKit(TutorialRunner.PiezasDelTutorial));
+
+        Assert.AreEqual(TutorialRunner.PiezasDelTutorial.Length,
+                        TutorialRunner.PiezasDelTutorial.Distinct().Count(),
+                        "Una pieza repetida dejaria el paso de recorrer el kit con menos "
+                        + "objetivos de los que la lista aparenta.");
+    }
+
+    [Test]
+    public void ElTutorialDejaElKitDeCuatroYElModoLibreLoDevuelveCompleto()
+    {
+        // Las dos transiciones que de verdad ocurren: TUTORIAL desde el menu y luego LIBRE.
+        var kit = Montar();
+
+        kit.Aplicar(TutorialRunner.PiezasDelTutorial);
+        Assert.AreEqual(4, kit.Activas.Count);
+        Assert.IsFalse(Pad("Crash").gameObject.activeSelf);
+
+        kit.Completo();
+        Assert.AreEqual(7, kit.Activas.Count);
+        Assert.IsTrue(Pad("Crash").gameObject.activeSelf);
+    }
+
     [Test]
     public void DiceQuePiezasDejoActivas()
     {

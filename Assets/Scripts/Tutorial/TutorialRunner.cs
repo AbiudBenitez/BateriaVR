@@ -82,6 +82,27 @@ public sealed class TutorialRunner : DrumHitSink
     bool lectorEstabaEncendido;
     Coroutine enCurso;
 
+    /// Las piezas con las que se ensena, de izquierda a derecha.
+    ///
+    /// CUATRO Y NO SIETE, Y NO ES UN RECORTE: con cuatro caben en una sola fila, a un radio y una
+    /// altura, con CERO recorrido vertical, o sea el kit entero dentro del campo de vision.
+    /// Reportado con el visor puesto: con las siete hay que girar la cabeza buscando pads, y el
+    /// paso de recorrer el kit fue el mas largo de la corrida medida -21.1 s.
+    ///
+    /// LO QUE EL TUTORIAL ENSENA ES LA INTERACCION, NO EL INVENTARIO. Los pasos 1, 3 y 4 usan
+    /// solo el pad de ensayo; el unico que toca las demas es el paso 2, y ahi pasa de buscar a
+    /// barrer de izquierda a derecha. Las siete viven en el modo libre, que es «la bateria
+    /// entera» y ya senala su salida.
+    ///
+    /// EL BOMBO ESTA EN LA LISTA A PROPOSITO: es el pad de ensayo de los pasos del pulso y de las
+    /// intensidades. Sin el, esos dos pasos se demostrarian sobre una pieza apagada.
+    ///
+    /// LO QUE SE PAGA, dicho claro: el acta mide RANGO DE ALCANCE y el kit extendido es lo que lo
+    /// ejercita. Con esto, el primer contacto con el alcance largo pasa a ser el modo libre o la
+    /// cancion, no el tutorial.
+    public static readonly string[] PiezasDelTutorial =
+        { "HiHat", "Tarola", "Bombo", "Platillo" };
+
     public bool Activo => guion != null && !guion.Terminado;
     public event System.Action Terminado;
 
@@ -173,8 +194,26 @@ public sealed class TutorialRunner : DrumHitSink
             return;
         }
 
-        var nombres = new string[pads.Length];
-        for (int i = 0; i < pads.Length; i++) nombres[i] = pads[i].NombrePieza;
+        // SOLO LAS PIEZAS ENCENDIDAS. El paso de recorrer el kit se construye con lo que hay en
+        // escena, no con el array entero: quien decide cuantas piezas tiene el tutorial es
+        // FlujoApp, que las arma con KitPorCancion antes de llamar aqui. Con los nombres de los
+        // siete, el paso pediria golpear pads apagados y no se completaria nunca.
+        var vivos = new List<string>(pads.Length);
+        foreach (var p in pads)
+            if (p != null && p.gameObject.activeInHierarchy) vivos.Add(p.NombrePieza);
+
+        if (vivos.Count == 0)
+        {
+            // Ningun pad encendido es un cableado roto, no un tutorial de cero piezas.
+            Traza.Anota("tutorial ABORTA: ningun pad encendido");
+            if (rotulo != null) rotulo.Mostrar(null);
+            RestaurarLector();
+            SoltarElJuego();
+            Terminado?.Invoke();
+            return;
+        }
+
+        var nombres = vivos.ToArray();
 
         guion = new GuionTutorial(new PasoTutorial[]
         {
