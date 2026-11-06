@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// Conduce la aplicación: tutorial, menú, partida y resultados.
@@ -49,6 +50,16 @@ public sealed class FlujoApp : MonoBehaviour
                              "canción sale con las siete puestas, que es como funcionaba antes.")]
     KitPorCancion kitPorCancion;
 
+    [SerializeField, Tooltip("El rótulo del tutorial. SE REUSA A PROPÓSITO para avisar de dónde " +
+                             "está la salida del modo libre: es el sitio donde el jugador ya " +
+                             "aprendió a leer instrucciones durante el tutorial, así que un " +
+                             "aviso en otro lado tendría que enseñarse aparte.")]
+    RotuloTutorial rotulo;
+
+    [SerializeField, Tooltip("El destello que marca un pad con un pulso que no se apaga. En el " +
+                             "modo libre marca la salida.")]
+    DestelloPad destello;
+
     [SerializeField, Tooltip("El pad MENÚ del modo libre. CUELGA DE LA RAÍZ DEL KIT, no de la " +
                              "del menú: KitLayoutTests agrupa los pads por transform.root, y el " +
                              "modo libre es el primer estado donde un pad de menú coexiste con " +
@@ -80,6 +91,19 @@ public sealed class FlujoApp : MonoBehaviour
 
     /// Si la salida ya volcó. Evita el segundo archivo de traza por sesión: ver OnApplicationQuit.
     bool volcadoEnLaSalida;
+
+    /// Lo que se lee al entrar en el modo libre.
+    ///
+    /// REPORTADO CON EL VISOR PUESTO: «hacer un texto emergente al momento de entrar al modo
+    /// libre que dé la señalización de dónde está el pad para volver al menú, para que no se
+    /// esté perdiendo al momento de buscarlo». Pasa porque ese pad está a +105°, fuera del arco
+    /// de golpeo: está ahí para que no se pulse por accidente en pleno redoble, y el precio es
+    /// que hay que girar la cabeza para encontrarlo.
+    ///
+    /// DICE DÓNDE Y NO QUÉ. «Pulsa MENÚ para salir» no ayuda a quien no sabe dónde está MENÚ.
+    const string AvisoDeLaSalida = "Para volver al menú, el pad de tu derecha, pasado el tom";
+
+    Coroutine avisoEnCurso;
 
     /// Qué pista se eligió en el selector.
     ///
@@ -202,6 +226,12 @@ public sealed class FlujoApp : MonoBehaviour
         if (panel != null) panel.Mostrar(false);
         if (panelInfo != null) panelInfo.Mostrar(estado == EstadoApp.Estado.Info);
         if (padLibre != null) padLibre.SetActive(enLibre);
+
+        // EL AVISO DEL MODO LIBRE SE LIMPIA SIEMPRE Y SE PONE SOLO EN SU ESTADO. Limpiar aquí,
+        // antes del switch, es lo que evita que el destello de la salida siga pulsando en la
+        // canción siguiente: un pad marcado durante una pista parecería la nota que toca.
+        LimpiarAvisoDeLaSalida();
+        if (enLibre) AvisarDeLaSalida();
         if (marcadorVisible != null)
             marcadorVisible.SetActive(estado == EstadoApp.Estado.Tocando);
 
@@ -301,6 +331,40 @@ public sealed class FlujoApp : MonoBehaviour
             fila[i].gameObject.SetActive(opcion.Hay);
             if (opcion.Hay) fila[i].Reasignar(opcion.Evento, opcion.Etiqueta, opcion.Dato);
         }
+    }
+
+    /// Marca la salida del modo libre y dice dónde está.
+    ///
+    /// EL DESTELLO SE QUEDA TODO EL MODO LIBRE Y EL TEXTO NO. El texto se lee una vez y después
+    /// estorba, pero quien quiere salir puede querer salir diez minutos más tarde, cuando ya no
+    /// recuerda el aviso: un pad que sigue pulsando se encuentra girando la cabeza. En el modo
+    /// libre no hay nada que medir ni notas que mirar, así que ese pulso no compite con nada.
+    void AvisarDeLaSalida()
+    {
+        var pad = padLibre != null ? padLibre.GetComponent<DrumPad>() : null;
+        if (destello != null && pad != null) destello.Marcar(pad, true);
+
+        if (rotulo == null) return;
+        rotulo.Mostrar(Renglones.Partir(AvisoDeLaSalida));
+        avisoEnCurso = StartCoroutine(QuitarElAviso(Lectura.Segundos(AvisoDeLaSalida)));
+    }
+
+    IEnumerator QuitarElAviso(float segundos)
+    {
+        yield return new WaitForSeconds(segundos);
+        if (rotulo != null) rotulo.Mostrar(null);
+        avisoEnCurso = null;
+    }
+
+    void LimpiarAvisoDeLaSalida()
+    {
+        if (avisoEnCurso != null) { StopCoroutine(avisoEnCurso); avisoEnCurso = null; }
+
+        // EL RÓTULO SOLO SE BORRA SI ERA NUESTRO. Borrarlo siempre pisaría el del tutorial: el
+        // flujo entra en Tutorial, limpia, y el conductor escribe su primera frase después. El
+        // orden lo salva hoy, pero no hace falta depender de él.
+        if (estado != EstadoApp.Estado.Tutorial && rotulo != null) rotulo.Mostrar(null);
+        if (destello != null) destello.DesmarcarTodos();
     }
 
     /// Los rótulos de las pistas del catálogo, en orden.

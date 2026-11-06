@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a12de0b7c53f440c1a1ee7710dd3cab9, type: 3}
   m_Name: 04_Rock_120
   m_EditorClassIdentifier: Drum::Beatmap
+  titulo: "Rock b\xE1sico"
   pista: {fileID: 8300000, guid: 50c95dad396da4d3aaf2e5ffffe12f62, type: 3}
   bpm: 120
   pulsosPorCompas: 4

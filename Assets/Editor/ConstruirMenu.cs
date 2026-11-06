@@ -332,6 +332,16 @@ public static class ConstruirMenu
         spc.ApplyModifiedProperties();
 
         sf2.FindProperty("kitPorCancion").objectReferenceValue = porCancion;
+
+        // El rotulo y el destello que ya monto 'Montar tutorial'. Se REUSAN para avisar de donde
+        // esta la salida del modo libre: es el sitio donde el jugador ya aprendio a leer durante
+        // el tutorial, y el destello es la senal de "aqui" que ya conoce de los pasos 1 y 2.
+        var rotulo = raices.SelectMany(g => g.GetComponentsInChildren<RotuloTutorial>(true))
+                           .FirstOrDefault();
+        var destello = raices.SelectMany(g => g.GetComponentsInChildren<DestelloPad>(true))
+                             .FirstOrDefault();
+        sf2.FindProperty("rotulo").objectReferenceValue = rotulo;
+        sf2.FindProperty("destello").objectReferenceValue = destello;
         sf2.FindProperty("padLibre").objectReferenceValue = padLibre;
 
         // La fila, EN EL MISMO ORDEN QUE Opciones, que es el de OpcionesDeMenu. Un orden distinto
@@ -468,6 +478,9 @@ public static class ConstruirMenu
                 ? $"  catálogo con {catalogo.Cuantas} pista(s) en el selector\n"
                 : "  SIN catálogo: TOCAR usará la pista de reserva del spawner\n") +
             $"  kit por canción con {kitPads.Length} pads\n" +
+            (rotulo != null && destello != null
+                ? "  aviso de la salida del modo libre conectado\n"
+                : "  AVISO: sin rótulo o sin destello, el modo libre no señala su salida\n") +
             (lector == null ? "  AVISO: no hay HitReadout; el modo libre no dirá qué suena\n" : "") +
             $"  MenuPads añadido al fanout\n" +
             $"  {creados.Count} pads añadidos a los StickTracker\n" +

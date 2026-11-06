@@ -25,6 +25,11 @@ public sealed class PanelInfo : MonoBehaviour
 
     [SerializeField] float altura = 0.80f;
 
+    [SerializeField, Tooltip("Alto del panel en metros. Tiene que caber el texto entero: con un " +
+                             "rect más bajo que el texto, el bloque desborda y el centrado deja " +
+                             "de significar nada.")]
+    float alto = 1.6f;
+
     [SerializeField, Tooltip("Cuerpo de la letra. Más pequeño que el del marcador porque aquí " +
                              "hay párrafos y no cifras, y más grande que el de un documento " +
                              "porque texto pequeño en un visor no se lee: se adivina.")]
@@ -76,15 +81,33 @@ public sealed class PanelInfo : MonoBehaviour
         go.transform.SetParent(transform, false);
 
         texto = go.AddComponent<TextMeshPro>();
-        texto.alignment = TextAlignmentOptions.TopLeft;
         texto.fontSize = tamano;
         texto.color = color;
+
+        // CENTRADO, NO ARRIBA A LA IZQUIERDA. Estaba en `TopLeft`, y con un rect de 1.2 m de
+        // ancho eso pone la esquina del bloque de texto 60 cm a la izquierda del punto donde se
+        // coloca el panel: en el visor la pantalla salía de lado y no se podía leer. Reportado
+        // así —«sigue de lado no centrado»— y es exactamente lo que `TopLeft` hace.
+        //
+        // El rótulo y el marcador no tenían el problema porque los dos usan `Center` desde el
+        // principio; este se escribió con `TopLeft` pensando en párrafos, que es el único sitio
+        // donde la alineación del TEXTO dentro del bloque importa. Son dos cosas distintas: el
+        // texto se alinea a la izquierda —un párrafo centrado línea a línea se lee peor— y el
+        // BLOQUE se centra sobre el ancla.
+        texto.alignment = TextAlignmentOptions.Left;
+        texto.horizontalAlignment = HorizontalAlignmentOptions.Left;
+        texto.verticalAlignment = VerticalAlignmentOptions.Middle;
 
         // AQUÍ SÍ SE PARTEN LAS LÍNEAS, al contrario que en el rótulo y el marcador. Esos dicen
         // tres palabras y partirlas los deja raros; esto son párrafos, y sin ancho una línea de
         // atribución se iría más allá del campo de visión.
         texto.textWrappingMode = TextWrappingModes.Normal;
-        texto.rectTransform.sizeDelta = new Vector2(ancho, 1f);
+
+        // EL RECT TIENE QUE CABER EL TEXTO ENTERO. Con alto 1 y veinte líneas de atribución, el
+        // bloque desborda por abajo y el centrado deja de significar nada. `alto` se dimensiona
+        // para la pantalla más larga que existe, que es esta.
+        texto.rectTransform.sizeDelta = new Vector2(ancho, alto);
+        texto.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
         texto.text = Componer();
         Mostrar(false);
