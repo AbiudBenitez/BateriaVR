@@ -1,6 +1,6 @@
 {
   "nombre": "01_Pulso_80",
-  "titulo": "Pulso básico",
+  "titulo": "Pulso básico, lento",
   "bpm": 80.0,
   "pulsosPorCompas": 4,
   "pista": "01_Pulso_80.wav",

@@ -1,6 +1,14 @@
 [
   "01_Pulso_80",
+  "01_Pulso_100",
+  "01_Pulso_120",
   "02_Rock_80",
   "03_Rock_100",
-  "04_Rock_120"
+  "04_Rock_120",
+  "05_Contra_80",
+  "05_Contra_100",
+  "05_Contra_120",
+  "06_Acentos_80",
+  "06_Acentos_100",
+  "06_Acentos_120"
 ]

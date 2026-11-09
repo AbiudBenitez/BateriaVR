@@ -117,6 +117,22 @@ restaurar() {
     NOTA_AJUSTES="Restaurado $AJUSTES: el batchmode se llevo las referencias de OpenXR."
   fi
   rm -f "$COPIA_AJUSTES"
+
+  # Y SE AVISA SI EL ARCHIVO DIFIERE DE GIT, lo haya tocado esta corrida o no.
+  #
+  # El guardian de arriba cubre lo que pela el batchmode, pero no es el unico que lo pela: el
+  # EDITOR INTERACTIVO tambien quita las referencias de XR segun que plataforma tenga activa, y
+  # eso ocurre fuera de este script. Paso dos veces, y la segunda despues de arreglar el
+  # guardian: el proyecto se queda sin las referencias de OpenXR y nadie se entera hasta que el
+  # APK arranca en negro.
+  #
+  # No se arregla desde aqui -el archivo es de Unity y puede haber cambios legitimos dentro-,
+  # pero decirlo cuesta tres lineas y la respuesta casi siempre es la de abajo.
+  if ! git diff --quiet -- "$AJUSTES" 2>/dev/null; then
+    echo "OJO: $AJUSTES difiere de git. Mira el diff antes de compilar; si faltan las"
+    echo "     referencias de XR: git checkout -- $AJUSTES"
+  fi
+
   [ -n "$NOTA_AJUSTES" ] && echo "$NOTA_AJUSTES"
   return 0
 }

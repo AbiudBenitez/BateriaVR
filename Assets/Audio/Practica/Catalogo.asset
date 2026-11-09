@@ -13,7 +13,15 @@ MonoBehaviour:
   m_Name: Catalogo
   m_EditorClassIdentifier: Flujo::Catalogo
   pistas:
+  - {fileID: 11400000, guid: 4ea0ba81205cb4169a5ba6d6fde8702a, type: 2}
+  - {fileID: 11400000, guid: 575ec706a7e474097b4fb1eb016c4911, type: 2}
   - {fileID: 11400000, guid: 5e47bb92b40df4bec89f15e234ea2539, type: 2}
   - {fileID: 11400000, guid: 962db183f18c042e9873ab816ea7a26b, type: 2}
   - {fileID: 11400000, guid: 99bd8354cad1b451fb62620019f0a97e, type: 2}
   - {fileID: 11400000, guid: 03423c33feec84759ae293949a4723be, type: 2}
+  - {fileID: 11400000, guid: 6ae2e16a1f89846aa970940f31eea113, type: 2}
+  - {fileID: 11400000, guid: b31f415babf064946a1d185907ea5fe1, type: 2}
+  - {fileID: 11400000, guid: 2cc8056f8989a4c77b4035c4d089a712, type: 2}
+  - {fileID: 11400000, guid: 110efad84d8bc43cc96810dff4e6e1ed, type: 2}
+  - {fileID: 11400000, guid: 5cdcf400c376c47ff9d03d594cfcdd87, type: 2}
+  - {fileID: 11400000, guid: c9d34d4d62cb64ac895105846610abbd, type: 2}

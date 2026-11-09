@@ -169,6 +169,12 @@ public sealed class NoteSpawner : MonoBehaviour
     {
         if (reloj == null || beatmap == null) return;
 
+        // EL RELOJ RECIBE DEL BEATMAP SU PISTA Y SU TEMPO, y antes que nada: todo lo que viene
+        // después -los instantes de las notas, los compases de entrada- se calcula con ese
+        // tempo. Decírselo después sería calcular la canción de ahora con el tempo de la
+        // anterior.
+        reloj.Usar(beatmap.pista, beatmap.bpm, beatmap.pulsosPorCompas);
+
         notas = beatmap.NotasOrdenadas();
         if (notas.Length == 0)
             Debug.LogWarning($"[NoteSpawner] El beatmap '{beatmap.name}' no tiene notas. " +

@@ -40,6 +40,38 @@ public sealed class MusicalClock : MonoBehaviour
                            "a sonar y el reloj no tendrá nada que medir.", this);
     }
 
+    /// Dice qué pista se va a tocar y a qué tempo. Se llama ANTES de Comenzar.
+    ///
+    /// EXISTE PORQUE EL RELOJ Y EL BEATMAP ERAN DOS SITIOS CON EL MISMO NÚMERO. El tempo estaba
+    /// solo en este inspector, así que el selector cambiaba de pista y el reloj seguía corriendo
+    /// al tempo de la escena: las doce pistas sonaban a la misma velocidad y con el mismo audio.
+    /// Reportado así —«todas las pistas siguen en la misma velocidad»— y era literal, porque
+    /// NADIE asignaba el clip tampoco: el AudioSource se quedaba con el que tuviera puesto.
+    ///
+    /// Es el mismo defecto que ya documenta `patrones.py` del lado del generador: «el 18 de
+    /// octubre el reloj corría a 80 BPM mientras el beatmap declaraba 79.98, porque eran dos
+    /// sitios donde escribir el mismo número». La respuesta es la misma: UNA fuente. El beatmap
+    /// declara el tempo, el compás y la pista, y el reloj los recibe de él.
+    public void Usar(AudioClip pista, double pulsosPorMinuto, int porCompas)
+    {
+        if (pista != null && musica != null) musica.clip = pista;
+
+        if (pulsosPorMinuto > 0.0)
+        {
+            bpm = pulsosPorMinuto;
+
+            // EL MAPA DE TEMPO SE REHACE. Se construye en Awake, así que cambiar solo el campo
+            // dejaría el reloj midiendo con el tempo anterior: el síntoma sería notas que caen
+            // donde no suenan, que es indistinguible de un beatmap mal hecho.
+            tempo = new TempoConstante(bpm);
+        }
+
+        if (porCompas >= 1) pulsosPorCompas = porCompas;
+
+        Traza.Anota($"reloj: {(pista != null ? pista.name : "sin pista")} a {bpm} BPM, " +
+                    $"compas de {pulsosPorCompas}");
+    }
+
     /// Agenda la música y pone el reloj en marcha.
     ///
     /// Se agenda con PlayScheduled en lugar de llamar a Play() y anotar dspTime después:

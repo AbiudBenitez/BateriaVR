@@ -23,7 +23,15 @@ public sealed class PanelInfo : MonoBehaviour
                              "a la vista estorba en cuanto el jugador mira a otro lado.")]
     Transform ancla;
 
-    [SerializeField] float altura = 0.80f;
+    [SerializeField, Tooltip("Respaldo para cuando no hay cámara: altura sobre el ancla.")]
+    float altura = 0.80f;
+
+    [SerializeField, Tooltip("A qué distancia del jugador se abre el panel, en metros.")]
+    float distancia = Mirador.Distancia;
+
+    [SerializeField, Tooltip("Cuánto por debajo de la línea de los ojos. Leer con la barbilla " +
+                             "levantada cansa en segundos, y con un visor puesto pesa de verdad.")]
+    float desnivel = Mirador.Desnivel;
 
     [SerializeField, Tooltip("Alto del panel en metros. Tiene que caber el texto entero: con un " +
                              "rect más bajo que el texto, el bloque desborda y el centrado deja " +
@@ -133,23 +141,46 @@ public sealed class PanelInfo : MonoBehaviour
         var cam = Camera.main;
         if (cam == null) return;
 
-        // Gira solo en horizontal, igual que el marcador y el rótulo: inclinarlo para seguir la
-        // cabeza lo deja torcido en cuanto el jugador mira hacia abajo.
-        Vector3 d = texto.transform.position - cam.transform.position;
-        d.y = 0f;
-        if (d.sqrMagnitude > 0.0001f)
-            texto.transform.rotation = Quaternion.LookRotation(d, Vector3.up);
+        texto.transform.rotation = Mirador.Encarando(texto.transform.position,
+                                                     cam.transform.position);
     }
 
     public void Mostrar(bool visible)
     {
         if (texto == null) return;
-
-        if (visible)
-        {
-            Vector3 origen = ancla != null ? ancla.position : transform.position;
-            texto.transform.position = origen + Vector3.up * altura;
-        }
+        if (visible) Colocar();
         texto.gameObject.SetActive(visible);
+    }
+
+    /// POR DELANTE DE DONDE MIRA EL JUGADOR, no sobre el ancla.
+    ///
+    /// Antes se colocaba en `ancla.position + up * altura`, con el ancla en la raíz del kit. Esa
+    /// raíz está en `Vector3.zero`, que es donde está el jugador: el panel aparecía sobre su
+    /// propia cabeza, a distancia horizontal cero, y de ahí salían las dos cosas que se
+    /// reportaron —«de lado» y «volteado»—. Ver `Mirador`.
+    ///
+    /// SE COLOCA UNA VEZ, AL ABRIRSE, y después se queda quieto en el mundo. Un panel que
+    /// persiguiera la cabeza no se puede dejar de mirar, y leer veinte líneas de atribución
+    /// obliga a mover los ojos: lo que tiene que estar quieto es el texto.
+    ///
+    /// El ancla se conserva como respaldo para cuando no hay cámara —en una prueba, o si alguien
+    /// quita la etiqueta MainCamera—: ahí no hay mirada que consultar, pero un panel en el suelo
+    /// sigue siendo mejor que ninguno.
+    void Colocar()
+    {
+        var cam = Camera.main;
+        if (cam != null)
+        {
+            texto.transform.position = Mirador.Donde(cam.transform.position,
+                                                     cam.transform.forward, distancia, desnivel);
+            texto.transform.rotation = Mirador.Encarando(texto.transform.position,
+                                                         cam.transform.position);
+            Traza.Anota($"info: panel a {distancia:F2} m de la camara");
+            return;
+        }
+
+        Traza.Anota("info: sin camara; coloco el panel sobre el ancla");
+        Vector3 origen = ancla != null ? ancla.position : transform.position;
+        texto.transform.position = origen + Vector3.up * altura;
     }
 }

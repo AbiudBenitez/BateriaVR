@@ -805,6 +805,27 @@ public class EscenaCompletaTests
         foreach (var etiqueta in etiquetas)
             Assert.IsNotEmpty(etiqueta, "Una pista no tiene rotulo y su pad saldria en blanco.");
 
+        // LOS RITMOS Y SUS VELOCIDADES TIENEN QUE CABER EN LAS DOS PANTALLAS. Con doce pistas
+        // en cuatro ritmos de tres, caben de sobra; con una pista mal nombrada, su ritmo saldria
+        // suelto y podrian pasar de cuatro, y entonces el selector dejaria una fuera sin decirlo.
+        var ritmos = catalogo.Ritmos();
+        Assert.LessOrEqual(ritmos.Length, OpcionesDeMenu.OpcionesQueCaben,
+            $"Hay {ritmos.Length} ritmos y en la pantalla caben "
+            + $"{OpcionesDeMenu.OpcionesQueCaben}: " + string.Join(", ", ritmos));
+
+        foreach (var ritmo in ritmos)
+        {
+            var velocidades = catalogo.PistasDelRitmo(ritmo);
+            Assert.LessOrEqual(velocidades.Length, OpcionesDeMenu.OpcionesQueCaben,
+                $"El ritmo {ritmo} tiene {velocidades.Length} velocidades.");
+
+            // DOS PISTAS DEL MISMO RITMO CON EL MISMO BPM son dos pads que dicen lo mismo y
+            // suenan igual: pasa si alguien duplica un archivo o renombra a medias.
+            var bpms = velocidades.Select(i => catalogo.Pista(i).bpm).ToArray();
+            Assert.AreEqual(bpms.Length, bpms.Distinct().Count(),
+                $"El ritmo {ritmo} repite un tempo: " + string.Join(", ", bpms));
+        }
+
         // Y CADA PISTA TIENE QUE PEDIR PIEZAS QUE EXISTAN EN EL KIT. PiezasUsadas se queja con el
         // nombre si no, asi que esto convierte un beatmap roto en rojo aqui en vez de en una nota
         // sin pad al que viajar en el visor.
