@@ -3,16 +3,21 @@
 Lo que está decidido pero no construido. Se anota aquí para que no dependa de que alguien se
 acuerde.
 
-**Actualizado el 8-nov-2026.** Lo que estaba en los puntos 1 y 2 ya se cerró; está resumido al
-final para que no se vuelva a investigar.
+**Actualizado el 10-nov-2026.** Lo que estaba en los puntos 1 y 2 de la versión anterior ya se
+cerró; está resumido al final para que no se vuelva a investigar.
 
 ---
 
 ## 1. Probar en el visor el lote que no se ha probado
 
-**Por qué va primero.** Hay cinco arreglos escritos y verdes en pruebas que NADIE ha visto con
-el visor puesto, y cada uno se arregló por lo que se vio en el visor la vez anterior. Mientras no
-se prueben, no están hechos: están escritos.
+**Por qué va primero.** Hay arreglos escritos y verdes en pruebas que NADIE ha visto con el visor
+puesto, y cada uno se arregló por lo que se vio en el visor la vez anterior. Mientras no se
+prueben, no están hechos: están escritos.
+
+De la ronda del 10 de noviembre solo se probó `INFO`, y ahí está el ejemplo: se leía bien y el
+único defecto que quedaba —la fila de pads tapando el pie del texto— no lo habría encontrado
+ninguna prueba, porque depende de la postura del jugador. Los otros cuatro puntos siguen sin
+mirar.
 
 **Hace falta un APK nuevo** — `Batería → Compilar APK de diagnóstico`, y después
 `./scripts/quest.sh install`. El de disco es anterior a todo esto.
@@ -21,20 +26,22 @@ Qué mirar, en orden de probabilidad de que siga mal:
 
 1. `TOCAR → ROCK → LENTO` y `RÁPIDO`: tienen que sonar a tempos distintos y las notas caer con
    el audio. Antes sonaba siempre la misma pista: nadie asignaba el clip del `AudioSource`.
-2. `INFO`: el texto se abre a 1.2 m, centrado delante de la mirada, con letras de 2.6 cm. Es el
-   tercer intento —«de lado», «volteado», «muy a la izquierda y muy pequeño»— y el único de los
-   tres que ataca el TAMAÑO.
-3. El marcador al acabar una canción. Tenía el mismo defecto de sitio que INFO y nadie lo había
+2. El marcador al acabar una canción. Tenía el mismo defecto de sitio que INFO y nadie lo había
    reportado nunca, que es lo que lo hace peor: es donde se ve cuántas se acertaron.
-4. `CONTRA` a cualquier velocidad: el clic cae ENTRE los golpes. Es el ejercicio nuevo y el que
+3. `CONTRA` a cualquier velocidad: el clic cae ENTRE los golpes. Es el ejercicio nuevo y el que
    más duda hay de si se entiende sin explicación.
-5. El tutorial con cuatro piezas, el rótulo en tres renglones, el aviso del pad MENÚ al entrar
+4. El tutorial con cuatro piezas, el rótulo en tres renglones, el aviso del pad MENÚ al entrar
    en modo libre, y la cortinilla tapando los dos ojos.
+5. `INFO` otra vez, pero solo por el estorbo: **el texto ya se lee** —2.6 cm de letra, centrado
+   delante de la mirada— y lo único que se reportó es que la fila de pads tapaba el pie del
+   bloque. Ahora el panel se abre a la distancia que haga falta para despejarla (1.56 m con la
+   atribución de hoy) en vez de a 1.2 m escritos a mano. Ver el punto 3.
 
 **Si el build se niega diciendo que falta XR**, eso es la red nueva, no un fallo:
 `git checkout -- ProjectSettings/ProjectSettings.asset` y otra vez. Las referencias de OpenXR se
-han perdido dos veces —una por el batchmode y otra por el editor interactivo— y un APK sin ellas
-sale negro.
+han perdido **cuatro veces** —dos por el batchmode y dos al cerrar el editor interactivo— y un
+APK sin ellas sale negro. Conviene mirar `git status` antes de compilar: el diff son exactamente
+dos líneas borradas bajo `preloadedAssets`.
 
 ---
 
@@ -52,16 +59,31 @@ Y hay una comparación que ya es imposible para siempre: IT.2 no tiene dato de o
 
 ---
 
-## 3. Si la pantalla de INFO sigue costando de leer, se PAGINA
+## 3. Paginar INFO: cuándo deja de haber alternativa
 
-**No se sube más la letra.** La atribución completa —que es obligación legal, no documentación— son
-35 renglones. A 2.6 cm de cuerpo el bloque mide 0.78 × 1.12 m a 1.2 m del jugador: 36° de ancho y
-**50° de alto**, o sea media mirada vertical. Subir el cuerpo lo hace más legible y más alto a la
-vez, así que a partir de aquí la única salida es partir la pantalla en páginas y pasarlas con un
-pad.
+**Ya no es una impresión, es un umbral.** La pantalla se lee —se probó— y el bloque cabe por
+encima de los pads. Lo que hay que saber es cuándo deja de caber, porque la atribución **crece
+cada vez que entra un paquete nuevo** y es obligación legal: no se puede recortar.
 
-Eso toca el flujo (`EstadoApp`), así que es trabajo de verdad y no un número en el inspector. Ver
-`MedidaDeTexto` para la cuenta.
+Dos límites tiran en sentidos opuestos, y los dos están en pruebas:
+
+- **Por abajo**, el bloque no puede llegar a donde está la fila de pads del menú. Con 36 renglones
+  mide 1.15 m de alto, y a 1.2 m del jugador su pie caía 31° bajo la mirada, justo donde la fila
+  sube cuando el jugador baja la cabeza o da un paso atrás. Por eso ahora la distancia **se
+  calcula** (`Mirador.DistanciaQueDespeja`): hoy sale 1.56 m.
+- **Por arriba**, alejarlo encoge la letra. El techo es el ángulo del `Indicador` de pad golpeado,
+  que es lo único validado con el visor puesto: con cuerpo 0.26 son **2.13 m**
+  (`MedidaDeTexto.DistanciaMaximaLegible`).
+
+Entre esos dos límites caben hasta **53 renglones**. Hoy van 36, o sea 17 de margen. Pasado eso ya
+no hay número que valga y toca partir la pantalla en páginas y pasarlas con un pad: subir el
+cuerpo la hace más legible y más alta a la vez, y alejarla más la encoge por debajo de lo
+validado.
+
+**La prueba que avisa** es `LaPantallaREALSeAbreLejosDeLosPadsYSinEncogerLaLetra`, en
+`TextoInfoTests`: corre contra los `ATRIBUCION.txt` de verdad y cae con los números cuando se pase
+el umbral. Paginar toca el flujo (`EstadoApp`), así que es trabajo de verdad y no un número en el
+inspector.
 
 ---
 

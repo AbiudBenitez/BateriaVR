@@ -20,7 +20,9 @@ public class MedidaDeTextoTests
     // La pantalla de información, con los valores nuevos.
     const float CuerpoDelPanel = 0.26f;
     const int CaracteresDelPanel = 60;
-    const float DistanciaDelPanel = 1.2f;
+    // Ya no es 1.2: la distancia la calcula `Mirador.DistanciaQueDespeja` a partir del alto del
+    // bloque, para que el pie del texto no caiga donde esta la fila de pads del menu.
+    const float DistanciaDelPanel = 1.56f;
 
     [Test]
     public void ElCuerpoRenderizadoEsElFactorDeTMPEnTresDimensiones()
@@ -89,6 +91,44 @@ public class MedidaDeTextoTests
         Assert.Less(antes, indicador,
             "El valor viejo se veía MÁS PEQUEÑO que lo validado, estando más cerca. Eso es lo "
             + "que se reportó como «muy pequeño».");
+    }
+
+    [Test]
+    public void LoQueDecideEsElANGULOYNoElCuerpo()
+    {
+        // El Indicador es la referencia porque alguien se puso el visor y lo leyo. Su angulo es
+        // el patron: 2 cm a 1.64 m.
+        Assert.AreEqual(0.020f / 1.64f, MedidaDeTexto.AnguloValidado, 1e-6f);
+        Assert.AreEqual(MedidaDeTexto.AnguloValidado,
+                        MedidaDeTexto.AnguloDeLaLetra(CuerpoDelIndicador, DistanciaDelIndicador),
+                        1e-6f);
+
+        // El mismo cuerpo mas lejos se ve mas pequeno. Es la cuenta que faltaba cuando se
+        // comparaba un cuerpo con otro sin mirar a que distancia estaba cada uno.
+        Assert.Less(MedidaDeTexto.AnguloDeLaLetra(CuerpoDelPanel, 3f),
+                    MedidaDeTexto.AnguloDeLaLetra(CuerpoDelPanel, 1.5f));
+        Assert.AreEqual(0f, MedidaDeTexto.AnguloDeLaLetra(CuerpoDelPanel, 0f), 1e-6f,
+            "Sin distancia no hay angulo, y dividir por cero dejaria el panel en NaN.");
+    }
+
+    [Test]
+    public void ALEJARLOTIENETECHOYElTechoEsLoQueSeValido()
+    {
+        // ALEJAR UN PANEL ES LA SALIDA PARA UN BLOQUE DEMASIADO ALTO, pero no es gratis: la letra
+        // se ve mas pequena. El techo es la distancia a la que iguala el angulo del Indicador.
+        float techo = MedidaDeTexto.DistanciaMaximaLegible(CuerpoDelPanel);
+
+        Assert.AreEqual(2.132f, techo, 1e-3f,
+            "Con cuerpo 0.26 se puede llegar a 2.13 m sin bajar de lo validado.");
+        Assert.AreEqual(MedidaDeTexto.AnguloValidado,
+                        MedidaDeTexto.AnguloDeLaLetra(CuerpoDelPanel, techo), 1e-6f);
+        Assert.Greater(techo, DistanciaDelPanel,
+            "Si el techo cayera por debajo de la distancia de lectura, el cuerpo del panel seria "
+            + "demasiado pequeno para empezar.");
+
+        // Y el techo del propio Indicador es su distancia: no se puede alejar nada.
+        Assert.AreEqual(DistanciaDelIndicador,
+                        MedidaDeTexto.DistanciaMaximaLegible(CuerpoDelIndicador), 1e-3f);
     }
 
     // ------------------------------------------------------------------------ renglones

@@ -70,6 +70,34 @@ public static class MedidaDeTexto
         return Mathf.FloorToInt(ancho / avance + 1e-3f);
     }
 
+    /// El cuerpo y la distancia del Indicador de pad golpeado: lo ÚNICO validado en el visor.
+    ///
+    /// Está en la escena en 0.200 —2 cm de letra— a (0, 0, 0.55), o sea a 1.64 m de unos ojos a
+    /// 1.55 m. Es la referencia porque alguien se puso el visor y lo leyó, no porque el número
+    /// parezca razonable.
+    public const float CuerpoValidado = 0.20f;
+    public const float DistanciaValidada = 1.64f;
+
+    /// Lo que de verdad decide si una letra se lee: su tamaño ANGULAR, en radianes.
+    ///
+    /// Un cuerpo no significa nada sin la distancia a la que se mira. Confundir las dos cosas es
+    /// lo que dejó el panel de información con letras de 1 cm MÁS CERCA que el Indicador, y aun
+    /// así «comparadas» con él.
+    public static float AnguloValidado => Em(CuerpoValidado) / DistanciaValidada;
+
+    /// El ángulo que ocupa la letra, en radianes. Tangente para ángulos pequeños, que es el caso.
+    public static float AnguloDeLaLetra(float cuerpo, float distancia)
+        => distancia > 0f ? Em(cuerpo) / distancia : 0f;
+
+    /// Lo más lejos que se puede llevar un texto de este cuerpo sin bajar del ángulo validado.
+    ///
+    /// ES EL TECHO DE «ALEJARLO PARA QUE QUEPA». Alejar un panel lo hace abarcar menos campo de
+    /// visión, y eso resuelve un bloque demasiado alto; pero pasado este punto la letra se ve más
+    /// pequeña de lo que alguien ya leyó con el visor puesto, y entonces la respuesta deja de ser
+    /// la distancia y pasa a ser PAGINAR.
+    public static float DistanciaMaximaLegible(float cuerpo)
+        => AnguloValidado > 0f ? Em(cuerpo) / AnguloValidado : 0f;
+
     /// Alto de un bloque de `renglones` líneas, en metros.
     public static float AltoDeBloque(float cuerpo, int renglones)
         => Em(cuerpo) * Interlinea * Mathf.Max(1, renglones);

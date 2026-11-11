@@ -26,8 +26,9 @@ public sealed class PanelInfo : MonoBehaviour
     [SerializeField, Tooltip("Respaldo para cuando no hay cámara: altura sobre el ancla.")]
     float altura = 0.80f;
 
-    [SerializeField, Tooltip("A qué distancia del jugador se abre el panel, en metros.")]
-    float distancia = Mirador.Distancia;
+    // LA DISTANCIA YA NO ES UN CAMPO: SALE DEL ALTO DEL BLOQUE. Era 1.2 m escrito a mano, y a esa
+    // distancia un bloque de 1.15 m baja hasta 31° por debajo de la mirada, donde está la fila de
+    // pads del menú. Ver `Mirador.DistanciaQueDespeja` y el cálculo en `Awake`.
 
     [SerializeField, Tooltip("Cuánto por debajo de la línea de los ojos. Leer con la barbilla " +
                              "levantada cansa en segundos, y con un visor puesto pesa de verdad.")]
@@ -69,6 +70,9 @@ public sealed class PanelInfo : MonoBehaviour
     TextAsset[] atribuciones;
 
     TMP_Text texto;
+
+    /// A qué distancia se abre. Se calcula en `Awake` a partir de lo que mide el texto.
+    float distancia = Mirador.Distancia;
 
     void Awake()
     {
@@ -122,15 +126,42 @@ public sealed class PanelInfo : MonoBehaviour
         // desborda por abajo sin avisar.
         string composicion = Componer();
         int renglones = MedidaDeTexto.RenglonesQueOcupa(composicion, caracteresPorLinea);
+        float alto = MedidaDeTexto.AltoDeBloque(cuerpo, renglones + 1);   // un renglón de holgura
 
         texto.rectTransform.sizeDelta = new Vector2(
-            MedidaDeTexto.AnchoDeColumna(cuerpo, caracteresPorLinea),
-            MedidaDeTexto.AltoDeBloque(cuerpo, renglones + 1));   // un renglón de holgura
+            MedidaDeTexto.AnchoDeColumna(cuerpo, caracteresPorLinea), alto);
         texto.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
         texto.text = composicion;
+
+        // Y LA DISTANCIA TAMBIÉN SALE DE LA MEDIDA, por lo mismo que el ancho.
+        //
+        // Con 36 renglones el bloque mide 1.15 m: centrado 0.15 m bajo la mirada, su borde
+        // inferior cae 0.73 m, que a los 1.2 m de antes son 31° por debajo de donde se mira. Ahí
+        // está la fila de pads del menú, y eso es lo que se reportó: «el pad de menú tapaba un
+        // poco la info de hasta abajo». Alejarlo reparte esa caída sobre más distancia.
+        distancia = Mirador.DistanciaQueDespeja(alto, desnivel);
+
+        // EL TECHO ES LA LEGIBILIDAD, NO EL ESTORBO. Alejar la letra la hace más pequeña en
+        // ángulo, y por debajo del ángulo del Indicador se estaría repitiendo el defecto que esta
+        // pantalla acaba de cerrar: «muy pequeño». Si hiciera falta ir más lejos que eso, la
+        // respuesta no es la distancia, es paginar (ver docs/PENDIENTE.md).
+        float techo = MedidaDeTexto.DistanciaMaximaLegible(cuerpo);
+        if (distancia > techo)
+        {
+            Traza.Anota($"info: haria falta abrirlo a {distancia:F2} m para despejar los pads, " +
+                        $"pero a mas de {techo:F2} m la letra baja del angulo validado. " +
+                        $"Queda a {techo:F2} y toca paginar");
+            Debug.LogWarning($"[PanelInfo] El texto no cabe por encima de los pads sin encoger " +
+                             $"la letra: pide {distancia:F2} m y el techo legible es " +
+                             $"{techo:F2} m con cuerpo {cuerpo:F2}. La salida es paginar, no " +
+                             "alejarlo ni subir el cuerpo.", this);
+            distancia = techo;
+        }
+
         Traza.Anota($"info: {renglones} renglones, cuerpo {cuerpo:F2}, " +
-                    $"columna de {caracteresPorLinea} caracteres");
+                    $"columna de {caracteresPorLinea} caracteres, " +
+                    $"bloque de {alto:F2} m a {distancia:F2} m");
         Mostrar(false);
     }
 

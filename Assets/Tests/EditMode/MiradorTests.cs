@@ -118,6 +118,99 @@ public class MiradorTests
         Assert.AreEqual(Quaternion.identity, Mirador.Encarando(Ojos, Ojos));
     }
 
+    // ------------------------------------------------- despejar la fila de pads del menu
+
+    // La fila del menu, tal como la construye ConstruirMenu: cinco pads a 0.95 m de alto, 0.55 m
+    // de radio y 0.12 m de radio util. Es el unico estorbo que queda encendido en el estado Info
+    // -el kit y el pad del modo libre se apagan, ver FlujoApp.Entrar-.
+    const float AlturaDeLaFila = 0.95f;
+    const float RadioDeLaFila = 0.55f;
+    const float RadioDelPadDeMenu = 0.12f;
+
+    /// Cuantos grados bajo la mirada queda el BORDE SUPERIOR de la fila de pads, vista desde unos
+    /// ojos a esa altura y a ese radio. Positivo hacia abajo.
+    static float ElevacionDeLaFila(float ojos, float radio)
+    {
+        float caida = ojos - AlturaDeLaFila;
+        float distancia = Mathf.Sqrt(radio * radio + caida * caida);
+        float centro = Mathf.Atan2(caida, radio) * Mathf.Rad2Deg;
+
+        // El pad es un disco tumbado: visto en escorzo su alto aparente es el radio por el seno
+        // de la elevacion, no el radio entero.
+        float medio = RadioDelPadDeMenu * Mathf.Sin(centro * Mathf.Deg2Rad);
+        return centro - Mathf.Atan2(medio, distancia) * Mathf.Rad2Deg;
+    }
+
+    /// Cuantos grados bajo la mirada queda el borde inferior de un bloque de texto.
+    static float ElevacionDelBorde(float alto, float distancia, float desnivel = Mirador.Desnivel)
+    {
+        float caida = Mathf.Abs(desnivel) + alto * 0.5f;
+        return Mathf.Atan2(caida, distancia) * Mathf.Rad2Deg;
+    }
+
+    [Test]
+    public void ELDEFECTOElPanelDeINFORMACIONLlegabaHastaDondeEstanLosPADS()
+    {
+        // LA CAUSA, EN DOS NUMEROS. El panel son 36 renglones -mas uno de holgura- de cuerpo
+        // 0.26: 1.15 m de alto. A los 1.2 m que estaban escritos a mano, su borde inferior cae
+        // 31 grados bajo la mirada.
+        float alto = MedidaDeTexto.AltoDeBloque(0.26f, 37);
+        Assert.AreEqual(1.154f, alto, 1e-3f);
+
+        float borde = ElevacionDelBorde(alto, 1.2f);
+        Assert.AreEqual(31.2f, borde, 0.5f);
+
+        // Y ahi arriba llega la fila de pads en cuanto el jugador no esta en la postura nominal:
+        // con la cabeza algo mas baja, o dando un paso atras.
+        Assert.Less(ElevacionDeLaFila(1.35f, RadioDeLaFila), borde,
+            "Con los ojos a 1.35 m la fila de pads sube por encima del borde del panel.");
+        Assert.Less(ElevacionDeLaFila(1.55f, 0.90f), borde,
+            "Dando un paso atras la fila sube igual, estando de pie: el panel se coloca "
+            + "respecto de la cabeza y los pads estan clavados en el mundo.");
+    }
+
+    [Test]
+    public void ElPanelSeABREMASLEJOSCuandoElBloqueEsALTO()
+    {
+        float alto = MedidaDeTexto.AltoDeBloque(0.26f, 37);
+        float distancia = Mirador.DistanciaQueDespeja(alto);
+
+        Assert.Greater(distancia, Mirador.Distancia,
+            "Un bloque de metro y pico no puede abrirse a la distancia de lectura minima.");
+        Assert.AreEqual(Mirador.ElevacionLibre, ElevacionDelBorde(alto, distancia), 0.1f,
+            "La distancia es justo la que pone el borde inferior en la elevacion libre.");
+    }
+
+    [Test]
+    public void ALaDistanciaCalculadaLaFilaDePadsYaNoTAPAElTexto()
+    {
+        // ES LA PRUEBA DE LO QUE SE REPORTO. A la distancia nueva el borde del panel queda por
+        // encima de la fila en las tres posturas: la nominal, la cabeza baja y el paso atras.
+        float alto = MedidaDeTexto.AltoDeBloque(0.26f, 37);
+        float borde = ElevacionDelBorde(alto, Mirador.DistanciaQueDespeja(alto));
+
+        foreach (var (ojos, radio, postura) in new[]
+        {
+            (1.55f, 0.55f, "de pie, en el sitio"),
+            (1.35f, 0.55f, "con la cabeza baja"),
+            (1.55f, 0.90f, "un paso atras"),
+        })
+        {
+            Assert.Greater(ElevacionDeLaFila(ojos, radio), borde,
+                $"La fila de pads sigue tapando el pie del panel {postura}.");
+        }
+    }
+
+    [Test]
+    public void UnBloqueCORTONoSeAlejaDeLaDistanciaDeLectura()
+    {
+        // El marcador son cuatro renglones. Alejarlo seria encoger la letra sin ganar nada: no
+        // hay nada abajo que estorbe porque el bloque no baja hasta ahi.
+        Assert.AreEqual(Mirador.Distancia,
+                        Mirador.DistanciaQueDespeja(MedidaDeTexto.AltoDeBloque(0.22f, 4)), 1e-4f);
+        Assert.AreEqual(Mirador.Distancia, Mirador.DistanciaQueDespeja(0f), 1e-4f);
+    }
+
     [Test]
     public void LaDistanciaYElDesnivelSeRESPETANCuandoSePiden()
     {

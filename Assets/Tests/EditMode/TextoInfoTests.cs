@@ -236,4 +236,30 @@ public class TextoInfoTests
             + "y medio ya no se lee sin mover la cabeza arriba y abajo: ahi lo que toca es "
             + "paginar la pantalla, no seguir subiendo el alto.");
     }
+
+    [Test]
+    public void LaPantallaREALSeAbreLejosDeLosPadsYSinEncogerLaLetra()
+    {
+        // ES LA PRUEBA QUE DECIDE SI HAY QUE PAGINAR, y corre contra los archivos de verdad
+        // porque la atribucion crece cada vez que entra un paquete nuevo.
+        //
+        // Dos limites tiran en sentidos opuestos. El bloque tiene que abrirse LO BASTANTE LEJOS
+        // para que su pie no caiga donde esta la fila de pads del menu -eso es lo que se reporto:
+        // «el pad de menu tapaba un poco la info de hasta abajo»-, y NO MAS LEJOS del punto en
+        // que la letra baja del angulo que se valido en el visor. Mientras los dos se puedan
+        // cumplir, no hace falta paginar. El dia que no, esta prueba cae con el numero.
+        string panel = TextoInfo.Panel(TextoInfo.QueEs, "Equipo", TextoInfo.ParaQue,
+                                       TextoInfo.Creditos(Todos().Select(Leer)));
+
+        int renglones = MedidaDeTexto.RenglonesQueOcupa(panel, 60);
+        float alto = MedidaDeTexto.AltoDeBloque(0.26f, renglones + 1);
+        float distancia = Mirador.DistanciaQueDespeja(alto);
+        float techo = MedidaDeTexto.DistanciaMaximaLegible(0.26f);
+
+        Assert.LessOrEqual(distancia, techo,
+            $"La atribucion va por {renglones} renglones: {alto:F2} m de bloque, que pide "
+            + $"abrirse a {distancia:F2} m para despejar los pads, y el techo legible con cuerpo "
+            + $"0.26 es {techo:F2} m. Ya no caben las dos cosas: toca PAGINAR la pantalla (punto "
+            + "3 de docs/PENDIENTE.md), no alejarla mas ni subir el cuerpo.");
+    }
 }

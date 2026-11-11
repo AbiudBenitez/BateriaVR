@@ -54,6 +54,42 @@ public static class Mirador
         return camara + plano.normalized * distancia + Vector3.up * desnivel;
     }
 
+    /// Elevación, en grados bajo la mirada, por debajo de la cual un panel se mete en la fila de
+    /// pads del menú.
+    ///
+    /// SALE DE LA GEOMETRÍA DE LA FILA, no es un gusto. Los cinco pads del menú están a 0.95 m de
+    /// alto, 0.55 m de radio y miden 0.12 m de radio útil (ver `ConstruirMenu`). Vistos desde unos
+    /// ojos a 1.55 m, el borde superior de esa fila queda 41° bajo la mirada; y ahí está la
+    /// trampa, porque esa cifra NO ES FIJA: el panel se coloca respecto de la cabeza y los pads
+    /// están clavados en el mundo, así que cada centímetro que el jugador baja la cabeza o cada
+    /// paso que da hacia atrás SUBE la fila dentro del campo de visión. Con la cabeza a 1.35 m el
+    /// borde llega a 30°, y dando un paso atrás —radio 0.90 en vez de 0.55— llega a 30° estando
+    /// de pie.
+    ///
+    /// Se toma 25° para que el margen aguante esas dos posturas en vez de solo la nominal. Es lo
+    /// que se reportó: «el pad de menú tapaba un poco la info de hasta abajo».
+    public const float ElevacionLibre = 25f;
+
+    /// A qué distancia hay que abrir un bloque de `alto` metros para que su borde INFERIOR no baje
+    /// de `elevacionGrados` bajo la mirada.
+    ///
+    /// ES LA MISMA IDEA QUE EL ANCHO DEL PANEL DE INFORMACIÓN: el número no se escribe a mano, se
+    /// deriva de lo que mide el texto. Un bloque alto tapado por los pads y un bloque estrecho
+    /// pegado al borde izquierdo son el mismo defecto —una medida elegida aparte de la otra—, y
+    /// este proyecto ya lo pagó tres veces en la misma pantalla.
+    ///
+    /// La cuenta: el borde inferior cae `|desnivel| + alto/2` por debajo de los ojos, así que
+    /// alejarlo reparte esa caída sobre más distancia y el ángulo baja. Nunca devuelve menos de
+    /// `Distancia`: un bloque corto no tiene por qué acercarse más de lo que se validó leyendo.
+    public static float DistanciaQueDespeja(float alto, float desnivel = Desnivel,
+                                            float elevacionGrados = ElevacionLibre)
+    {
+        float caida = Mathf.Abs(desnivel) + Mathf.Max(0f, alto) * 0.5f;
+        float tangente = Mathf.Tan(Mathf.Clamp(elevacionGrados, 1f, 89f) * Mathf.Deg2Rad);
+
+        return Mathf.Max(Distancia, caida / tangente);
+    }
+
     /// Cómo girar el panel para que se lea de frente.
     ///
     /// Gira solo en horizontal: inclinarlo para seguir la cabeza lo deja torcido en cuanto el
