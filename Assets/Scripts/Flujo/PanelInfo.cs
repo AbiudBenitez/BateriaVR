@@ -33,36 +33,33 @@ public sealed class PanelInfo : MonoBehaviour
                              "levantada cansa en segundos, y con un visor puesto pesa de verdad.")]
     float desnivel = Mirador.Desnivel;
 
-    [SerializeField, Tooltip("Alto del panel en metros. Tiene que caber el texto entero: con un " +
-                             "rect más bajo que el texto, el bloque desborda y el centrado deja " +
-                             "de significar nada.")]
-    float alto = 1.6f;
+    [SerializeField, Tooltip("Cuerpo de la letra. En TMP 3D el cuerpo renderizado en metros es " +
+                             "este número por 0.1, así que 0.26 son letras de 2.6 cm vistas a " +
+                             "1.2 m. Estaba en 0.10 -1 cm- y se reportó como 'muy pequeño': era " +
+                             "la mitad del Indicador de pad golpeado, que es el único cuerpo " +
+                             "validado en el visor, y eso está MÁS LEJOS. El ancho de la " +
+                             "columna sale de aquí; no se pone aparte.")]
+    float cuerpo = 0.26f;
 
-    [SerializeField, Tooltip("Cuerpo de la letra. Más pequeño que el del marcador porque aquí " +
-                             "hay párrafos y no cifras, y más grande que el de un documento " +
-                             "porque texto pequeño en un visor no se lee: se adivina.")]
-    float tamano = 0.10f;
-
-    [SerializeField, Tooltip("Ancho del panel en metros. Con el cuerpo de letra de arriba sale " +
-                             "a unos 60 caracteres por línea, que es lo que se lee de una " +
-                             "pasada sin mover la cabeza.")]
-    float ancho = 1.2f;
+    [SerializeField, Tooltip("Caracteres por línea. Decide el ancho del panel, que se calcula " +
+                             "desde el cuerpo de la letra. Sesenta es lo que se lee de una " +
+                             "pasada sin barrer la cabeza; con el cuerpo de arriba son 78 cm " +
+                             "de columna, unos 33 grados a la distancia de lectura.")]
+    int caracteresPorLinea = 60;
 
     [SerializeField] Color color = new Color(0.92f, 0.96f, 1.00f);
 
-    [SerializeField, Tooltip("Qué es el programa.")]
-    string queEs = "BATERÍA VIRTUAL\n" +
-                   "Simulación de batería en realidad virtual con enfoque terapéutico.";
+    // QUÉ ES ESTO Y PARA QUÉ SIRVE YA NO SON CAMPOS DE LA ESCENA. Eran dos `string`
+    // serializados, y por eso afirmaron durante meses un enfoque que el equipo ya había
+    // retirado: lo que la aplicación dice de sí misma no sale en ningún diff si vive dentro del
+    // `.unity`. Ahora viven en `TextoInfo`, con una prueba que busca las palabras del marco
+    // viejo. Ver `TextoInfo.QueEs`.
 
     [SerializeField, Tooltip("De quién es. Si el equipo quiere sus nombres aquí, van en este " +
-                             "campo: no se inventan desde el código.")]
+                             "campo: no se inventan desde el código. ESTE SÍ SIGUE EN LA " +
+                             "ESCENA, porque son nombres de personas y los decide el equipo, " +
+                             "no el código.")]
     string quien = "Proyecto académico · UANL FIME\nAdministración de Proyectos de Software";
-
-    [SerializeField, Tooltip("Para qué sirve.")]
-    string paraQue = "PARA QUÉ SIRVE\n" +
-                     "Ejercita coordinación óculo-manual y rango de alcance. Las piezas más " +
-                     "tocadas quedan cerca y los acentos lejos, así que el terapeuta gradúa la " +
-                     "dificultad acercando o alejando piezas.";
 
     [SerializeField, Tooltip("Los ATRIBUCION.txt del proyecto. ES UN ARRAY porque hay más de " +
                              "uno, y una prueba recorre el proyecto exigiendo que todos estén " +
@@ -89,19 +86,18 @@ public sealed class PanelInfo : MonoBehaviour
         go.transform.SetParent(transform, false);
 
         texto = go.AddComponent<TextMeshPro>();
-        texto.fontSize = tamano;
+        texto.fontSize = cuerpo;
         texto.color = color;
 
-        // CENTRADO, NO ARRIBA A LA IZQUIERDA. Estaba en `TopLeft`, y con un rect de 1.2 m de
-        // ancho eso pone la esquina del bloque de texto 60 cm a la izquierda del punto donde se
-        // coloca el panel: en el visor la pantalla salía de lado y no se podía leer. Reportado
-        // así —«sigue de lado no centrado»— y es exactamente lo que `TopLeft` hace.
+        // EL TEXTO A LA IZQUIERDA, EL BLOQUE CENTRADO. Son dos cosas distintas y conviene no
+        // confundirlas, porque confundirlas ya costó dos intentos fallidos: la alineación dice
+        // dónde empieza cada renglón DENTRO del rect, y lo que estaba mal era el tamaño del
+        // rect. Un párrafo centrado renglón a renglón se lee peor, así que el texto se queda a
+        // la izquierda; lo que centra el bloque es que el rect mida lo que mide el texto, unas
+        // líneas más abajo.
         //
-        // El rótulo y el marcador no tenían el problema porque los dos usan `Center` desde el
-        // principio; este se escribió con `TopLeft` pensando en párrafos, que es el único sitio
-        // donde la alineación del TEXTO dentro del bloque importa. Son dos cosas distintas: el
-        // texto se alinea a la izquierda —un párrafo centrado línea a línea se lee peor— y el
-        // BLOQUE se centra sobre el ancla.
+        // Vertical al medio y no arriba: el panel se abre a la altura de la mirada, así que el
+        // texto tiene que crecer hacia los dos lados desde ahí y no colgar hacia abajo.
         texto.alignment = TextAlignmentOptions.Left;
         texto.horizontalAlignment = HorizontalAlignmentOptions.Left;
         texto.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -111,20 +107,38 @@ public sealed class PanelInfo : MonoBehaviour
         // atribución se iría más allá del campo de visión.
         texto.textWrappingMode = TextWrappingModes.Normal;
 
-        // EL RECT TIENE QUE CABER EL TEXTO ENTERO. Con alto 1 y veinte líneas de atribución, el
-        // bloque desborda por abajo y el centrado deja de significar nada. `alto` se dimensiona
-        // para la pantalla más larga que existe, que es esta.
-        texto.rectTransform.sizeDelta = new Vector2(ancho, alto);
+        // EL RECT SALE DEL CUERPO DE LA LETRA, Y AQUÍ ESTÁ EL ARREGLO DE «MUY A LA IZQUIERDA».
+        //
+        // Antes eran dos números escritos a mano —ancho 1.2, alto 1.6— junto a un comentario que
+        // decía «salen unos 60 caracteres por línea». Con el cuerpo que acabó puesto caben 240:
+        // ninguna línea de la atribución llegaba al borde, así que TMP no ajustaba nada y el
+        // bloque, alineado a la izquierda, se quedaba pegado al borde izquierdo de un rect
+        // cuatro veces más ancho que el texto. Una línea de 40 caracteres empezaba 60 cm a la
+        // izquierda de donde mira el jugador: 25 grados. Eso es lo que se vio de lado, y por eso
+        // cambiar la alineación no lo arregló. Ver `MedidaDeTexto`.
+        //
+        // El alto se cuenta sobre el texto COMPUESTO, no se estima: la atribución crece cada vez
+        // que entra un paquete nuevo, y un bloque centrado dentro de un rect más bajo que él se
+        // desborda por abajo sin avisar.
+        string composicion = Componer();
+        int renglones = MedidaDeTexto.RenglonesQueOcupa(composicion, caracteresPorLinea);
+
+        texto.rectTransform.sizeDelta = new Vector2(
+            MedidaDeTexto.AnchoDeColumna(cuerpo, caracteresPorLinea),
+            MedidaDeTexto.AltoDeBloque(cuerpo, renglones + 1));   // un renglón de holgura
         texto.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-        texto.text = Componer();
+        texto.text = composicion;
+        Traza.Anota($"info: {renglones} renglones, cuerpo {cuerpo:F2}, " +
+                    $"columna de {caracteresPorLinea} caracteres");
         Mostrar(false);
     }
 
     /// El texto entero. Público para que se pueda comprobar lo que saldría sin abrir el panel.
     public string Componer()
     {
-        return TextoInfo.Panel(queEs, quien, paraQue, TextoInfo.Creditos(Contenidos()));
+        return TextoInfo.Panel(TextoInfo.QueEs, quien, TextoInfo.ParaQue,
+                               TextoInfo.Creditos(Contenidos()));
     }
 
     IEnumerable<string> Contenidos()

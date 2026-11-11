@@ -29,6 +29,46 @@ public static class TextoInfo
     /// Sangría con la que los archivos escriben los bloques de crédito.
     const int Sangria = 4;
 
+    /// Qué es esto, tal y como lo dice la pantalla de información.
+    ///
+    /// ESTE TEXTO NO VIVE EN LA ESCENA, Y ESO ES PARTE DEL ARREGLO. Estaba en dos campos
+    /// serializados de `PanelInfo`, así que lo que la aplicación afirma sobre sí misma vivía
+    /// dentro del `.unity`: no sale en ningún diff, no lo revisa nadie y ninguna prueba lo mira.
+    /// Decía «Ejercita coordinación óculo-manual y rango de alcance» y «el terapeuta gradúa la
+    /// dificultad» MESES DESPUÉS de que el equipo retirara el marco de rehabilitación motriz
+    /// —antes del corte de medio curso— y se quedara con el emocional.
+    ///
+    /// La decisión está anotada en el `CLAUDE.md` del repositorio de documentación, bajo el
+    /// título «DEUDA: el enfoque del proyecto cambió y los documentos no». Esta pantalla era el
+    /// único sitio donde esa deuda se veía EN EL PRODUCTO, y es el peor de todos: es lo que lee
+    /// quien se pone el visor, incluida la docente.
+    ///
+    /// LO QUE SE PUEDE AFIRMAR Y LO QUE NO. Sin terapeuta en el proyecto y sin medidas clínicas,
+    /// el beneficio motriz no se sostiene. Lo que sí se mide —si alguien toca a tiempo— es una
+    /// observación de ejecución musical y no necesita respaldo clínico. El texto dice eso y nada
+    /// más, y dice en voz alta lo que no hace.
+    public const string QueEs =
+        "BATERÍA VIRTUAL\n" +
+        "Una batería que se toca de verdad en realidad virtual: siete piezas, " +
+        "al alcance de los brazos.";
+
+    /// Para qué sirve. Enfoque emocional, y sin prometer nada clínico. Ver `QueEs`.
+    public const string ParaQue =
+        "PARA QUÉ SIRVE\n" +
+        "Para tocar y desahogarse. Golpear con ritmo descarga tensión, y la música da a dónde " +
+        "ir cuando uno no sabría por dónde empezar.\n" +
+        "No mide tu salud ni sustituye a un terapeuta: lo que mide es si tocas a tiempo.";
+
+    /// Las palabras del marco que el equipo retiró.
+    ///
+    /// ESTÁN AQUÍ PARA QUE UNA PRUEBA LAS BUSQUE. El enfoque no va a volver por mala fe: volvería
+    /// porque alguien copie el texto de uno de los ocho documentos que todavía lo afirman.
+    public static readonly string[] MarcoRetirado =
+    {
+        "óculo-manual", "oculo-manual", "rango de alcance", "terapeuta gradúa",
+        "rehabilitación motriz", "amplitud de movimiento",
+    };
+
     /// Lo que hay que mostrar de un archivo de atribución. Cadena vacía si no encuentra nada.
     public static string Creditos(string archivo)
     {

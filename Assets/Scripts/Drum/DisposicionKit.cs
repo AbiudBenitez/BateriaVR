@@ -10,11 +10,21 @@ using UnityEngine;
 /// semanas de presupuesto desalineado en el repositorio de gestión: la misma cifra escrita en
 /// dos sitios.
 ///
-/// LA DISPOSICIÓN NO ES ESTÉTICA. El acta mide coordinación óculo-manual y RANGO DE ALCANCE, y
-/// un arco de distancia constante no ejercita el rango. Las piezas más tocadas quedan cerca y
-/// los acentos lejos, con radios distintos: el terapeuta gradúa la dificultad acercando o
-/// alejando piezas, que es la ventaja sobre una batería real que declara el §2.5 del diseño
-/// técnico.
+/// LA DISPOSICIÓN NO ES ESTÉTICA, PERO YA NO SE JUSTIFICA COMO SE JUSTIFICABA. Los radios
+/// distintos —las piezas más tocadas cerca, los acentos lejos— se eligieron cuando el acta
+/// medía «coordinación óculo-manual y rango de alcance»: un arco de distancia constante no
+/// ejercita el rango. El equipo RETIRÓ ese marco antes del corte de medio curso y se quedó con
+/// el emocional, porque sin terapeuta y sin medidas clínicas la parte motriz no se sostiene.
+///
+/// LAS COORDENADAS SE QUEDAN IGUAL, y no por inercia:
+///
+///   · es como está puesta una batería de verdad —lo más tocado al alcance, los platillos
+///     arriba y fuera—, que es lo que la medida de éxito 6 pide: reconocer sin instrucción;
+///   · es la única disposición medida sin solapes entre los siete pads (ver abajo);
+///   · y tocarla obliga a remedir la latencia, que es la medida 4 y la única ganada con margen.
+///
+/// Lo que NO se puede seguir diciendo es que alguien gradúe con esto una dificultad terapéutica.
+/// Lo que se mide es si el jugador toca a tiempo, que es una observación de ejecución musical.
 ///
 /// LA ALTURA ES LO QUE HACE QUE QUEPAN LAS SIETE. La primera versión puso seis piezas a la
 /// misma altura en un arco de ±65° y las cinco parejas adyacentes SE SOLAPABAN —Tarola y Bombo

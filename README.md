@@ -1,7 +1,14 @@
 # Batería VR — prototipo
 
-Simulación de batería en realidad virtual con enfoque terapéutico. Proyecto de
-*Administración de Proyectos de Software*, UANL FIME, Equipo A.
+Simulación de batería en realidad virtual pensada como apoyo a la **regulación
+emocional**: tocar y desahogarse. Proyecto de *Administración de Proyectos de
+Software*, UANL FIME, Equipo A.
+
+> El equipo retiró el marco de **rehabilitación motriz** antes del corte de medio
+> curso —sin terapeuta ni medidas clínicas no se puede sostener— y se quedó con el
+> emocional. El nombre del repositorio de gestión (`vr-bateria-terapeutica`) y ocho
+> documentos todavía dicen lo contrario: es deuda documental anotada, no un cambio
+> nuevo.
 
 La documentación de gestión vive en **otro repositorio**:
 `vr-bateria-terapeutica`. Aquí está solo el prototipo.

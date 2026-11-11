@@ -181,4 +181,59 @@ public class TextoInfoTests
             "Un encabezado ATRIBUCIONES sin nada debajo parece un error de pintado, y lo que "
             + "oculta es que no hay licencias declaradas.");
     }
+
+    // ------------------------------------------------------- el enfoque que el equipo retiro
+
+    [Test]
+    public void LaPantallaNoAFIRMAElMarcoDeRehabilitacionMotriz()
+    {
+        // EL EQUIPO RETIRO ESE MARCO antes del corte de medio curso y se quedo con el emocional,
+        // porque sin terapeuta y sin medidas clinicas la parte motriz no se puede sostener. La
+        // decision esta anotada; lo que no se hizo fue aplicarla, y esta pantalla la contradecia
+        // EN EL PRODUCTO: es lo que lee quien se pone el visor.
+        //
+        // El texto vivia en dos campos serializados de la escena, donde ningun diff lo ensena y
+        // ninguna prueba lo mira. Ahora vive en TextoInfo y esta prueba lo vigila.
+        string texto = TextoInfo.QueEs + "\n" + TextoInfo.ParaQue;
+        string plano = texto.ToLowerInvariant();
+
+        foreach (string palabra in TextoInfo.MarcoRetirado)
+            Assert.IsFalse(plano.Contains(palabra.ToLowerInvariant()),
+                $"La pantalla de informacion dice «{palabra}». Ese marco se retiro: sin "
+                + "terapeuta ni medidas clinicas no se puede afirmar. Quedan ocho documentos "
+                + "que todavia lo dicen, y de ahi es de donde volveria.");
+    }
+
+    [Test]
+    public void LaPantallaDICEQueNoMideSalud()
+    {
+        // NO BASTA CON CALLARSE LO QUE NO SE PUEDE AFIRMAR. Una bateria presentada como
+        // «terapeutica» en un proyecto sin terapeuta invita a leer un beneficio clinico que
+        // nadie midio. Decirlo en voz alta cuesta una linea y es lo que separa un alcance
+        // recortado de una promesa que no se cumple.
+        string plano = TextoInfo.ParaQue.ToLowerInvariant();
+
+        Assert.IsTrue(plano.Contains("no mide tu salud"), TextoInfo.ParaQue);
+        Assert.IsTrue(plano.Contains("sustituye"), TextoInfo.ParaQue);
+    }
+
+    [Test]
+    public void LaPantallaCabeEnElPanelConLosValoresDeLaEscena()
+    {
+        // EL TEXTO Y EL TAMANO DEL PANEL SE DECIDEN EN SITIOS DISTINTOS, y por ahi entro el
+        // defecto que se reporto como «muy a la izquierda y muy pequeno»: el rect estaba
+        // calculado para un cuerpo catorce veces mayor que el que acabo puesto. Esta prueba
+        // cierra el circulo: con el cuerpo y la columna del panel, el texto entero ocupa un
+        // bloque que todavia cabe delante del jugador.
+        string panel = TextoInfo.Panel(TextoInfo.QueEs, "Equipo", TextoInfo.ParaQue,
+                                       "Obra — Autor — CC BY 4.0");
+
+        int renglones = MedidaDeTexto.RenglonesQueOcupa(panel, 60);
+        float alto = MedidaDeTexto.AltoDeBloque(0.26f, renglones);
+
+        Assert.Less(alto, 1.6f,
+            $"{renglones} renglones dan {alto:F2} m de alto. A 1.2 m del jugador, mas de metro "
+            + "y medio ya no se lee sin mover la cabeza arriba y abajo: ahi lo que toca es "
+            + "paginar la pantalla, no seguir subiendo el alto.");
+    }
 }

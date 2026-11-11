@@ -496,6 +496,19 @@ public class EscenaCompletaTests
             + "sitio del marcador: de 0.50 m de los ojos a 0.87, o sea 1.7 veces mas lejos, y a "
             + "igual cuerpo el que esta lejos se ve menor. El 0.50 era el valor validado en el "
             + "visor, asi que el nuevo se escala desde ahi y no desde el default de la clase");
+
+        // LA PANTALLA DE INFORMACION ESTABA EN 0.10 Y SE REPORTO COMO «MUY PEQUENO». Son letras
+        // de 1 cm vistas a 1.2 m: la MITAD del cuerpo del Indicador, que es lo unico validado en
+        // el visor, y ademas el panel esta MAS CERCA, donde a igual cuerpo se veria mas grande.
+        //
+        // De ese mismo numero salia la otra mitad del defecto. El rect se habia fijado a mano en
+        // 1.2 m «porque salen unos 60 caracteres por linea»: con cuerpo 0.10 caben 240, asi que
+        // nada se ajustaba y el bloque, alineado a la izquierda, se quedaba pegado al borde
+        // izquierdo de un rect cuatro veces mas ancho que el texto. Ahora el ancho se calcula
+        // desde el cuerpo -ver MedidaDeTexto-, asi que este numero es el unico que queda.
+        Comprobar<PanelInfo>("cuerpo", 0.26f,
+            "la pantalla de informacion. Es el cuerpo del que sale tambien el ancho de la "
+            + "columna, asi que bajarlo encoge el panel entero y vuelve el defecto completo");
     }
 
     void Comprobar<T>(string campo, float esperado, string porque) where T : Component
