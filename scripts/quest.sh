@@ -28,6 +28,8 @@ uso() {
   quest.sh traza      ver por donde fue el flujo de la aplicacion
   quest.sh tutorial   borrar la marca de tutorial visto, para repetirlo
   quest.sh pull       bajar las mediciones del visor
+  quest.sh capturas   bajar las capturas de pantalla del visor
+  quest.sh uninstall  desinstalar la aplicacion del visor
   quest.sh off        olvidar la conexión inalámbrica
 FIN
 }
@@ -178,6 +180,70 @@ PYEOF
     cd "$RAIZ"
     adb pull "/sdcard/Android/data/$PAQUETE/files/" ./mediciones/
     ;;
+  capturas)
+    # Baja las capturas que se toman DENTRO del visor al repo de gestion, que es donde se
+    # generan los manuales.
+    #
+    # NO se usa `adb shell screencap`: en el Quest devuelve el buffer de un ojo con la
+    # distorsion de lente aplicada, que no se parece a lo que el usuario ve. Las capturas
+    # buenas son las del propio sistema -boton de Oculus + gatillo derecho-, que ya salen
+    # rectificadas y en 16:9.
+    reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
+    # EL DESTINO ES EL REPO DE GESTION, no este: las capturas son parte del manual de
+    # usuario, que es un entregable de la materia. Si ese repo no esta donde se espera, las
+    # deja aqui y lo dice, en vez de crear un arbol de carpetas en un sitio que nadie mira.
+    DESTINO="${CAPTURAS_DESTINO:-}"
+    if [ -z "$DESTINO" ]; then
+      GESTION="$HOME/Documents/Claude/Projects/vr-bateria-terapeutica"
+      if [ -d "$GESTION/entregables" ]; then
+        DESTINO="$GESTION/entregables/capturas"
+      else
+        DESTINO="$RAIZ/Capturas"
+        echo "  No encontre el repo de gestion en $GESTION."
+        echo "  Las dejo en $DESTINO. Pasale la ruta con CAPTURAS_DESTINO si esta en otro sitio."
+      fi
+    fi
+    mkdir -p "$DESTINO"
+    ORIGEN="/sdcard/Oculus/Screenshots"
+    CUANTAS=$(adb shell "ls -1 $ORIGEN 2>/dev/null | wc -l" | tr -d '\r' | tr -d ' ')
+    if [ "${CUANTAS:-0}" = "0" ]; then
+      echo "  No hay capturas en el visor."
+      echo "  Para tomarlas: boton de Oculus + gatillo derecho, dentro de la aplicacion."
+      exit 0
+    fi
+    echo "  Bajando $CUANTAS capturas a $DESTINO"
+    adb pull "$ORIGEN/." "$DESTINO/" >/dev/null
+    ls -1t "$DESTINO" | head -20
+    echo
+    echo "  Renombra cada una con el nombre que pide el manifiesto y regenera:"
+    echo "    python3 scripts/capturas.py            # dice que nombre va en cada pantalla"
+    echo "    python3 scripts/gen_manual_usuario.py"
+    ;;
+
+  uninstall)
+    # DESINSTALAR BORRA LOS DATOS DE SESION DEL VISOR, y esos datos son la evidencia de QT.8.
+    # Por eso pide confirmacion y dice antes que se va a perder: una sesion de pruebas con
+    # usuarios no se puede repetir.
+    reconectar || { echo "  Visor no conectado. Corre: ./scripts/quest.sh wifi"; exit 1; }
+    adb shell pm list packages 2>/dev/null | grep -q "package:$PAQUETE" || {
+      echo "  $PAQUETE no esta instalada en el visor."; exit 0; }
+
+    DATOS="/sdcard/Android/data/$PAQUETE/files"
+    N=$(adb shell "ls -1 $DATOS 2>/dev/null | wc -l" | tr -d '\r' | tr -d ' ')
+    echo "  Vas a desinstalar: $PAQUETE"
+    if [ "${N:-0}" != "0" ]; then
+      echo "  SE BORRAN $N archivos de datos del visor: mediciones de sesion, trazas y la"
+      echo "  marca de tutorial visto. Si no los has bajado, cancela y corre primero:"
+      echo "      ./scripts/quest.sh pull"
+    fi
+    printf "  Escribe SI para continuar: "
+    read -r RESPUESTA
+    [ "$RESPUESTA" = "SI" ] || { echo "  Cancelado. Nada se borro."; exit 0; }
+    adb uninstall "$PAQUETE"
+    echo "  Desinstalada. Las capturas de /sdcard/Oculus/Screenshots NO se borran: esas son"
+    echo "  del sistema y sobreviven a la desinstalacion."
+    ;;
+
   off)
     adb disconnect >/dev/null 2>&1 || true
     rm -f "$CACHE"

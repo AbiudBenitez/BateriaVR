@@ -13,6 +13,24 @@ Software*, UANL FIME, Equipo A.
 La documentación de gestión vive en **otro repositorio**:
 `vr-bateria-terapeutica`. Aquí está solo el prototipo.
 
+Este README es la **referencia rápida** para quien ya trabaja en el repo. Para
+quien llega de cero están los dos manuales, en el repo de gestión:
+
+| | |
+|---|---|
+| `entregables/14_Manual_Tecnico.docx` | Instalar, compilar, **modificar**, **desinstalar**, depurar, licencias y problemas conocidos |
+| `entregables/15_Manual_Usuario.docx` | Para el participante de las pruebas: cómo se usa |
+
+Los dos se generan con script desde los datos de ESTE repo, así que no se
+desfasan solos. Si cambias la versión de Unity, un comando del menú, el orden de
+los constructores o los rótulos de los pads, corre allá:
+
+```sh
+python3 scripts/manual_datos.py --refrescar
+python3 scripts/gen_manual_tecnico.py
+python3 scripts/gen_manual_usuario.py
+```
+
 | | |
 |---|---|
 | Unity | **6000.5.10f1** (no otra: el proyecto trae su `ProjectSettings`) |
@@ -60,8 +78,10 @@ que no hay que acordarse de qué componentes usan los pads.
 
 ## Pruebas
 
-210 pruebas EditMode. Son la red que evita gastar sesiones de visor en defectos
-de cableado, así que **córrelas antes de compilar**:
+**370 métodos de prueba** en 39 archivos, más 3 parametrizadas que generan un
+caso por escena, así que el corredor reporta más de 370. Son la red que evita
+gastar sesiones de visor en defectos de cableado, así que **córrelas antes de
+compilar**:
 
 ```sh
 # Unity NO puede estar abierto al mismo tiempo
@@ -81,9 +101,11 @@ borradas, `git checkout -- ProjectSettings/ProjectSettings.asset`.
 # o sin abrirlo:
 Unity -batchmode -quit -projectpath "$PWD" -executeMethod BuildAPK.DesdeLinea
 
-./scripts/quest.sh wifi      # una vez, con cable: activa el modo inalámbrico
-./scripts/quest.sh install   # instala Builds/bateria.apk
-./scripts/quest.sh pull      # recoge métricas y trazas del visor
+./scripts/quest.sh wifi       # una vez, con cable: activa el modo inalámbrico
+./scripts/quest.sh install    # instala Builds/bateria.apk
+./scripts/quest.sh pull       # recoge métricas y trazas del visor
+./scripts/quest.sh capturas   # baja las capturas de pantalla al repo de gestión
+./scripts/quest.sh uninstall  # desinstala, pidiendo confirmación
 ```
 
 **El APK no está en el repositorio** (`Builds/` está ignorado): son 60 MB de
