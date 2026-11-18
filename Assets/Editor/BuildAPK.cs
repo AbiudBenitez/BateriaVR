@@ -91,6 +91,27 @@ public static class BuildAPK
                   (diagnostico ? " EN MODO DIAGNOSTICO" : "") + ": " +
                   string.Join(", ", escenas));
 
+        // BATCHMODE SE LLEVA LOS preloadedAssets DE XR, Y HASTA AHORA ERA UNA TAREA MANUAL.
+        //
+        // Al correr Unity en batchmode las dos referencias de OpenXR desaparecen de
+        // ProjectSettings.asset. El README decia "revisa despues y revierte con git", y eso
+        // tiene dos problemas: hay que acordarse, y cuando te acuerdas el APK ya se compilo.
+        // El 18-nov costo dos builds y un rato de dudar si el APK servia.
+        //
+        // Se anotan antes y se reponen despues, haya ido bien o mal. Y si al empezar ya
+        // faltaban, el build se detiene: compilar sin ellas es compilar algo que puede no
+        // entrar en realidad virtual, y eso no se nota hasta ponerse el visor.
+        var preCargados = PlayerSettings.GetPreloadedAssets();
+        int cuantosXR = preCargados.Count(a => a != null && EsAjusteDeXR(a));
+        if (cuantosXR == 0)
+        {
+            Debug.LogError(
+                "[BuildAPK] ProjectSettings no tiene los assets precargados de XR. Una corrida " +
+                "anterior en batchmode se los llevo. Repon el archivo antes de compilar:\n" +
+                "    git checkout -- ProjectSettings/ProjectSettings.asset");
+            return null;
+        }
+
         var reporte = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = escenas,
@@ -108,6 +129,17 @@ public static class BuildAPK
             options = diagnostico ? BuildOptions.Development : BuildOptions.None,
         });
 
+        // Se reponen SIEMPRE, aunque el build falle: si no, la siguiente corrida se encuentra
+        // el archivo despojado y se detiene por la guarda de arriba.
+        var despues = PlayerSettings.GetPreloadedAssets();
+        if (despues.Count(a => a != null && EsAjusteDeXR(a)) < cuantosXR)
+        {
+            PlayerSettings.SetPreloadedAssets(preCargados);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[BuildAPK] Repuestos los assets precargados de XR, que batchmode se " +
+                      "habia llevado.");
+        }
+
         var r = reporte.summary;
         if (r.result == BuildResult.Succeeded)
             Debug.Log($"[BuildAPK] OK. {Salida} · {MegasDelApk:F1} MB · " +
@@ -116,6 +148,17 @@ public static class BuildAPK
             Debug.LogError($"[BuildAPK] Falló: {r.result}. {r.totalErrors} error(es).");
 
         return reporte;
+    }
+
+    /// Si ese objeto precargado es un ajuste de XR.
+    ///
+    /// SE RECONOCE POR SU RUTA Y NO POR SU TIPO. Los tipos concretos viven en los paquetes de
+    /// XR y referenciarlos desde aqui ataria este archivo a que esos paquetes esten
+    /// instalados; con la ruta basta y no añade dependencias.
+    static bool EsAjusteDeXR(UnityEngine.Object activo)
+    {
+        string ruta = AssetDatabase.GetAssetPath(activo) ?? "";
+        return ruta.Contains("XR") || ruta.Contains("OpenXR");
     }
 
     /// Los ajustes que forman parte del presupuesto de latencia. Si alguno se movió, el build

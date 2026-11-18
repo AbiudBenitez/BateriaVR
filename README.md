@@ -90,9 +90,19 @@ compilar**:
   -testResults /tmp/res.xml -logFile /tmp/tests.log
 ```
 
-Tras cualquier corrida en batchmode, revisa `ProjectSettings/ProjectSettings.asset`:
-batchmode sin XR se lleva las referencias de assets precargados de OpenXR. Si salen
-borradas, `git checkout -- ProjectSettings/ProjectSettings.asset`.
+**Batchmode sin XR se lleva las referencias de assets precargados de OpenXR** de
+`ProjectSettings/ProjectSettings.asset`. Esto era una tarea manual —«revisa
+después y revierte con git»— y tenía dos problemas: hay que acordarse, y cuando
+te acuerdas el APK ya se compiló. El 18-nov costó dos builds y un rato de dudar
+si el APK servía.
+
+`BuildAPK` ya lo maneja: las anota antes, las repone después haya ido bien o mal,
+y **se niega a compilar si al empezar ya faltaban**. Si te pasa con una corrida
+de PRUEBAS, que no pasa por ahí, sigue siendo:
+
+```sh
+git checkout -- ProjectSettings/ProjectSettings.asset
+```
 
 ## Compilar e instalar en el visor
 
