@@ -44,7 +44,11 @@ FIN
 conectado() {
   local lista
   lista=$(adb devices 2>/dev/null || true)
-  printf '%s\n' "$lista" | grep -q ":5555.*device"
+  # CUENTA EL CABLE, NO SOLO EL WIFI. Esto solo buscaba ":5555.*device", asi que con el cable
+  # puesto y el visor respondiendo, TODOS los comandos decian "Sin conexion" y se negaban a
+  # correr. El cable es una conexion perfectamente buena: es la que se usa la primera vez y la
+  # que queda cuando el visor se reinicia y pierde el modo inalambrico.
+  printf '%s\n' "$lista" | grep -qE "^[^ 	]+[ 	]+device$"
 }
 
 reconectar() {
