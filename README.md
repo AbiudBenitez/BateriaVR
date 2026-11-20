@@ -118,9 +118,19 @@ Unity -batchmode -quit -projectpath "$PWD" -executeMethod BuildAPK.DesdeLinea
 ./scripts/quest.sh uninstall  # desinstala, pidiendo confirmación
 ```
 
-**El APK no está en el repositorio** (`Builds/` está ignorado): son 60 MB de
-binario que cambian en cada compilación. Hay que compilarlo, o pedirlo a quien lo
-tenga.
+**El APK no está en el árbol del repositorio** (`Builds/` está ignorado): son 65 MB
+de binario que cambian en cada compilación. El compilado sí está publicado como
+release, de donde se baja sin Unity ni clonar nada:
+
+    https://github.com/AbiudBenitez/BateriaVR/releases/tag/v0.1.0
+
+    shasum -a 256 bateria.apk   # 66b601854a5ad3053134ac75238294a3d0a62b35ba57201ebd3531c4f457effb
+    adb install -r bateria.apk
+
+El release va marcado como previo mientras `QB.2` —probar la build en el visor—
+siga abierta, y su tag es la `bundleVersion` del APK con una `v` delante: un tag
+que no coincida con lo que el binario dice de sí mismo no se arregla renombrándolo,
+hay que recompilar. La sección 5.1 del manual técnico lo desarrolla.
 
 El modo inalámbrico se pierde al reiniciar el visor; hay que repetir `wifi`.
 
