@@ -136,7 +136,17 @@ InitTestScene*.unity*
 # Low Poly Trees and Vegetation Pack - Standard Unity Asset Store EULA, misma
 # restriccion que el de bosque: usar si, redistribuir no.
 # Para reponerlo: Asset Store -> paquete 265300 -> importar -> borrar la carpeta Demo.
-"/Assets/HQP STUDIOS/"
+# Las comillas NO son sintaxis de .gitignore: con ellas el patron no
+# coincidia con nada y el paquete acabo versionado (3321 archivos) hasta que
+# se purgo del historial el 27-nov-2026. Sin comillas, los espacios se
+# escriben tal cual.
+/Assets/HQP STUDIOS/
+/Assets/HQP STUDIOS.meta
 
 # Candado de las corridas de prueba: serializa el batchmode entre varios agentes
 .pruebas.lock/
+
+# Salida intermedia que deja la compilacion: Unity la rehace y su propio nombre
+# dice que no se entrega. Estuvo versionada (639 MB) hasta la purga del 27-nov-2026.
+/bateria_BackUpThisFolder_ButDontShipItWithYourGame/
+/BateriaVR_BurstDebugInformation_DoNotShip/
